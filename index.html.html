@@ -1,0 +1,3121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>TYCOON — Grand Baron Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ==================== 6 LUXURY PARLOUR COLOR THEMES ==================== */
+  :root, body[data-theme="emerald"] {
+    --bg-core: #0d3328; --bg-edge: #051410;
+    --surface: #0b221b; --surface-alt: #14382d;
+    --accent-main: #d4af37; --accent-alt: #f5d76e; --accent-hi: #34d399;
+    --danger: #dc2626; --paper: #faf7f0; --ink: #0a1410; --muted: #9eb5ac;
+    --border-accent: #d4af37; --shadow-hard: 0 6px 18px rgba(0,0,0,0.55);
+  }
+  body[data-theme="noir"] {
+    --bg-core: #241d16; --bg-edge: #0d0b09;
+    --surface: #171411; --surface-alt: #28221c;
+    --accent-main: #e5a93c; --accent-alt: #f7d070; --accent-hi: #f3e8d2;
+    --danger: #b91c1c; --paper: #faf6ee; --ink: #0c0a09; --muted: #b0a493;
+    --border-accent: #e5a93c;
+  }
+  body[data-theme="sapphire"] {
+    --bg-core: #11264f; --bg-edge: #070f21;
+    --surface: #0c1a36; --surface-alt: #182e59;
+    --accent-main: #3b82f6; --accent-alt: #f5c542; --accent-hi: #7dd3fc;
+    --danger: #dc2626; --paper: #f8fafc; --ink: #070d1c; --muted: #9bb1d6;
+    --border-accent: #f5c542;
+  }
+  body[data-theme="burgundy"] {
+    --bg-core: #3b101b; --bg-edge: #14060a;
+    --surface: #240a12; --surface-alt: #3d1421;
+    --accent-main: #be123c; --accent-alt: #f5c542; --accent-hi: #fda4af;
+    --danger: #ef4444; --paper: #fff8f5; --ink: #17060b; --muted: #cca0ab;
+    --border-accent: #f5c542;
+  }
+  body[data-theme="ivory"] {
+    --bg-core: #2e2a24; --bg-edge: #14120f;
+    --surface: #211e1a; --surface-alt: #363029;
+    --accent-main: #c29b48; --accent-alt: #f3e5ab; --accent-hi: #ffffff;
+    --danger: #b91c1c; --paper: #fcfaf5; --ink: #14120f; --muted: #c2b8a8;
+    --border-accent: #e5d29c;
+  }
+  body[data-theme="copper"] {
+    --bg-core: #2b1a14; --bg-edge: #0f0a08;
+    --surface: #1b120e; --surface-alt: #302019;
+    --accent-main: #d97742; --accent-alt: #f5be7a; --accent-hi: #38bdf8;
+    --danger: #dc2626; --paper: #faf5ef; --ink: #0f0a08; --muted: #bfaa99;
+    --border-accent: #d97742;
+  }
+
+  /* ==================== 6 INDEPENDENT TABLE FELT COLORS ==================== */
+  body[data-felt="emerald"]  { --felt-mid: #0f4d36; --felt-edge: #052116; }
+  body[data-felt="crimson"]  { --felt-mid: #5c1420; --felt-edge: #26060b; }
+  body[data-felt="sapphire"] { --felt-mid: #12305c; --felt-edge: #061226; }
+  body[data-felt="onyx"]     { --felt-mid: #1f2530; --felt-edge: #0d1016; }
+  body[data-felt="burgundy"] { --felt-mid: #47172d; --felt-edge: #1e0812; }
+  body[data-felt="slate"]    { --felt-mid: #1c3b36; --felt-edge: #0b1917; }
+
+  /* ==================== RESET & BASE ==================== */
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  input { user-select: text; -webkit-user-select: text; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; min-height: 100dvh; overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, var(--bg-core) 0%, var(--bg-edge) 85%);
+    color: var(--paper); font-family: 'Chakra Petch', system-ui, -apple-system, sans-serif;
+  }
+  .font-display { font-family: 'Cinzel', Georgia, serif; letter-spacing: 0.04em; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* ==================== STRICT SCREEN ISOLATION ==================== */
+  #title-screen, #game-screen { display: none; width: 100vw; height: 100dvh; overflow: hidden; }
+  body.mode-title #title-screen { display: flex; flex-direction: column; overflow-y: auto; padding: 14px 12px 76px 12px; }
+  body.mode-game #game-screen {
+    display: flex; flex-direction: column; position: relative;
+    background:
+      radial-gradient(rgba(255,255,255,0.035) 1px, transparent 0) 0 0 / 10px 10px,
+      radial-gradient(circle at 50% 42%, var(--felt-mid, #0f4d36) 0%, var(--felt-edge, #052116) 86%);
+  }
+  body.revolution.mode-game #game-screen {
+    box-shadow: inset 0 0 0 4px #00e5ff, inset 0 0 38px rgba(0,229,255,0.42);
+    animation: revBorderPulse 1.8s ease-in-out infinite;
+  }
+  @keyframes revBorderPulse {
+    0%,100% { box-shadow: inset 0 0 0 4px #00e5ff, inset 0 0 28px rgba(0,229,255,0.34); }
+    50%     { box-shadow: inset 0 0 0 5px #38bdf8, inset 0 0 52px rgba(0,229,255,0.65); }
+  }
+
+  /* ==================== PANELS, BUTTONS & GRIDS ==================== */
+  .lux-panel { background: var(--surface); border: 1.5px solid var(--border-accent); border-radius: 14px; box-shadow: var(--shadow-hard); }
+  .lux-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    padding: 7px 12px; border-radius: 9px; border: 1.5px solid rgba(0,0,0,0.75);
+    box-shadow: 0 3px 0 rgba(0,0,0,0.65); font-weight: 700; font-size: 12px;
+    letter-spacing: 0.05em; text-transform: uppercase; color: var(--paper);
+    background: var(--surface-alt); white-space: nowrap;
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+  .lux-btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+  .lux-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,0.65); }
+  .lux-btn:disabled { opacity: 0.38; cursor: not-allowed; filter: grayscale(0.65); }
+  .lux-btn.gold { background: linear-gradient(135deg, var(--accent-alt), var(--accent-main)); color: #0b0d0e; border-color: #1f1705; }
+  .lux-btn.danger { background: linear-gradient(135deg, #ef4444, #991b1b); color: #fff; }
+  .lux-btn.cyan { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #05111a; }
+  .lux-btn.diff-locked { opacity: 0.52; border-style: dashed; border-color: rgba(255,255,255,0.28); color: var(--muted); }
+  .lux-btn.pass-pulse {
+    background: linear-gradient(135deg, #ff3b30, #b91c1c) !important; color: #fff !important;
+    border-color: #fde047 !important; animation: passUrgent 0.9s ease-in-out infinite;
+  }
+  @keyframes passUrgent {
+    0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.75), 0 3px 0 #000; transform: scale(1); }
+    50%     { box-shadow: 0 0 0 8px rgba(239,68,68,0), 0 3px 0 #000; transform: scale(1.03); }
+  }
+
+  .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 8px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  @media (max-width: 640px) {
+    .grid-5 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .grid-4 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .grid-3 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+
+  /* ==================== TITLE SCREEN & XP BAR ==================== */
+  .title-wrap { width: 100%; max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .title-hero { text-align: center; padding-top: 4px; }
+  .title-kicker {
+    display: inline-block; padding: 3px 12px; border-radius: 9999px;
+    background: rgba(212,175,55,0.16); border: 1px solid var(--border-accent);
+    color: var(--accent-alt); font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
+  }
+  .title-hero h1 { margin: 6px 0 2px; font-size: clamp(2.7rem, 9vw, 4.6rem); line-height: 0.95; color: var(--paper); text-shadow: 0 4px 0 rgba(0,0,0,0.75), 0 0 28px rgba(212,175,55,0.35); }
+  .title-sub { font-size: 12px; font-weight: 700; letter-spacing: 0.24em; color: var(--accent-hi); text-transform: uppercase; }
+  .section-label { font-size: 11px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent-alt); }
+  .lux-input {
+    width: 100%; padding: 7px 9px; border-radius: 7px;
+    border: 1.5px solid rgba(255,255,255,0.22); background: rgba(0,0,0,0.45);
+    color: #fff; font-family: inherit; font-size: 12px; font-weight: 700; outline: none;
+  }
+  .lux-input:focus { border-color: var(--accent-alt); }
+
+  #title-xp-card {
+    padding: 10px 12px; border-radius: 10px;
+    background: linear-gradient(135deg, rgba(212,175,55,0.14), rgba(0,0,0,0.42));
+    border: 1.5px solid rgba(212,175,55,0.45);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .xp-lv-pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 5px;
+    background: linear-gradient(135deg, var(--accent-alt), var(--accent-main));
+    color: #0b0d0e; font-size: 11px; font-weight: 900; letter-spacing: 0.06em;
+    border: 1px solid #1f1705;
+  }
+  .xp-bar-track {
+    width: 100%; height: 8px; border-radius: 99px;
+    background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.14);
+    overflow: hidden;
+  }
+  .xp-bar-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent-main), var(--accent-alt), var(--accent-hi));
+    transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .standings-xp-box {
+    margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+    background: rgba(0,0,0,0.45); border: 1.5px solid rgba(212,175,55,0.42);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .level-up-banner {
+    padding: 5px 10px; border-radius: 7px; text-align: center;
+    background: linear-gradient(135deg, #ffd700, #f59e0b);
+    color: #140c00; font-size: 12px; font-weight: 900; letter-spacing: 0.1em;
+    box-shadow: 0 0 16px rgba(255,215,0,0.55);
+  }
+
+  /* ==================== DIAMOND-THEMED PERFECT GAME BANNER ==================== */
+  .perfect-game-banner {
+    position: relative;
+    overflow: hidden;
+    margin-top: 12px;
+    padding: 11px 14px;
+    border-radius: 11px;
+    background:
+      linear-gradient(135deg, rgba(224,242,254,0.18) 0%, transparent 32%, rgba(186,230,253,0.11) 54%, transparent 72%, rgba(224,231,255,0.18) 100%),
+      linear-gradient(225deg, rgba(125,211,252,0.16) 0%, transparent 38%, rgba(255,255,255,0.08) 58%, transparent 100%),
+      linear-gradient(135deg, #0b1628 0%, #132642 48%, #0d1d35 100%);
+    border: 2px solid #bae6fd;
+    box-shadow:
+      0 0 22px rgba(56,189,248,0.5),
+      inset 0 1px 0 rgba(255,255,255,0.45);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    text-align: center;
+  }
+  .perfect-game-banner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      115deg,
+      transparent 18%,
+      rgba(255,255,255,0.08) 36%,
+      rgba(186,230,253,0.38) 46%,
+      rgba(255,255,255,0.62) 50%,
+      rgba(224,231,255,0.34) 54%,
+      transparent 68%
+    );
+    transform: translateX(-140%);
+    animation: diamondSheen 3.2s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes diamondSheen {
+    0%, 15%   { transform: translateX(-140%); }
+    55%, 100% { transform: translateX(140%); }
+  }
+  .diamond-row {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .diamond-gem-svg {
+    width: 19px;
+    height: 17px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 6px rgba(125,211,252,0.92));
+  }
+  .diamond-title-text {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 52%, #7dd3fc 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 12px rgba(125,211,252,0.35);
+  }
+  .diamond-sub-text {
+    position: relative;
+    z-index: 1;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #bae6fd;
+    text-transform: uppercase;
+  }
+  .diamond-xp-pill {
+    position: relative;
+    z-index: 1;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background: linear-gradient(135deg, #ffffff, #bae6fd, #e0e7ff);
+    color: #0b1628;
+    border: 1px solid #ffffff;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    box-shadow: 0 0 10px rgba(186,230,253,0.6);
+  }
+  .diamond-sparkle {
+    position: absolute;
+    z-index: 1;
+    width: 8px;
+    height: 8px;
+    background: #ffffff;
+    clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+    animation: diamondTwinkle 2.2s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .diamond-sparkle.s1 { top: 5px; left: 9px; animation-delay: 0s; }
+  .diamond-sparkle.s2 { top: 6px; right: 11px; width: 7px; height: 7px; animation-delay: 0.55s; }
+  .diamond-sparkle.s3 { bottom: 5px; left: 16%; width: 6px; height: 6px; animation-delay: 1.15s; }
+  .diamond-sparkle.s4 { bottom: 5px; right: 16%; width: 7px; height: 7px; animation-delay: 1.65s; }
+  @keyframes diamondTwinkle {
+    0%, 100% { opacity: 0.2; transform: scale(0.55); }
+    50%      { opacity: 1; transform: scale(1.12); }
+  }
+
+  .swatch-btn, .felt-chip {
+    display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 8px;
+    border: 1.5px solid rgba(255,255,255,0.18); background: rgba(0,0,0,0.35);
+    color: var(--paper); font-size: 11px; font-weight: 700; text-align: left;
+  }
+  .swatch-btn.active, .felt-chip.active { border-color: var(--accent-alt); background: rgba(212,175,55,0.16); }
+  .swatch-dot { width: 16px; height: 16px; border-radius: 9999px; border: 1.5px solid #000; flex-shrink: 0; }
+  .felt-swatch { width: 16px; height: 16px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.45); flex-shrink: 0; }
+  .vol-row {
+    display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 6px 10px;
+    border-radius: 8px; background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.12);
+    flex-wrap: nowrap;
+  }
+  .vol-row label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+  .vol-slider {
+    flex: 1; min-width: 80px; height: 6px; -webkit-appearance: none; appearance: none;
+    background: rgba(255,255,255,0.18); border-radius: 99px; outline: none; cursor: pointer;
+    accent-color: var(--accent-alt);
+  }
+  .vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 9999px;
+    background: linear-gradient(135deg, var(--accent-alt), var(--accent-main));
+    border: 1.5px solid #0b0d0e; box-shadow: 0 0 8px rgba(212,175,55,0.55); cursor: pointer;
+  }
+  .vol-pct { font-size: 11px; font-weight: 800; color: var(--accent-alt); min-width: 34px; text-align: right; white-space: nowrap; flex-shrink: 0; }
+  .back-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .back-pick {
+    display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px;
+    border-radius: 8px; border: 2px solid transparent; background: rgba(0,0,0,0.32);
+    color: var(--paper); font-size: 9px; font-weight: 700; flex-shrink: 0;
+  }
+  .back-pick.active { border-color: var(--accent-alt); background: rgba(212,175,55,0.15); }
+  .card-back-tile { width: 24px; height: 34px; border-radius: 3px; border: 1px solid #000; overflow: hidden; flex-shrink: 0; }
+  .card-back-tile.preview { width: 46px; height: 66px; border-radius: 5px; border: 1.5px solid #000; }
+
+  /* ==================== PIXEL ART PORTRAITS ==================== */
+  .px-avatar {
+    display: block; image-rendering: pixelated; image-rendering: crisp-edges;
+    border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.28);
+    background: rgba(0,0,0,0.5); flex-shrink: 0;
+  }
+  .px-avatar.shark { border-color: #ef4444; box-shadow: 0 0 10px rgba(239,68,68,0.45); }
+
+  /* ==================== METALLIC ROLE BADGES ==================== */
+  .role-badge {
+    display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 4px;
+    font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    border: 1px solid rgba(0,0,0,0.65); white-space: nowrap;
+  }
+  .role-commoner { background: linear-gradient(135deg,#4b5563,#374151); color: #f3f4f6; }
+  .role-tycoon {
+    background: linear-gradient(120deg,#b8860b,#ffd700,#fff4b8,#d4af37,#b8860b);
+    background-size: 220% 220%; animation: goldSheen 3.2s linear infinite;
+    color: #1c1300; box-shadow: 0 0 8px rgba(255,215,0,0.55);
+  }
+  @keyframes goldSheen { 0% { background-position: 0% 50%; } 100% { background-position: 220% 50%; } }
+  .role-rich { background: linear-gradient(135deg,#059669,#34d399,#047857); color: #022c22; }
+  .role-poor { background: linear-gradient(135deg,#92400e,#d97706,#78350f); color: #fef3c7; }
+  .role-beggar { background: linear-gradient(135deg,#27272a,#52525b,#18181b); color: #fca5a5; border-color: #991b1b; }
+  .role-bankrupt { background: linear-gradient(135deg,#7f1d1d,#dc2626); color: #fff; }
+
+  /* ==================== GAME TOP BAR & TABLE ==================== */
+  .game-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 8px; background: rgba(0,0,0,0.55);
+    border-bottom: 1.5px solid rgba(212,175,55,0.35); flex-shrink: 0;
+  }
+  .hud-pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 7px;
+    background: var(--surface-alt); border: 1.5px solid var(--border-accent);
+    font-size: 11px; font-weight: 700; color: var(--accent-alt); white-space: nowrap;
+  }
+  .rev-pill {
+    display: none; align-items: center; gap: 3px; padding: 3px 9px; border-radius: 7px;
+    background: linear-gradient(135deg,#00e5ff,#0284c7); color: #03131d;
+    border: 1.5px solid #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+    animation: revPillPulse 1.1s ease-in-out infinite;
+  }
+  body.revolution .rev-pill { display: inline-flex; }
+  @keyframes revPillPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  .hdr-btn {
+    padding: 4px 7px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.22);
+    background: var(--surface-alt); color: var(--paper); font-size: 10px; font-weight: 700; text-transform: uppercase;
+  }
+  .hdr-btn:hover { border-color: var(--accent-alt); }
+  .hdr-btn.exit { background: #7f1d1d; border-color: #ef4444; }
+
+  #table-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px 8px 0 8px; gap: 4px; }
+  #opp-mobile-strip { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; flex-shrink: 0; }
+  #desk-top, #desk-left, #desk-right { display: none; }
+  #arena-row { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  @media (min-width: 820px) {
+    #opp-mobile-strip { display: none; }
+    #desk-top { display: flex; justify-content: center; flex-shrink: 0; }
+    #arena-row { display: grid; grid-template-columns: 210px 1fr 210px; align-items: center; gap: 10px; width: 100%; }
+    #desk-left { display: flex; justify-content: flex-start; }
+    #desk-right { display: flex; justify-content: flex-end; }
+  }
+
+  .ai-pod {
+    position: relative; background: rgba(0,0,0,0.58); border: 2px solid var(--border-accent);
+    border-radius: 10px; padding: 5px 6px; display: flex; flex-direction: column; gap: 3px; min-width: 0;
+  }
+  .ai-pod.active-turn { box-shadow: 0 0 0 2px #fde047, 0 0 18px rgba(253,224,71,0.65); }
+  .speech-toast {
+    position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+    background: var(--paper); color: #0d0d11; border: 1.5px solid #000; border-radius: 6px;
+    padding: 1px 7px; font-size: 9px; font-weight: 800; text-transform: uppercase;
+    white-space: nowrap; z-index: 20; display: none;
+  }
+  .speech-toast.show { display: block; }
+
+  /* ==================== DIRECTIONAL PLUS-SIGN (+) TRICK TABLE ==================== */
+  #cross-arena { position: relative; width: min(92vw, 338px); height: 212px; flex-shrink: 0; margin: 0 auto; }
+  @media (min-width: 820px) { #cross-arena { width: 420px; height: 270px; } }
+  #cross-arena::before {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 58px; height: 58px;
+    transform: translate(-50%,-50%) rotate(45deg); border: 1.5px dashed rgba(255,255,255,0.14);
+    border-radius: 8px; pointer-events: none;
+  }
+  .cross-arm { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+  .cross-arm.arm-north { top: 2px; left: 50%; transform: translateX(-50%); }
+  .cross-arm.arm-south { bottom: 2px; left: 50%; transform: translateX(-50%); }
+  .cross-arm.arm-west  { left: 2px; top: 50%; transform: translateY(-50%); }
+  .cross-arm.arm-east  { right: 2px; top: 50%; transform: translateY(-50%); }
+  .cross-arm.is-winning { z-index: 30; opacity: 1; }
+  .cross-arm.is-prev { z-index: 12; opacity: 0.56; }
+  .cross-arm.is-prev.arm-north, .cross-arm.is-prev.arm-south { transform: translateX(-50%) scale(0.88); }
+  .cross-arm.is-prev.arm-west, .cross-arm.is-prev.arm-east { transform: translateY(-50%) scale(0.88); }
+  .arm-cards-wrap { display: flex; align-items: center; justify-content: center; padding: 3px; border-radius: 8px; }
+  .cross-arm.is-winning .arm-cards-wrap { box-shadow: 0 0 0 2px var(--arm-color,#ffd100), 0 0 16px rgba(255,209,0,0.45); background: rgba(0,0,0,0.35); }
+  .arm-tag { font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 4px; border: 1px solid #000; white-space: nowrap; max-width: 112px; overflow: hidden; text-overflow: ellipsis; }
+  .to-beat-pill { font-size: 8px; font-weight: 800; background: #fde047; color: #000; padding: 0 5px; border-radius: 3px; border: 1px solid #000; }
+  .arm-pass-stamp { background: rgba(220,38,38,0.25); border: 1.5px solid #ef4444; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.12em; padding: 2px 9px; border-radius: 5px; transform: rotate(-6deg); }
+  .pile-status { margin-top: 4px; padding: 2px 10px; border-radius: 9999px; background: rgba(0,0,0,0.72); border: 1px solid var(--border-accent); font-size: 10px; font-weight: 700; color: var(--paper); max-width: 92vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .fly-north { animation: fn 0.24s ease-out both; }
+  .fly-south { animation: fs 0.24s ease-out both; }
+  .fly-west  { animation: fw 0.24s ease-out both; }
+  .fly-east  { animation: fe 0.24s ease-out both; }
+  @keyframes fn { from { opacity: 0; transform: translateY(-34px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fs { from { opacity: 0; transform: translateY(34px); }  to { opacity: 1; transform: translateY(0); } }
+  @keyframes fw { from { opacity: 0; transform: translateX(-38px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes fe { from { opacity: 0; transform: translateX(38px); }  to { opacity: 1; transform: translateX(0); } }
+
+  /* ==================== PLAYING CARDS & SPLIT +1/-1 SELECTION ==================== */
+  .p-card {
+    position: relative; width: 66px; height: 96px; border-radius: 7px;
+    background: var(--paper); border: 2px solid #0d0d11;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.6); color: #111318;
+    flex-shrink: 0; overflow: hidden; cursor: pointer;
+    transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
+  }
+  @media (min-width: 820px) { .p-card { width: 80px; height: 116px; } }
+  .p-card.center-card { width: 54px; height: 78px; cursor: default; }
+  @media (min-width: 820px) { .p-card.center-card { width: 66px; height: 96px; } }
+  .p-card.red { color: #d90429; }
+  .card-corner-idx { position: absolute; top: 2px; left: 2px; display: flex; flex-direction: column; align-items: center; line-height: 0.95; font-weight: 800; pointer-events: none; z-index: 2; }
+  .card-corner-idx .rk { font-size: 13px; letter-spacing: -0.05em; }
+  .card-corner-idx .st { font-size: 11px; }
+  .p-card.center-card .card-corner-idx .rk { font-size: 11px; }
+  .p-card.center-card .card-corner-idx .st { font-size: 9px; }
+  .p-card.dimmed { opacity: 0.36; filter: grayscale(0.55) brightness(0.75); }
+  .p-card.playable-rim:not(.selected) { box-shadow: 0 0 0 1.5px rgba(245,215,110,0.65), 0 3px 6px rgba(0,0,0,0.65); }
+  .p-card.hint-glow { box-shadow: 0 0 0 3px #fde047, 0 0 18px #fde047 !important; transform: translateY(-16px) scale(1.04) !important; z-index: 70 !important; }
+  .p-card.selected { transform: translateY(-20px) scale(1.05) !important; border-color: #fde047 !important; box-shadow: 0 0 0 2.5px #fde047, 0 8px 18px rgba(0,0,0,0.75) !important; z-index: 80 !important; }
+  .p-card.joker-sparkle { box-shadow: 0 0 0 3px #00e5ff, 0 0 16px rgba(0,229,255,0.85) !important; }
+
+  .sel-split-top, .sel-split-bot {
+    position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; pointer-events: auto; z-index: 10;
+  }
+  .sel-split-top { top: 0; height: 50%; background: rgba(255,255,255,0.16); border-bottom: 1.5px dashed rgba(255,255,255,0.75); color: #065f46; text-shadow: 0 0 4px #fff; }
+  .sel-split-bot { bottom: 0; height: 50%; background: rgba(220,38,38,0.25); color: #7f1d1d; text-shadow: 0 0 4px #fff; }
+  .sel-split-bot.full-height { top: 0; height: 100%; }
+
+  .p-card.sp-eight { border-color: #c8102e; background: linear-gradient(180deg,#fff5f5 0%,#faf7f0 100%); }
+  .p-card.sp-two {
+    border: 2px solid transparent;
+    background: linear-gradient(135deg,#fff 0%,#f5f0ff 50%,#eefaff 100%) padding-box,
+                linear-gradient(120deg,#ff2a85,#ffd100,#10b981,#00e5ff,#a855f7,#ff2a85) border-box;
+    background-size: 100% 100%, 240% 240%; animation: rbShift 4s linear infinite;
+  }
+  @keyframes rbShift { 0% { background-position: 0% 0%, 0% 50%; } 100% { background-position: 0% 0%, 240% 50%; } }
+  .sp-two-text { background: linear-gradient(90deg,#ff2a85,#f59e0b,#10b981,#00e5ff,#8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+  .p-card.sp-3s { border-color: #00e5ff; background: linear-gradient(180deg,#e8fbff 0%,#f2f7f9 100%); }
+  .p-card.sp-3d { border-color: #f59e0b; background: linear-gradient(180deg,#fffbeb 0%,#fef3c7 100%); }
+
+  /* ==================== PLAYER TOOLBAR & NO-SCROLL HAND ==================== */
+  .player-bar { width: 100%; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
+  .player-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .player-badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 7px; background: rgba(0,0,0,0.58); border: 1.5px solid var(--border-accent); font-size: 12px; font-weight: 700; }
+  .action-row { display: grid; grid-template-columns: 2fr 1.1fr 1fr 0.6fr 0.6fr; gap: 6px; }
+  #player-hand-wrap { width: 100%; overflow: hidden; flex-shrink: 0; padding: 22px 6px max(12px, env(safe-area-inset-bottom)) 6px; }
+  #player-hand { display: flex; align-items: flex-end; justify-content: center; height: 100px; margin: 0 auto; width: 100%; }
+  @media (min-width: 820px) { #player-hand { height: 120px; } }
+
+  /* ==================== MODALS & LADDER TRACK ==================== */
+  .lux-modal {
+    display: none; position: fixed; inset: 0; z-index: 9000;
+    background: rgba(5,7,10,0.88); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
+    padding: 14px; align-items: center; justify-content: center; overflow-y: auto; pointer-events: none;
+  }
+  .lux-modal.open { display: flex; pointer-events: auto; }
+  .lux-modal-card {
+    position: relative; z-index: 2; width: 100%; max-width: 560px; max-height: calc(100dvh - 30px);
+    overflow-y: auto; background: var(--surface); border: 2px solid var(--border-accent);
+    border-radius: 14px; padding: 16px; box-shadow: 0 20px 54px rgba(0,0,0,0.88);
+  }
+  .lux-modal-card.victory-glow { border-color: #ffd700; animation: victoryCardGlow 1.4s ease-in-out infinite; }
+  @keyframes victoryCardGlow {
+    0%,100% { box-shadow: 0 0 22px rgba(255,215,0,0.55), 0 20px 54px rgba(0,0,0,0.85); }
+    50%     { box-shadow: 0 0 46px rgba(255,215,0,0.92), 0 20px 54px rgba(0,0,0,0.85); }
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.14); padding-bottom: 8px; margin-bottom: 12px; }
+  .modal-head h3 { margin: 0; font-family: 'Cinzel', Georgia, serif; font-size: 20px; color: var(--accent-alt); }
+  .close-x { background: transparent; border: none; color: var(--muted); font-size: 20px; font-weight: 700; padding: 2px 6px; }
+  .close-x:hover { color: #fff; }
+
+  .ladder-track { position: relative; display: flex; flex-direction: column; gap: 10px; padding-left: 16px; }
+  .ladder-track::before {
+    content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 3px;
+    background: linear-gradient(180deg, rgba(212,175,55,0.2), var(--accent-alt), #ef4444);
+    border-radius: 99px;
+  }
+  .ladder-row {
+    position: relative; display: flex; flex-direction: column; gap: 8px;
+    padding: 10px 12px; border-radius: 12px;
+    background: rgba(0,0,0,0.42); border: 1.5px solid rgba(255,255,255,0.14);
+  }
+  .ladder-row::before {
+    content: ""; position: absolute; left: -15px; top: 20px; width: 11px; height: 11px;
+    border-radius: 9999px; background: #374151; border: 2px solid #000;
+  }
+  .ladder-row.unlocked::before { background: var(--accent-alt); box-shadow: 0 0 8px var(--accent-alt); }
+  .ladder-row.cleared::before { background: #34d399; box-shadow: 0 0 8px #34d399; }
+  .ladder-row.secret-tier { border-color: #ef4444; background: linear-gradient(135deg, rgba(127,29,29,0.45), rgba(10,14,26,0.92)); }
+  .ladder-row.secret-tier::before { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+  .ladder-avatars { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; }
+  .ladder-bot-chip {
+    display: flex; align-items: center; gap: 6px; padding: 4px 5px; border-radius: 7px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); min-width: 0;
+  }
+  .ladder-bot-name { font-size: 9.5px; font-weight: 700; color: var(--paper); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ladder-pip { width: 10px; height: 10px; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.35); display: inline-block; }
+  .ladder-pip.w { background: #34d399; border-color: #34d399; }
+  .ladder-pip.l { background: #ef4444; border-color: #ef4444; }
+  .prog-bar { width: 100%; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; margin-bottom: 12px; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--accent-main), var(--accent-hi)); transition: width 0.3s ease; }
+
+  /* ==================== MONEY FOUNTAIN & OVERLAYS ==================== */
+  #money-burst-layer { display: none; position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+  .lux-modal.open #money-burst-layer { display: block; }
+  .money-particle { position: fixed; left: 50%; top: 50%; pointer-events: none; font-weight: 900; animation: moneyFly var(--dur,1.8s) cubic-bezier(0.15,0.78,0.35,1) forwards; }
+  .money-bill { width: 34px; height: 18px; background: linear-gradient(135deg,#16a34a,#4ade80,#15803d); border: 1.5px solid #052e16; border-radius: 3px; color: #052e16; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+  .money-coin { width: 22px; height: 22px; border-radius: 9999px; background: radial-gradient(circle at 35% 35%,#fff5a8,#ffd700 55%,#b8860b); border: 1.5px solid #451a03; color: #451a03; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+  @keyframes moneyFly {
+    0% { opacity: 0; transform: translate(-50%,-50%) scale(0.5) rotate(0deg); }
+    12% { opacity: 1; } 85% { opacity: 1; }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--tx,160px)), calc(-50% + var(--ty,-160px))) scale(1.05) rotate(var(--rot,360deg)); }
+  }
+
+  #revolution-banner { display: none; position: fixed; inset: 0; z-index: 9500; pointer-events: none; align-items: center; justify-content: center; background: rgba(0,18,36,0.55); }
+  #revolution-banner.show { display: flex; animation: revFade 2s ease forwards; }
+  .rev-banner-strip { width: 100%; padding: 20px 12px; text-align: center; border-top: 4px solid #fff; border-bottom: 4px solid #fff; box-shadow: 0 0 42px rgba(0,229,255,0.65); }
+  .rev-title { font-family: 'Cinzel', Georgia, serif; font-size: clamp(2rem, 8vw, 3.8rem); font-weight: 900; letter-spacing: 0.14em; }
+  .rev-sub { font-size: 12px; font-weight: 800; letter-spacing: 0.18em; margin-top: 4px; }
+  @keyframes revFade {
+    0% { opacity: 0; transform: scale(0.92); }
+    12%,78% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.04); }
+  }
+
+  #secret-shark-overlay { display: none; position: fixed; inset: 0; z-index: 9700; background: radial-gradient(circle at 50% 45%,#1e0a12 0%,#030712 75%); align-items: center; justify-content: center; padding: 20px; text-align: center; pointer-events: none; }
+  #secret-shark-overlay.show { display: flex; pointer-events: auto; animation: sharkShake 0.45s ease; }
+  @keyframes sharkShake { 0%,100% { transform: translate(0,0); } 20% { transform: translate(-8px,4px); } 40% { transform: translate(8px,-4px); } 60% { transform: translate(-6px,-3px); } 80% { transform: translate(6px,3px); } }
+  .shark-card { max-width: 480px; width: 100%; padding: 22px 18px; border-radius: 16px; border: 2.5px solid #ef4444; background: rgba(6,10,18,0.96); box-shadow: 0 0 48px rgba(239,68,68,0.45); }
+
+  #music-toggle-btn {
+    position: fixed; top: 10px; right: 10px; z-index: 9600;
+    display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 9999px;
+    background: rgba(8,12,11,0.92); border: 1.5px solid var(--accent-alt); color: var(--paper);
+    font-size: 11px; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,0.55);
+  }
+  #music-toggle-btn.music-off { opacity: 0.68; border-color: rgba(255,255,255,0.35); color: rgba(255,255,255,0.72); }
+  @media (max-width: 640px) {
+    #music-toggle-btn { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); right: 10px; padding: 4px 9px; font-size: 10px; }
+  }
+  #mini-toast {
+    display: none; position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 9400;
+    padding: 6px 14px; border-radius: 9999px; background: var(--accent-alt); color: #0b0d0e;
+    border: 1.5px solid #000; font-size: 12px; font-weight: 800; pointer-events: none;
+  }
+  #mini-toast.show { display: block; }
+</style>
+</head>
+<body class="mode-title" data-theme="emerald" data-felt="emerald">
+
+<!-- Always-Visible Music Toggle -->
+<button id="music-toggle-btn" type="button" aria-label="Toggle Background Music">
+  <span id="music-toggle-icon">♪</span> <span id="music-toggle-label">ON</span>
+</button>
+<div id="mini-toast"></div>
+
+<!-- 2-Second Revolution Overlay -->
+<div id="revolution-banner">
+  <div id="rev-banner-strip" class="rev-banner-strip">
+    <div id="rev-banner-title" class="rev-title">REVOLUTION!</div>
+    <div id="rev-banner-sub" class="rev-sub">RANKS REVERSED: 2 → A → K ... → 3</div>
+  </div>
+</div>
+
+<!-- Secret Tier 11 Reveal Interruption -->
+<div id="secret-shark-overlay">
+  <div class="shark-card">
+    <div style="font-size:11px;font-weight:800;letter-spacing:0.22em;color:#ef4444;margin-bottom:6px;">WAIT A SECOND... CHALLENGER APPROACHING</div>
+    <div id="secret-shark-portraits" style="display:flex;justify-content:center;gap:12px;margin:12px 0;"></div>
+    <h2 class="font-display" style="margin:4px 0;font-size:26px;color:#fff;">SECRET TIER 11</h2>
+    <div style="font-size:14px;font-weight:800;color:#f87171;letter-spacing:0.12em;">APEX CARD SHARKS</div>
+    <p style="font-size:12px;color:#cbd5e1;margin:10px 0 16px;line-height:1.45;">
+      You thought you ruled the estate. <strong>Great White Greg</strong>, <strong>Hammerhead Hannah</strong>, and <strong>Mako Max</strong> want your crown. <strong>3 Hands • Win 3 of 5 • Super Hard.</strong>
+    </p>
+    <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+      <button id="btn-shark-accept" type="button" class="lux-btn danger" style="padding:10px 20px;font-size:13px;">FACE THE SHARKS ▶</button>
+      <button id="btn-shark-later" type="button" class="lux-btn">LADDER</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 1: TITLE SCREEN ==================== -->
+<main id="title-screen">
+  <div class="title-wrap">
+    <header class="title-hero">
+      <div class="title-kicker">High-Roller Estate • Exact 54-Card Rules</div>
+      <h1 class="font-display">TYCOON</h1>
+      <div class="title-sub">Grand Baron Edition</div>
+    </header>
+
+    <div class="lux-panel" style="padding:15px;display:flex;flex-direction:column;gap:13px;">
+      <!-- Persistent XP & Level Progress Card -->
+      <div id="title-xp-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="title-xp-lv" class="xp-lv-pill">LV 1</span>
+            <span class="section-label" style="font-size:10.5px;">Grand Baron Prestige</span>
+          </div>
+          <span id="title-xp-text" style="font-size:11px;font-weight:700;color:var(--accent-hi);">0 / 250 XP</span>
+        </div>
+        <div class="xp-bar-track"><div id="title-xp-fill" class="xp-bar-fill" style="width:0%;"></div></div>
+      </div>
+
+      <div id="resume-wrap" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:9px;border-radius:9px;background:rgba(52,211,153,0.14);border:1.5px solid var(--accent-hi);">
+        <span style="font-size:12px;font-weight:700;color:var(--accent-hi);">Saved Match In Progress</span>
+        <button id="btn-resume" type="button" class="lux-btn cyan">RESUME ↺</button>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+          <span class="section-label">AI Difficulty</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="diff-desc" style="font-size:11px;color:var(--muted);">Balanced holds &amp; smart 8-Stops</span>
+            <button id="btn-dev-expert" type="button" class="lux-btn" style="padding:3px 8px;font-size:9.5px;">DEV: Unlock Expert</button>
+          </div>
+        </div>
+        <div class="grid-5" id="diff-selector">
+          <button type="button" data-diff="easy" class="lux-btn diff-btn">Easy</button>
+          <button type="button" data-diff="medium" class="lux-btn diff-btn gold">Medium</button>
+          <button type="button" data-diff="hard" class="lux-btn diff-btn">Hard</button>
+          <button type="button" data-diff="super" class="lux-btn diff-btn">Super Hard</button>
+          <button type="button" data-diff="expert" id="btn-diff-expert" class="lux-btn diff-btn diff-locked">🔒 Expert (Lv 10)</button>
+        </div>
+      </div>
+
+      <div style="padding:10px;border-radius:9px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <span class="section-label">Table Roster (Custom Names)</span>
+          <button id="btn-rand-names" type="button" class="lux-btn cyan" style="padding:4px 9px;font-size:10px;">Randomize Pun Names</button>
+        </div>
+        <div class="grid-4">
+          <div><label style="font-size:10px;color:var(--muted);font-weight:700;">YOU</label><input id="name-0" class="lux-input" type="text" maxlength="16" /></div>
+          <div><label style="font-size:10px;color:#38bdf8;font-weight:700;">WEST AI</label><input id="name-1" class="lux-input" type="text" maxlength="18" /></div>
+          <div><label style="font-size:10px;color:#fde047;font-weight:700;">NORTH AI</label><input id="name-2" class="lux-input" type="text" maxlength="18" /></div>
+          <div><label style="font-size:10px;color:#f472b6;font-weight:700;">EAST AI</label><input id="name-3" class="lux-input" type="text" maxlength="18" /></div>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span class="section-label">Parlour Color Theme</span>
+          <span id="theme-name-label" style="font-size:11px;color:var(--accent-hi);font-weight:700;">Emerald Vault</span>
+        </div>
+        <div class="grid-3" id="title-themes"></div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span class="section-label">Table Felt Color</span>
+          <span id="felt-name-label" style="font-size:11px;color:var(--accent-hi);font-weight:700;">Classic Emerald</span>
+        </div>
+        <div class="grid-3" id="title-felts"></div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span class="section-label">Parlour Music (BGM)</span>
+          <span id="bgm-name-label" style="font-size:11px;color:var(--accent-hi);font-weight:700;">Old Saloon</span>
+        </div>
+        <div class="grid-4" id="title-bgm"></div>
+        <div class="vol-row">
+          <label for="title-bgm-vol">Music Vol</label>
+          <input id="title-bgm-vol" class="vol-slider" type="range" min="0" max="100" step="5" value="60" aria-label="Music Volume" />
+          <span id="title-bgm-vol-pct" class="vol-pct">60%</span>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span class="section-label">Card Back Design</span>
+          <span id="back-name-label" style="font-size:11px;color:var(--accent-hi);font-weight:700;">Gold Bullion</span>
+        </div>
+        <div class="back-strip" id="title-backs"></div>
+      </div>
+
+      <div style="padding:10px;border-radius:8px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <span class="section-label" style="font-size:10px;">Match Length</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;" id="title-rounds-btns">
+          <button type="button" data-rounds="1" class="lux-btn rnd-btn" style="padding:5px 10px;font-size:10px;">1 Round</button>
+          <button type="button" data-rounds="3" class="lux-btn rnd-btn gold" style="padding:5px 10px;font-size:10px;">3 Rounds</button>
+          <button type="button" data-rounds="5" class="lux-btn rnd-btn" style="padding:5px 10px;font-size:10px;">5 Rounds</button>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:10px;">
+        <div style="padding:10px;border-radius:8px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span class="section-label" style="font-size:10px;">Play Speed</span>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button type="button" data-spd="fast" class="lux-btn spd-btn" style="padding:4px 8px;font-size:10px;">Fast</button>
+            <button type="button" data-spd="normal" class="lux-btn spd-btn gold" style="padding:4px 8px;font-size:10px;">Normal</button>
+            <button type="button" data-spd="relaxed" class="lux-btn spd-btn" style="padding:4px 8px;font-size:10px;">Relaxed</button>
+          </div>
+        </div>
+        <div style="padding:10px;border-radius:8px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span class="section-label" style="font-size:10px;">Special Card Art</span>
+          <button id="btn-title-special" type="button" class="lux-btn cyan" style="padding:4px 12px;font-size:10px;">ON</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.12);">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btn-title-ladder" type="button" class="lux-btn cyan">Ladder</button>
+          <button id="btn-title-rules" type="button" class="lux-btn">? Rules</button>
+          <button id="btn-title-ledger" type="button" class="lux-btn">Ledger</button>
+          <button id="btn-title-sfx" type="button" class="lux-btn">SFX: ON</button>
+        </div>
+        <button id="btn-start-match" type="button" class="lux-btn gold" style="padding:10px 24px;font-size:15px;">PLAY 3 ROUNDS ▶</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ==================== SCREEN 2: GAME TABLE ==================== -->
+<main id="game-screen">
+  <header class="game-header">
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span id="hud-round" class="hud-pill">R1/3</span>
+      <span id="hud-rev" class="rev-pill">⚡ REV</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:4px;">
+      <button id="btn-last-trick" type="button" class="hdr-btn">LAST</button>
+      <button id="btn-open-theme" type="button" class="hdr-btn" title="Theme & Audio">🎨</button>
+      <button id="btn-open-back" type="button" class="hdr-btn">BACK</button>
+      <button id="btn-open-ledger" type="button" class="hdr-btn">★</button>
+      <button id="btn-open-rules" type="button" class="hdr-btn">?</button>
+      <button id="btn-game-sfx" type="button" class="hdr-btn">SFX</button>
+      <button id="btn-exit-menu" type="button" class="hdr-btn exit">MENU</button>
+    </div>
+  </header>
+
+  <div id="table-stage">
+    <div id="opp-mobile-strip"></div>
+    <div id="desk-top"></div>
+    <div id="arena-row">
+      <div id="desk-left"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;">
+        <div id="cross-arena">
+          <div id="arm-2" class="cross-arm arm-north"></div>
+          <div id="arm-1" class="cross-arm arm-west"></div>
+          <div id="arm-3" class="cross-arm arm-east"></div>
+          <div id="arm-0" class="cross-arm arm-south"></div>
+          <div id="pile-empty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:20;">
+            <div id="pile-callout" class="hud-pill" style="background:rgba(0,0,0,0.72);">DEALING...</div>
+          </div>
+        </div>
+        <div id="pile-status" class="pile-status" style="opacity:0;"></div>
+      </div>
+      <div id="desk-right"></div>
+    </div>
+
+    <div class="player-bar">
+      <div class="player-meta">
+        <div class="player-badge">
+          <span id="p-lv" class="xp-lv-pill" style="padding:1px 5px;font-size:9px;">LV 1</span>
+          <span id="p-role" class="role-badge role-commoner">COMMONER</span>
+          <span id="p-name" style="color:#fff;">YOU</span>
+          <span id="p-score" style="color:var(--accent-alt);">0 PTS</span>
+          <span id="p-pass-flag" style="display:none;font-size:9px;background:#dc2626;color:#fff;padding:1px 5px;border-radius:3px;">PASS</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="btn-fast-fwd" type="button" class="lux-btn cyan" style="display:none;padding:3px 9px;font-size:10px;">⏩ FAST FORWARD</button>
+          <button id="btn-edit-names" type="button" style="background:none;border:none;color:var(--muted);font-size:10px;font-weight:700;text-decoration:underline;">EDIT NAMES</button>
+        </div>
+      </div>
+      <div class="action-row">
+        <button id="btn-play" type="button" class="lux-btn gold" disabled>PLAY</button>
+        <button id="btn-pass" type="button" class="lux-btn danger" disabled>PASS</button>
+        <button id="btn-hint" type="button" class="lux-btn cyan" disabled>HINT</button>
+        <button id="btn-clear" type="button" class="lux-btn" disabled>✕</button>
+        <button id="btn-sort" type="button" class="lux-btn">↑</button>
+      </div>
+    </div>
+    <div id="player-hand-wrap"><div id="player-hand"></div></div>
+  </div>
+</main>
+
+<!-- ==================== MODALS (DIRECT CHILDREN OF BODY) ==================== -->
+<div id="modal-ladder" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:600px;">
+    <div class="modal-head">
+      <div>
+        <div id="ladder-progress-label" style="font-size:10px;font-weight:700;letter-spacing:0.16em;color:var(--accent-hi);">0/10 CLEARED • 3 HANDS • WIN 3/5</div>
+        <h3>The Grand Baron's Climb</h3>
+      </div>
+      <button id="btn-close-ladder" type="button" class="close-x">✕</button>
+    </div>
+    <div class="prog-bar"><div id="ladder-prog-fill" class="prog-fill" style="width:0%;"></div></div>
+    <div id="ladder-list" class="ladder-track"></div>
+  </div>
+</div>
+
+<div id="modal-exchange" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:600px;">
+    <div class="modal-head"><h3>Mandatory Card Exchange</h3><span style="font-size:10px;font-weight:700;color:var(--accent-hi);">NORMAL ORDER</span></div>
+    <div id="exchange-desc" style="font-size:13px;line-height:1.45;margin-bottom:10px;"></div>
+    <div id="exchange-cards" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:92px;padding:6px 0;"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px;"><button id="btn-exchange-ok" type="button" class="lux-btn gold">CONFIRM</button></div>
+  </div>
+</div>
+
+<div id="modal-standings" class="lux-modal">
+  <div id="money-burst-layer"></div>
+  <div id="standings-card" class="lux-modal-card" style="max-width:500px;">
+    <div class="modal-head">
+      <div>
+        <div id="standings-sub" style="font-size:10px;font-weight:700;letter-spacing:0.16em;color:var(--accent-hi);">ROUND COMPLETE</div>
+        <h3 id="standings-title" style="font-size:24px;">STANDINGS</h3>
+      </div>
+      <button id="btn-close-standings" type="button" class="close-x">✕</button>
+    </div>
+    <div id="standings-list" style="display:flex;flex-direction:column;gap:7px;"></div>
+    <div id="standings-xp" style="display:none;"></div>
+    <div id="standings-badges" style="display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:10px;"></div>
+    <div style="display:flex;justify-content:center;gap:8px;margin-top:16px;">
+      <button id="btn-standings-next" type="button" class="lux-btn gold" style="padding:10px 24px;font-size:14px;">NEXT ROUND ▶</button>
+      <button id="btn-standings-menu" type="button" class="lux-btn" style="display:none;padding:10px 18px;">TITLE</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-theme" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:460px;">
+    <div class="modal-head"><h3>Theme &amp; Table Style</h3><button id="btn-close-theme" type="button" class="close-x">✕</button></div>
+    <div class="section-label" style="margin-bottom:6px;">Parlour Accent Theme</div>
+    <div class="grid-2" id="modal-themes"></div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);">
+      <div class="section-label" style="margin-bottom:6px;">Table Felt Color</div>
+      <div class="grid-2" id="modal-felts"></div>
+    </div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);">
+      <div class="section-label" style="margin-bottom:6px;">Parlour Music (BGM)</div>
+      <div class="grid-2" id="modal-bgm"></div>
+      <div class="vol-row">
+        <label for="modal-bgm-vol">Music Vol</label>
+        <input id="modal-bgm-vol" class="vol-slider" type="range" min="0" max="100" step="5" value="60" aria-label="Music Volume" />
+        <span id="modal-bgm-vol-pct" class="vol-pct">60%</span>
+      </div>
+    </div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+      <span class="section-label">Play Speed</span>
+      <div style="display:flex;gap:5px;">
+        <button type="button" data-spd="fast" class="lux-btn spd-btn" style="padding:4px 8px;font-size:10px;">Fast</button>
+        <button type="button" data-spd="normal" class="lux-btn spd-btn" style="padding:4px 8px;font-size:10px;">Normal</button>
+        <button type="button" data-spd="relaxed" class="lux-btn spd-btn" style="padding:4px 8px;font-size:10px;">Relaxed</button>
+      </div>
+    </div>
+    <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;">
+      <span class="section-label">Special Card Art</span>
+      <button id="btn-modal-special" type="button" class="lux-btn cyan" style="padding:4px 12px;font-size:11px;">ON</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-back" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:420px;">
+    <div class="modal-head"><h3>Select Card Back</h3><button id="btn-close-back" type="button" class="close-x">✕</button></div>
+    <div class="grid-3" id="modal-backs"></div>
+  </div>
+</div>
+
+<div id="modal-names" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:420px;">
+    <div class="modal-head"><h3>Edit Table Names</h3><button id="btn-close-names" type="button" class="close-x">✕</button></div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div><label style="font-size:10px;color:var(--muted);font-weight:700;">YOU</label><input id="m-name-0" class="lux-input" type="text" maxlength="16" /></div>
+      <div><label style="font-size:10px;color:#38bdf8;font-weight:700;">WEST AI</label><input id="m-name-1" class="lux-input" type="text" maxlength="18" /></div>
+      <div><label style="font-size:10px;color:#fde047;font-weight:700;">NORTH AI</label><input id="m-name-2" class="lux-input" type="text" maxlength="18" /></div>
+      <div><label style="font-size:10px;color:#f472b6;font-weight:700;">EAST AI</label><input id="m-name-3" class="lux-input" type="text" maxlength="18" /></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:14px;">
+      <button id="btn-m-rand-names" type="button" class="lux-btn cyan">Randomize</button>
+      <button id="btn-m-save-names" type="button" class="lux-btn gold">Save Names</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-last" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:440px;">
+    <div class="modal-head"><h3>Last Cleared Trick</h3><button id="btn-close-last" type="button" class="close-x">✕</button></div>
+    <div id="last-trick-body" style="font-size:13px;color:var(--muted);">No trick has cleared yet this round.</div>
+  </div>
+</div>
+
+<div id="modal-rules" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:560px;">
+    <div class="modal-head"><h3>Grand Baron Tycoon Rules</h3><button id="btn-close-rules" type="button" class="close-x">✕</button></div>
+    <div style="font-size:12.5px;line-height:1.5;color:var(--paper);">
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div style="padding:8px;background:rgba(0,0,0,0.35);border-left:3px solid var(--accent-alt);border-radius:6px;">
+          <div style="color:var(--accent-alt);font-weight:700;font-size:11px;">NORMAL ORDER</div>
+          <div style="font-size:11px;">3 &lt; 4 &lt; 5 &lt; 6 &lt; 7 &lt; 8 &lt; 9 &lt; 10 &lt; J &lt; Q &lt; K &lt; A &lt; 2 &lt; Joker</div>
+        </div>
+        <div style="padding:8px;background:rgba(0,0,0,0.35);border-left:3px solid #00e5ff;border-radius:6px;">
+          <div style="color:#00e5ff;font-weight:700;font-size:11px;">REVOLUTION ORDER</div>
+          <div style="font-size:11px;">2 &lt; A &lt; K &lt; Q &lt; J &lt; 10 &lt; 9 &lt; 8 &lt; 7 &lt; 6 &lt; 5 &lt; 4 &lt; 3 &lt; Joker</div>
+        </div>
+      </div>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;">
+        <li><strong>Deck:</strong> 54 cards (52 + 2 Jokers), dealt 14/14/13/13. Round 1 lead must include <strong>3♦</strong>; Round 2+ led by <strong>Beggar</strong>.</li>
+        <li><strong>Combos:</strong> Play 1–4 of a kind only. Jokers are wild.</li>
+        <li><strong>3♠ Reversal:</strong> Beats a <strong>Single Joker ONLY</strong> and clears the table. Double Joker is unbeatable.</li>
+        <li><strong>8-Stop:</strong> Any combo of effective rank <strong>8</strong> clears the table immediately.</li>
+        <li><strong>Revolution:</strong> Any 4-of-a-kind flips rank order (Quad 8 triggers both Revolution and 8-Stop).</li>
+        <li><strong>Bankruptcy (R2+):</strong> If anyone finishes before the defending <strong>Tycoon</strong>, the Tycoon drops to <strong>Beggar (0 pts)</strong>!</li>
+        <li><strong>Scoring:</strong> ♛ Tycoon +30 • ◆ Rich +20 • ◉ Poor +10 • ▽ Beggar 0. Final standings rank by <strong>Total Score</strong>.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div id="modal-ledger" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:480px;">
+    <div class="modal-head"><h3>Grand Baron Ledger</h3><button id="btn-close-ledger" type="button" class="close-x">✕</button></div>
+    <div id="ledger-body" style="font-size:12px;"></div>
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:14px;">
+      <span id="reset-confirm-msg" style="display:none;font-size:11px;color:#fca5a5;font-weight:700;">Tap again to wipe ledger &amp; XP</span>
+      <button id="btn-reset-ledger" type="button" class="lux-btn danger">Reset Ledger</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== 0. NULL-SAFE DOM HELPERS ==================== */
+  const $ = (id) => document.getElementById(id);
+  const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
+
+  /* ==================== 1. CONSTANTS ==================== */
+  const RANKS = ['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
+  const SUITS = [
+    { key:'S', sym:'♠', color:'black' }, { key:'C', sym:'♣', color:'black' },
+    { key:'D', sym:'♦', color:'red'   }, { key:'H', sym:'♥', color:'red'   }
+  ];
+  const SEAT_COLORS = ['#34d399', '#38bdf8', '#fde047', '#f472b6'];
+  const SPEED_MS = { fast: 0.55, normal: 1.0, relaxed: 1.5 };
+  const DIFF_DESC = {
+    easy: 'Casual — breaks sets & misses specials',
+    medium: 'Balanced holds & smart 8-Stops',
+    hard: 'Serious — preserves sets & high threats',
+    super: 'Cutthroat — 1-move lookahead, smart exchanges & Bankruptcy hunts',
+    expert: 'Grandmaster — card counting, win-chains & ruthless tempo'
+  };
+  const ROLE_META = {
+    commoner: { label:'COMMONER', pts:0, cls:'role-commoner' },
+    tycoon:   { label:'♛ TYCOON', pts:30, cls:'role-tycoon' },
+    rich:     { label:'◆ RICH',   pts:20, cls:'role-rich' },
+    poor:     { label:'◉ POOR',   pts:10, cls:'role-poor' },
+    beggar:   { label:'▽ BEGGAR', pts:0,  cls:'role-beggar' },
+    bankrupt: { label:'✕ BANKRUPT', pts:0, cls:'role-bankrupt' }
+  };
+  const THEMES = [
+    { id:'emerald', name:'Emerald Vault', c1:'#0d3328', c2:'#d4af37' },
+    { id:'noir', name:'Gilded Noir', c1:'#171411', c2:'#e5a93c' },
+    { id:'sapphire', name:'Royal Sapphire', c1:'#11264f', c2:'#3b82f6' },
+    { id:'burgundy', name:'Burgundy Lounge', c1:'#3b101b', c2:'#f5c542' },
+    { id:'ivory', name:'Ivory Estate', c1:'#2e2a24', c2:'#e5d29c' },
+    { id:'copper', name:'Midnight Copper', c1:'#2b1a14', c2:'#d97742' }
+  ];
+  const FELT_COLORS = [
+    { id:'emerald', name:'Classic Emerald', mid:'#0f4d36', edge:'#052116' },
+    { id:'crimson', name:'Crimson Velvet', mid:'#5c1420', edge:'#26060b' },
+    { id:'sapphire', name:'Royal Sapphire', mid:'#12305c', edge:'#061226' },
+    { id:'onyx', name:'Midnight Onyx', mid:'#1f2530', edge:'#0d1016' },
+    { id:'burgundy', name:'Burgundy Wine', mid:'#47172d', edge:'#1e0812' },
+    { id:'slate', name:'Forest Slate', mid:'#1c3b36', edge:'#0b1917' }
+  ];
+  const BGM_TRACKS = [
+    { id:'saloon',   name:'Old Saloon' },
+    { id:'lounge',   name:'Velvet Lounge' },
+    { id:'casino',   name:'Neon Casino' },
+    { id:'showdown', name:'Grand Showdown' }
+  ];
+  function migrateBgmId(id) {
+    if (id === 'saloon' || id === 'lounge' || id === 'casino' || id === 'showdown') return id;
+    if (id === 'jazz' || id === 'lofi') return 'lounge';
+    if (id === 'bossa') return 'casino';
+    if (id === 'noir') return 'showdown';
+    return 'saloon';
+  }
+  const PUN_NAMES = [
+    'Baron von Bluff','Count Cardula','Ledger Lenny','Goldfinger Greg','Royal Flush Rita',
+    'Sir Deals-a-Lot','Penny Loafer Pete','Dividend Dave','Vault Victoria','Bullion Bob',
+    'Asset Arthur','Dividend Diana','Escrow Eddie','Cashflow Clara','Midas Mike',
+    'Chip Bandit','Monopoly Mae','Tax-Haven Tom','Offshore Olive','Bankroll Ben',
+    'Syndicate Sal','High-Yield Hank','Croupier Cooper','Two-Pair Tony','Diamond Dan'
+  ];
+
+  /* XP & LEVELING CONSTANTS */
+  const XP_BASE_BY_PLACE = [120, 35, -30, -95];
+  const XP_DIFF_MULT = { easy: 0.75, medium: 1.0, hard: 1.4, super: 2.0, expert: 2.6 };
+  const XP_ROUND_MULT = { 1: 0.5, 3: 1.0, 5: 1.4 };
+
+  function xpForLevel(lv) {
+    return Math.round((250 * Math.pow(Math.max(1, lv), 1.45)) / 10) * 10;
+  }
+  function getLevelInfo(totalXp) {
+    let rem = Math.max(0, Math.floor(Number(totalXp) || 0));
+    let level = 1;
+    let neededXp = xpForLevel(level);
+    while (rem >= neededXp && level < 999) {
+      rem -= neededXp;
+      level++;
+      neededXp = xpForLevel(level);
+    }
+    const pct = neededXp > 0 ? Math.min(100, Math.round((rem / neededXp) * 100)) : 0;
+    return { level, currentXp: rem, neededXp, pct };
+  }
+
+  /* 33 UNIQUE 16x16 PIXEL ART CHARACTERS FOR THE LADDER */
+  const LADDER_TIERS = [
+    { tier:1, name:'Penny Parlour', diff:'easy', bots:['Centsational Sam','Nickel Nancy','Dimebag Dave'],
+      px:[
+        { bg:'#2c1a10', skin:'#f1c27d', hair:'#b45309', acc:'#d97706', suit:'#78350f', type:'coin' },
+        { bg:'#1f2937', skin:'#ffdbac', hair:'#6b7280', acc:'#f472b6', suit:'#475569', type:'bow' },
+        { bg:'#1e293b', skin:'#e0ac69', hair:'#334155', acc:'#94a3b8', suit:'#3f3f46', type:'cap' }
+      ]
+    },
+    { tier:2, name:'Alley Cat Club', diff:'easy', bots:['Scratchy Sal','Stray Cat Steve','Tabby Tess'],
+      px:[
+        { bg:'#1c1917', skin:'#a8a29e', hair:'#57534e', acc:'#f87171', suit:'#292524', type:'cat' },
+        { bg:'#0f172a', skin:'#78716c', hair:'#44403c', acc:'#00e5ff', suit:'#1e293b', type:'cat_shades' },
+        { bg:'#27272a', skin:'#d97706', hair:'#92400e', acc:'#fde047', suit:'#3f3f46', type:'cat' }
+      ]
+    },
+    { tier:3, name:'Rookie Table', diff:'easy', bots:['Freshman Frank','Greenhorn Gina','Tutorial Tim'],
+      px:[
+        { bg:'#064e3b', skin:'#f1c27d', hair:'#713f12', acc:'#34d399', suit:'#047857', type:'visor' },
+        { bg:'#14532d', skin:'#ffdbac', hair:'#451a03', acc:'#4ade80', suit:'#166534', type:'bow' },
+        { bg:'#1e3a8a', skin:'#fde2c4', hair:'#1f2937', acc:'#93c5fd', suit:'#1d4ed8', type:'glasses' }
+      ]
+    },
+    { tier:4, name:'Brass Ring Bar', diff:'medium', bots:['Margarita Mike','Barstool Barb','Coaster Carl'],
+      px:[
+        { bg:'#7c2d12', skin:'#e0ac69', hair:'#1c1917', acc:'#fbbf24', suit:'#0ea5e9', type:'stache' },
+        { bg:'#701a75', skin:'#ffdbac', hair:'#d97706', acc:'#f472b6', suit:'#86198f', type:'bow' },
+        { bg:'#451a03', skin:'#f1c27d', hair:'#78350f', acc:'#f59e0b', suit:'#713f12', type:'beard' }
+      ]
+    },
+    { tier:5, name:'Velvet Rope', diff:'medium', bots:['Bouncer Ben','VIP Vera','Velvet Vince'],
+      px:[
+        { bg:'#111827', skin:'#8d5524', hair:'#000000', acc:'#38bdf8', suit:'#030712', type:'shades' },
+        { bg:'#4c0519', skin:'#ffdbac', hair:'#facc15', acc:'#fb7185', suit:'#881337', type:'crown' },
+        { bg:'#312e81', skin:'#f1c27d', hair:'#1e1b4b', acc:'#c084fc', suit:'#3730a3', type:'cap' }
+      ]
+    },
+    { tier:6, name:'Silver Fox Suite', diff:'medium', bots:['Whisker Walt','Sterling Sue','Foxglove Finn'],
+      px:[
+        { bg:'#1e293b', skin:'#f1c27d', hair:'#e2e8f0', acc:'#cbd5e1', suit:'#334155', type:'monocle' },
+        { bg:'#0f172a', skin:'#ffdbac', hair:'#cbd5e1', acc:'#f8fafc', suit:'#475569', type:'pearls' },
+        { bg:'#1f2937', skin:'#cbd5e1', hair:'#94a3b8', acc:'#38bdf8', suit:'#0f172a', type:'fox' }
+      ]
+    },
+    { tier:7, name:'Gold Dust Casino', diff:'hard', bots:['Midas Max','Bullion Bella','Nugget Ned'],
+      px:[
+        { bg:'#451a03', skin:'#facc15', hair:'#a16207', acc:'#fef08a', suit:'#78350f', type:'crown_shades' },
+        { bg:'#713f12', skin:'#f1c27d', hair:'#854d0e', acc:'#fde047', suit:'#422006', type:'pearls' },
+        { bg:'#3b0764', skin:'#e0ac69', hair:'#78350f', acc:'#facc15', suit:'#581c87', type:'hat' }
+      ]
+    },
+    { tier:8, name:'Diamond Syndicate', diff:'hard', bots:['Carat Claire','Facet Felix','Prism Paul'],
+      px:[
+        { bg:'#0c4a6e', skin:'#ffdbac', hair:'#bae6fd', acc:'#00e5ff', suit:'#0369a1', type:'crown_shades' },
+        { bg:'#172554', skin:'#f1c27d', hair:'#0f172a', acc:'#7dd3fc', suit:'#1e3a8a', type:'tophat' },
+        { bg:'#0f172a', skin:'#e0ac69', hair:'#1e293b', acc:'#38bdf8', suit:'#0284c7', type:'visor' }
+      ]
+    },
+    { tier:9, name:'Gilded Tycoons', diff:'super', bots:['Baroness Bea','Monopoly Monty','Mogul Marcus'],
+      px:[
+        { bg:'#3b0764', skin:'#ffdbac', hair:'#4c1d95', acc:'#ffd700', suit:'#6b21a8', type:'crown' },
+        { bg:'#18181b', skin:'#f1c27d', hair:'#f8fafc', acc:'#fde047', suit:'#09090b', type:'tophat_stache' },
+        { bg:'#450a0a', skin:'#c68642', hair:'#1c1917', acc:'#f59e0b', suit:'#7f1d1d', type:'hat' }
+      ]
+    },
+    { tier:10, name:'Grand Parlour Finale', diff:'super', finale:true, bots:['Duchess Diana','Sovereign Sid','Emperor Ezra'],
+      px:[
+        { bg:'#4c0519', skin:'#ffdbac', hair:'#7f1d1d', acc:'#ffd700', suit:'#9f1239', type:'crown' },
+        { bg:'#1c1917', skin:'#fde047', hair:'#78350f', acc:'#f59e0b', suit:'#451a03', type:'monocle' },
+        { bg:'#0f172a', skin:'#f1c27d', hair:'#d4af37', acc:'#fef08a', suit:'#1e293b', type:'crown' }
+      ]
+    }
+  ];
+  const SECRET_TIER_11 = {
+    tier:11, name:'Apex Card Sharks', diff:'super', secret:true,
+    bots:['Great White Greg','Hammerhead Hannah','Mako Max'],
+    px:[
+      { bg:'#020617', skin:'#94a3b8', hair:'#0ea5e9', acc:'#ef4444', suit:'#0f172a', type:'shark' },
+      { bg:'#09040c', skin:'#64748b', hair:'#ef4444', acc:'#00e5ff', suit:'#1e293b', type:'shark' },
+      { bg:'#030712', skin:'#475569', hair:'#38bdf8', acc:'#facc15', suit:'#0f172a', type:'shark' }
+    ]
+  };
+
+  function makePixelAvatar(spec, size = 32) {
+    const p = spec || { bg:'#1f2937', skin:'#f1c27d', hair:'#374151', acc:'#fde047', suit:'#111827', type:'cap' };
+    const r = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+    let body = r(0, 0, 16, 16, p.bg);
+    if (p.type === 'shark') {
+      body += r(6,1,4,2,p.hair) + r(5,3,6,2,p.skin) + r(3,5,10,8,p.skin) + r(4,12,8,4,p.suit);
+      body += r(4,7,2,2,p.acc) + r(10,7,2,2,p.acc);
+      body += r(4,10,8,2,'#020617') + r(5,10,1,1,'#fff') + r(7,10,1,1,'#fff') + r(9,10,1,1,'#fff') + r(11,10,1,1,'#fff');
+    } else {
+      body += r(3,12,10,4,p.suit) + r(6,12,4,4,p.acc) + r(4,4,8,8,p.skin);
+      body += r(4,3,8,2,p.hair) + r(3,5,1,4,p.hair) + r(12,5,1,4,p.hair);
+      body += r(5,7,2,2,'#0f172a') + r(9,7,2,2,'#0f172a') + r(6,10,4,1,'#7f1d1d');
+      if (p.type === 'crown' || p.type === 'crown_shades') body += r(4,1,8,2,p.acc) + r(4,0,2,1,p.acc) + r(7,0,2,1,p.acc) + r(10,0,2,1,p.acc);
+      if (p.type === 'tophat' || p.type === 'tophat_stache') body += r(4,0,8,3,p.suit) + r(2,3,12,1,p.acc);
+      if (p.type === 'shades' || p.type === 'crown_shades' || p.type === 'cat_shades') body += r(4,6,8,2,'#020617') + r(5,6,2,1,p.acc) + r(9,6,2,1,p.acc);
+      if (p.type === 'cat' || p.type === 'cat_shades' || p.type === 'fox') body += r(3,2,2,2,p.skin) + r(11,2,2,2,p.skin);
+      if (p.type === 'stache' || p.type === 'tophat_stache') body += r(5,9,6,2,p.hair);
+      if (p.type === 'beard') body += r(4,9,8,4,p.hair);
+      if (p.type === 'monocle') body += r(8,6,3,3,p.acc) + r(9,7,1,1,'#e0f2fe');
+      if (p.type === 'visor') body += r(4,5,8,2,p.acc);
+      if (p.type === 'bow') body += r(5,1,6,2,p.acc);
+      if (p.type === 'cap' || p.type === 'hat') body += r(3,2,10,2,p.suit) + r(2,4,12,1,p.acc);
+      if (p.type === 'coin') body += r(5,1,6,3,p.acc);
+      if (p.type === 'glasses') body += r(4,6,3,3,'#000') + r(9,6,3,3,'#000') + r(7,7,2,1,p.acc);
+      if (p.type === 'pearls') body += r(5,12,6,1,'#fff');
+    }
+    return `<svg class="px-avatar ${p.type === 'shark' ? 'shark' : ''}" viewBox="0 0 16 16" width="${size}" height="${size}" shape-rendering="crispEdges">${body}</svg>`;
+  }
+
+  const CARD_BACKS = [
+    { id:'bullion', name:'Gold Bullion', svg:`<svg viewBox="0 0 80 116" width="100%" height="100%" preserveAspectRatio="none"><rect width="80" height="116" fill="#1a1406"/><rect x="5" y="5" width="70" height="106" rx="4" fill="none" stroke="#d4af37" stroke-width="3"/><polygon points="40,20 62,58 40,96 18,58" fill="#d4af37"/><polygon points="40,32 52,58 40,84 28,58" fill="#1a1406"/><text x="40" y="64" text-anchor="middle" fill="#f5d76e" font-size="18" font-weight="900">$</text></svg>` },
+    { id:'velvet', name:'Emerald Velvet', svg:`<svg viewBox="0 0 80 116" width="100%" height="100%" preserveAspectRatio="none"><rect width="80" height="116" fill="#072b20"/><rect x="6" y="6" width="68" height="104" rx="4" fill="none" stroke="#34d399" stroke-width="2.5"/><circle cx="40" cy="58" r="22" fill="none" stroke="#f5d76e" stroke-width="2"/><polygon points="40,28 48,50 70,58 48,66 40,88 32,66 10,58 32,50" fill="#f5d76e" opacity="0.85"/></svg>` },
+    { id:'crown', name:'Royal Crown', svg:`<svg viewBox="0 0 80 116" width="100%" height="100%" preserveAspectRatio="none"><rect width="80" height="116" fill="#101d3b"/><rect x="5" y="5" width="70" height="106" rx="4" fill="none" stroke="#f5c542" stroke-width="2.5"/><path d="M18 72 L22 44 L34 56 L40 38 L46 56 L58 44 L62 72 Z" fill="#f5c542" stroke="#000" stroke-width="2"/><rect x="18" y="75" width="44" height="7" rx="2" fill="#f5c542"/></svg>` },
+    { id:'pinstripe', name:'Pinstripe Suit', svg:`<svg viewBox="0 0 80 116" width="100%" height="100%" preserveAspectRatio="none"><rect width="80" height="116" fill="#141418"/><path d="M10 0 V116 M22 0 V116 M34 0 V116 M46 0 V116 M58 0 V116 M70 0 V116" stroke="#d4af37" stroke-width="1" opacity="0.45"/><rect x="6" y="6" width="68" height="104" rx="4" fill="none" stroke="#e5e7eb" stroke-width="2"/><rect x="24" y="40" width="32" height="36" fill="#141418" stroke="#d4af37" stroke-width="2"/><text x="40" y="65" text-anchor="middle" fill="#f5d76e" font-size="16" font-weight="900">GB</text></svg>` },
+    { id:'vault', name:'Diamond Vault', svg:`<svg viewBox="0 0 80 116" width="100%" height="100%" preserveAspectRatio="none"><rect width="80" height="116" fill="#1c1917"/><rect x="5" y="5" width="70" height="106" rx="4" fill="none" stroke="#a8a29e" stroke-width="3"/><circle cx="40" cy="58" r="26" fill="none" stroke="#d4af37" stroke-width="4"/><path d="M40 32 V84 M14 58 H66 M22 40 L58 76 M58 40 L22 76" stroke="#d4af37" stroke-width="2"/><circle cx="40" cy="58" r="8" fill="#d4af37"/></svg>` },
+    { id:'banknote', name:'Vintage Banknote', svg:`<svg viewBox="0 0 80 116" width="100%" height="100%" preserveAspectRatio="none"><rect width="80" height="116" fill="#1c3024"/><rect x="6" y="6" width="68" height="104" rx="4" fill="none" stroke="#bbf7d0" stroke-width="2" stroke-dasharray="5 3"/><ellipse cx="40" cy="58" rx="22" ry="30" fill="none" stroke="#86efac" stroke-width="2"/><text x="40" y="66" text-anchor="middle" fill="#bbf7d0" font-size="22" font-weight="900">100</text></svg>` }
+  ];
+
+  function pick3Puns() {
+    const a = PUN_NAMES.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a.slice(0, 3);
+  }
+  function safeVibrate(pat) { try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(pat); } catch {} }
+
+  /* ==================== 2. AUDIO: SFX + 4-TRACK PARLOUR BGM ==================== */
+  class SoundEngine {
+    constructor() { this.ctx = null; this.muted = false; }
+    unlock() {
+      try {
+        if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      } catch {}
+    }
+    tone(freq, type, dur, vol = 0.1, slide = null, delay = 0) {
+      if (this.muted || !this.ctx) return;
+      try {
+        const t = this.ctx.currentTime + delay, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t);
+        if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+        g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(vol, t + 0.014); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(this.ctx.destination); o.start(t); o.stop(t + dur + 0.03);
+      } catch {}
+    }
+    click() { this.tone(680, 'triangle', 0.04, 0.06, 860); }
+    card() { this.tone(240, 'triangle', 0.055, 0.09, 110); safeVibrate(14); }
+    pass() { this.tone(175, 'sine', 0.1, 0.08, 120); }
+    stop8() { this.tone(440, 'sawtooth', 0.15, 0.08, 660); this.tone(554, 'triangle', 0.18, 0.08, 880, 0.05); safeVibrate(28); }
+    rev() { this.tone(140, 'sawtooth', 0.34, 0.1, 520); this.tone(210, 'square', 0.32, 0.06, 720, 0.05); safeVibrate([25,30,45]); }
+    snipe() { this.tone(880, 'square', 0.1, 0.08, 1760); this.tone(1174, 'triangle', 0.18, 0.09, 1760, 0.05); safeVibrate(30); }
+    bankrupt() { this.tone(160, 'sawtooth', 0.32, 0.11, 60); safeVibrate([25,30,45]); }
+    levelUp() {
+      [587.33, 739.99, 880, 1174.66].forEach((n, i) => this.tone(n, 'triangle', 0.24, 0.11, null, i * 0.07));
+      safeVibrate([20,25,40]);
+    }
+    championFanfare() {
+      [523.25,659.25,783.99,1046.5].forEach((n, i) => this.tone(n, 'triangle', 0.32, 0.11, null, i * 0.08));
+      this.tone(1046.5, 'sine', 0.55, 0.09, null, 0.38); safeVibrate([30,40,60]);
+    }
+  }
+  const sfx = new SoundEngine();
+
+  /* ==================== SNES / SPC700-STYLE 16-BIT MUSIC ENGINE ==================== */
+  class ParlourMusicEngine {
+    constructor() {
+      this.ctx = null; this.master = null; this.comp = null; this.warmLp = null;
+      this.echoSend = null; this.echoDelay = null; this.echoLp = null; this.echoFb = null; this.echoWet = null;
+      this.noiseBuf = null; this.waves = {};
+      this.enabled = true; this.running = false; this.timerId = null;
+      this.step = 0; this.track = 'saloon'; this.volume = 0.6;
+
+      // Helper: MIDI note number -> Hz
+      const m2f = (m) => 440 * Math.pow(2, (m - 69) / 12);
+      this.m2f = m2f;
+
+      // 4 Relaxed, Spacious 8-Bar (64 eighth-note steps) SNES Compositions
+      // Bars 0-3 = A section, Bars 4-7 = B section
+      this.songs = {
+        // 1. OLD SALOON — 92 BPM Laid-Back Late-Night Saloon Parlor Stroll in C Major
+        saloon: {
+          bpm: 92, swing: 0.60,
+          // C - A7 - D7 - G7 | C - F - C/G - G7
+          chords: [
+            { root:48, fifth:55, triad:[60,64,67] },       // C
+            { root:45, fifth:52, triad:[57,61,64,67] },    // A7
+            { root:50, fifth:57, triad:[62,66,69,72] },    // D7
+            { root:43, fifth:50, triad:[59,62,65,67] },    // G7
+            { root:48, fifth:55, triad:[60,64,67,72] },    // C
+            { root:41, fifth:48, triad:[57,60,65,69] },    // F
+            { root:43, fifth:48, triad:[60,64,67] },       // C/G
+            { root:43, fifth:50, triad:[59,62,65,67] }     // G7
+          ],
+          // 64 steps (8 steps per bar): [midi, durSteps] or 0 — lyrical with generous breathing room
+          melody: [
+            // Bar 0 (C)
+            [72,2],0,[76,2],[79,2],0,[76,1],
+            // Bar 1 (A7)
+            [73,3],0,0,[69,2],0,[73,1],
+            // Bar 2 (D7)
+            [74,2],0,[78,2],[81,2],0,[78,1],
+            // Bar 3 (G7)
+            [79,3],0,0,[74,2],0,0,
+            // Bar 4 (C — gentle B section lift)
+            [84,2],0,[79,2],[76,2],0,[79,1],
+            // Bar 5 (F)
+            [81,3],0,0,[77,2],0,[72,1],
+            // Bar 6 (C/G)
+            [76,2],0,[79,2],[76,3],0,0,
+            // Bar 7 (G7 turnaround)
+            [74,2],0,[71,2],[74,2],0,0
+          ],
+          // Delicate sparse banjo plucks in bars 4-7
+          banjo: [
+            0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,
+            0,0,[72,1],0,0,0,[76,1],0,
+            0,0,[69,1],0,0,0,[72,1],0,
+            0,0,[67,1],0,0,0,[72,1],0,
+            0,0,[67,1],0,0,0,[71,1],0
+          ]
+        },
+
+        // 2. VELVET LOUNGE — 78 BPM Silky Midnight Cocktail Jazz in F Major / D Minor
+        lounge: {
+          bpm: 78, swing: 0.63,
+          // Gm9 - C13 - Fmaj9 - Dm9 | Gm9 - C7b9 - Am7 - D7alt
+          chords: [
+            { walk:[43,46,50,49], pad:[58,62,65,69] },     // Gm9
+            { walk:[48,52,55,54], pad:[58,62,64,69] },     // C13
+            { walk:[41,45,48,50], pad:[57,60,64,67] },     // Fmaj9
+            { walk:[50,48,45,44], pad:[57,60,64,69] },     // Dm9
+            { walk:[43,46,50,53], pad:[58,62,65,69] },     // Gm9
+            { walk:[48,52,55,58], pad:[58,61,64,67] },     // C7b9
+            { walk:[45,48,52,51], pad:[55,60,64,67] },     // Am7
+            { walk:[50,54,57,56], pad:[60,63,66,69] }      // D7alt
+          ],
+          melody: [
+            // Bar 0 (Gm9)
+            0,0,[70,2],[74,3],0,0,0,
+            // Bar 1 (C13)
+            0,[69,3],0,0,[64,2],0,0,0,
+            // Bar 2 (Fmaj9)
+            0,0,[67,2],[69,3],0,0,[72,1],
+            // Bar 3 (Dm9)
+            [72,3],0,0,[69,2],0,0,0,0,
+            // Bar 4 (Gm9 — B section)
+            0,[74,2],0,[77,3],0,0,0,
+            // Bar 5 (C7b9)
+            0,[73,2],0,[70,2],[67,2],0,0,0,
+            // Bar 6 (Am7)
+            0,0,[72,2],[76,3],0,0,0,
+            // Bar 7 (D7alt)
+            0,[69,2],0,[72,2],[74,3],0,0,0
+          ]
+        },
+
+        // 3. NEON CASINO — 94 BPM Smooth Persona-Style Acid-Jazz Lounge Funk in E Minor
+        casino: {
+          bpm: 94, swing: 0.55,
+          // Em9 - A13 - Cmaj7 - B7#9
+          chords: [
+            { bass:[40,0,0,52, 43,0,45,0], stab:[62,66,67,71] }, // Em9
+            { bass:[45,0,0,57, 48,0,50,0], stab:[64,67,69,73] }, // A13
+            { bass:[48,0,0,60, 52,0,55,0], stab:[64,67,71,74] }, // Cmaj7
+            { bass:[47,0,0,59, 50,0,54,0], stab:[63,66,69,74] }, // B7#9
+            { bass:[40,0,0,52, 43,0,47,0], stab:[62,66,67,71] }, // Em9
+            { bass:[45,0,0,57, 52,0,50,0], stab:[64,67,69,73] }, // A13
+            { bass:[48,0,0,55, 57,0,55,0], stab:[64,67,71,74] }, // Cmaj7
+            { bass:[47,0,0,54, 57,0,50,0], stab:[63,66,69,74] }  // B7#9
+          ],
+          melody: [
+            // Bar 0 (Em9)
+            [76,2],0,[74,1],[71,2],0,[74,2],0,
+            // Bar 1 (A13)
+            [79,3],0,0,[76,2],0,[73,2],0,
+            // Bar 2 (Cmaj7)
+            [76,2],0,[79,2],[83,2],0,0,0,
+            // Bar 3 (B7#9)
+            0,[75,2],[78,3],0,0,[71,2],0,
+            // Bar 4 (Em9 — smooth B hook)
+            [83,2],0,[79,2],[76,2],0,0,0,
+            // Bar 5 (A13)
+            [81,2],0,[79,2],[76,3],0,0,0,
+            // Bar 6 (Cmaj7)
+            0,[79,2],[83,2],[79,2],0,[76,1],0,
+            // Bar 7 (B7#9)
+            [78,3],0,0,[75,2],0,[74,2],0
+          ]
+        },
+
+        // 4. GRAND SHOWDOWN — 98 BPM Dignified Aristocratic Parlor Duel in D Minor
+        showdown: {
+          bpm: 98, swing: 0.50,
+          // Dm - C - Bb - A7 | Gm - Dm - E7 - A7
+          chords: [
+            { root:38, arp:[62,65,69,74,69,65,62,65], pad:[50,57,62,65] }, // Dm
+            { root:36, arp:[60,64,67,72,67,64,60,64], pad:[48,55,60,64] }, // C
+            { root:34, arp:[58,62,65,70,65,62,58,62], pad:[46,53,58,62] }, // Bb
+            { root:33, arp:[57,61,64,69,64,61,57,61], pad:[45,52,57,61] }, // A7
+            { root:43, arp:[67,70,74,79,74,70,67,70], pad:[55,58,62,67] }, // Gm
+            { root:38, arp:[62,65,69,74,69,65,62,65], pad:[50,57,62,65] }, // Dm
+            { root:40, arp:[64,68,71,76,71,68,64,68], pad:[52,56,59,64] }, // E7
+            { root:33, arp:[57,61,64,69,73,69,64,61], pad:[45,52,57,61] }  // A7
+          ],
+          melody: [
+            // Bar 0 (Dm)
+            [74,4],0,0,0,[76,2],[77,2],0,
+            // Bar 1 (C)
+            [72,4],0,0,0,[74,2],[76,2],0,
+            // Bar 2 (Bb)
+            [70,4],0,0,0,[72,2],[74,2],0,
+            // Bar 3 (A7)
+            [69,3],0,0,[73,3],0,0,0,0,
+            // Bar 4 (Gm — B section)
+            [79,4],0,0,0,[77,2],[74,2],0,
+            // Bar 5 (Dm)
+            [77,4],0,0,0,[76,2],[74,2],0,
+            // Bar 6 (E7)
+            [76,3],0,0,[80,3],0,0,0,0,
+            // Bar 7 (A7)
+            [81,3],0,0,[76,3],0,0,0,0
+          ]
+        }
+      };
+    }
+
+    setVolume(v) {
+      this.volume = Math.max(0, Math.min(1, Number(v)));
+      if (this.master && this.ctx) {
+        try { this.master.gain.setTargetAtTime(this.volume * 0.28, this.ctx.currentTime, 0.03); }
+        catch { this.master.gain.value = this.volume * 0.28; }
+      }
+    }
+
+    setTrack(id) {
+      const next = migrateBgmId(id);
+      const wasRunning = this.running;
+      this.stop();
+      this.track = next;
+      this.step = 0;
+      if (wasRunning && this.enabled) this.start();
+    }
+
+    initAudio() {
+      try {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return false;
+          this.ctx = new AC();
+
+          // SPC700 Warm Lowpass (3200 Hz silky warmth) -> DynamicsCompressor -> MasterGain
+          this.warmLp = this.ctx.createBiquadFilter();
+          this.warmLp.type = 'lowpass';
+          this.warmLp.frequency.value = 3200;
+          this.warmLp.Q.value = 0.5;
+
+          this.comp = this.ctx.createDynamicsCompressor();
+          this.comp.threshold.value = -14;
+          this.comp.ratio.value = 4;
+          this.comp.knee.value = 12;
+          this.comp.attack.value = 0.004;
+          this.comp.release.value = 0.15;
+
+          this.master = this.ctx.createGain();
+          this.master.gain.value = this.volume * 0.28;
+
+          this.warmLp.connect(this.comp);
+          this.comp.connect(this.master);
+          this.master.connect(this.ctx.destination);
+
+          // Parallel SNES Echo Bus: echoSend -> Delay(0.24s) -> LP(1750Hz) -> fb(0.28) + echoWet(0.24) -> comp
+          this.echoSend = this.ctx.createGain();
+          this.echoSend.gain.value = 1.0;
+          this.echoDelay = this.ctx.createDelay(0.5);
+          this.echoDelay.delayTime.value = 0.24;
+          this.echoLp = this.ctx.createBiquadFilter();
+          this.echoLp.type = 'lowpass';
+          this.echoLp.frequency.value = 1750;
+          this.echoFb = this.ctx.createGain();
+          this.echoFb.gain.value = 0.28;
+          this.echoWet = this.ctx.createGain();
+          this.echoWet.gain.value = 0.24;
+
+          this.echoSend.connect(this.echoDelay);
+          this.echoDelay.connect(this.echoLp);
+          this.echoLp.connect(this.echoFb);
+          this.echoFb.connect(this.echoDelay);
+          this.echoLp.connect(this.echoWet);
+          this.echoWet.connect(this.comp);
+
+          // Noise buffer for 16-bit percussion
+          const len = Math.floor(this.ctx.sampleRate * 0.25);
+          this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const d = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+          // Custom PeriodicWave harmonic tables (smooth studio-sampled SPC700 rolloff)
+          const mkWave = (harms) => {
+            const real = new Float32Array(harms.length + 1);
+            const imag = new Float32Array(harms.length + 1);
+            for (let i = 0; i < harms.length; i++) imag[i + 1] = harms[i];
+            return this.ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+          };
+          this.waves = {
+            piano:  mkWave([1.0, 0.48, 0.24, 0.14, 0.08, 0.04, 0.02]),
+            rhodes: mkWave([1.0, 0.20, 0.09, 0.03, 0.05, 0.015]),
+            brass:  mkWave([1.0, 0.72, 0.50, 0.34, 0.22, 0.12, 0.06]),
+            sax:    mkWave([1.0, 0.54, 0.34, 0.12, 0.14, 0.04, 0.02]),
+            violin: mkWave([1.0, 0.64, 0.38, 0.24, 0.15, 0.09, 0.04]),
+            harpsi: mkWave([0.90, 0.58, 0.42, 0.30, 0.20, 0.12, 0.06])
+          };
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return true;
+      } catch { return false; }
+    }
+
+    // 1. Honky-Tonk Tack Piano (dual detuned ±5 cents, warm soft attack)
+    tackPiano(freq, t, dur, vel = 0.16) {
+      if (!this.ctx || !this.warmLp) return;
+      try {
+        const g = this.ctx.createGain();
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(Math.min(3000, freq * 6), t);
+        lp.frequency.exponentialRampToValueAtTime(Math.max(750, freq * 2.0), t + dur);
+
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vel, t + 0.014);
+        g.gain.exponentialRampToValueAtTime(vel * 0.45, t + Math.min(0.18, dur * 0.5));
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.06);
+
+        lp.connect(g);
+        g.connect(this.warmLp);
+        g.connect(this.echoSend);
+
+        [-5, 5].forEach(cents => {
+          const o = this.ctx.createOscillator();
+          o.setPeriodicWave(this.waves.piano);
+          o.frequency.setValueAtTime(freq, t);
+          o.detune.setValueAtTime(cents, t);
+          o.connect(lp);
+          o.start(t);
+          o.stop(t + dur + 0.08);
+        });
+      } catch {}
+    }
+
+    // 2. Warm SNES Rhodes Electric Piano
+    snesRhodes(freq, t, dur, vel = 0.12) {
+      if (!this.ctx || !this.warmLp) return;
+      try {
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vel, t + 0.022);
+        g.gain.exponentialRampToValueAtTime(vel * 0.58, t + Math.min(0.26, dur * 0.55));
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.1);
+
+        g.connect(this.warmLp);
+        g.connect(this.echoSend);
+
+        const o = this.ctx.createOscillator();
+        o.setPeriodicWave(this.waves.rhodes);
+        o.frequency.setValueAtTime(freq, t);
+        o.connect(g);
+        o.start(t);
+        o.stop(t + dur + 0.12);
+
+        // Delicate low-level tine bell overtone on attack
+        const tine = this.ctx.createOscillator(), tg = this.ctx.createGain();
+        tine.type = 'sine';
+        tine.frequency.setValueAtTime(freq * 4, t);
+        tg.gain.setValueAtTime(0.0001, t);
+        tg.gain.linearRampToValueAtTime(vel * 0.14, t + 0.008);
+        tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+        tine.connect(tg);
+        tg.connect(this.warmLp);
+        tine.start(t);
+        tine.stop(t + 0.1);
+      } catch {}
+    }
+
+    // 3. Expressive 16-Bit Lead (sax / brass / violin / banjo + delayed 5.5Hz vibrato)
+    snesLead(freq, t, dur, vel = 0.16, timbre = 'sax') {
+      if (!this.ctx || !this.warmLp) return;
+      try {
+        const g = this.ctx.createGain();
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        const o = this.ctx.createOscillator();
+
+        if (timbre === 'brass') {
+          o.setPeriodicWave(this.waves.brass);
+          lp.frequency.setValueAtTime(freq * 1.9, t);
+          lp.frequency.linearRampToValueAtTime(Math.min(2800, freq * 4.5), t + 0.06);
+          lp.frequency.exponentialRampToValueAtTime(Math.max(950, freq * 2.5), t + dur);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(vel, t + 0.042);
+          g.gain.setValueAtTime(vel * 0.84, t + Math.max(0.06, dur - 0.05));
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.07);
+        } else if (timbre === 'violin') {
+          o.setPeriodicWave(this.waves.violin);
+          lp.frequency.setValueAtTime(Math.min(3000, freq * 4.2), t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(vel, t + 0.07);
+          g.gain.setValueAtTime(vel * 0.88, t + Math.max(0.09, dur - 0.05));
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.09);
+        } else if (timbre === 'banjo') {
+          o.setPeriodicWave(this.waves.harpsi);
+          lp.frequency.setValueAtTime(Math.min(2800, freq * 5.2), t);
+          lp.frequency.exponentialRampToValueAtTime(Math.max(750, freq * 1.8), t + dur);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(vel, t + 0.009);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(dur, 0.24));
+        } else {
+          // Warm Breathy SNES Sax
+          o.setPeriodicWave(this.waves.sax);
+          lp.frequency.setValueAtTime(freq * 2.0, t);
+          lp.frequency.linearRampToValueAtTime(Math.min(2600, freq * 3.8), t + 0.075);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(vel, t + 0.045);
+          g.gain.setValueAtTime(vel * 0.84, t + Math.max(0.065, dur - 0.05));
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.09);
+        }
+
+        o.frequency.setValueAtTime(freq, t);
+
+        // Delayed 5.5 Hz vibrato on sustained notes
+        if (timbre !== 'banjo' && dur >= 0.26) {
+          const lfo = this.ctx.createOscillator(), lfoG = this.ctx.createGain();
+          lfo.type = 'sine';
+          lfo.frequency.setValueAtTime(5.5, t);
+          lfoG.gain.setValueAtTime(0.0001, t);
+          lfoG.gain.setValueAtTime(0.0001, t + 0.16);
+          lfoG.gain.linearRampToValueAtTime(freq * 0.009, t + 0.32);
+          lfo.connect(lfoG);
+          lfoG.connect(o.frequency);
+          lfo.start(t);
+          lfo.stop(t + dur + 0.09);
+        }
+
+        o.connect(lp);
+        lp.connect(g);
+        g.connect(this.warmLp);
+        g.connect(this.echoSend);
+        o.start(t);
+        o.stop(t + dur + 0.11);
+      } catch {}
+    }
+
+    // 4. Deep, Round 16-Bit Bass (stride / upright / fingered funk slap / orchestral)
+    snesBass(freq, t, dur, vel = 0.25, style = 'upright') {
+      if (!this.ctx || !this.warmLp) return;
+      try {
+        const o = this.ctx.createOscillator(), lp = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+        lp.type = 'lowpass';
+        if (style === 'slap') {
+          // Smooth fingered funk bass (warm, no harsh sawtooth buzz)
+          o.setPeriodicWave(this.waves.piano);
+          lp.frequency.setValueAtTime(1150, t);
+          lp.frequency.exponentialRampToValueAtTime(280, t + Math.min(0.18, dur));
+          lp.Q.value = 1.6;
+        } else if (style === 'orchestral') {
+          o.setPeriodicWave(this.waves.violin);
+          lp.frequency.setValueAtTime(760, t);
+          lp.frequency.exponentialRampToValueAtTime(300, t + dur);
+        } else if (style === 'stride') {
+          o.setPeriodicWave(this.waves.piano);
+          lp.frequency.setValueAtTime(980, t);
+          lp.frequency.exponentialRampToValueAtTime(340, t + dur);
+        } else {
+          // Upright walking bass
+          o.type = 'triangle';
+          lp.frequency.setValueAtTime(860, t);
+          lp.frequency.exponentialRampToValueAtTime(280, t + Math.min(0.2, dur));
+        }
+
+        o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vel, t + 0.014);
+        g.gain.exponentialRampToValueAtTime(vel * 0.48, t + Math.min(0.2, dur * 0.55));
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05);
+
+        o.connect(lp);
+        lp.connect(g);
+        g.connect(this.warmLp);
+        o.start(t);
+        o.stop(t + dur + 0.07);
+      } catch {}
+    }
+
+    // 5. Lush Detuned SNES String / Pad Ensemble
+    snesStrings(freqs, t, dur, vel = 0.085) {
+      if (!this.ctx || !this.warmLp) return;
+      try {
+        const g = this.ctx.createGain(), lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(1900, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vel, t + Math.min(0.32, dur * 0.36));
+        g.gain.setValueAtTime(vel * 0.85, t + Math.max(0.34, dur - 0.16));
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.16);
+
+        lp.connect(g);
+        g.connect(this.warmLp);
+        g.connect(this.echoSend);
+
+        freqs.forEach((fr, idx) => {
+          const o = this.ctx.createOscillator();
+          o.setPeriodicWave(this.waves.violin);
+          o.frequency.setValueAtTime(fr, t);
+          o.detune.setValueAtTime(idx % 2 === 0 ? -5 : 5, t);
+          o.connect(lp);
+          o.start(t);
+          o.stop(t + dur + 0.18);
+        });
+      } catch {}
+    }
+
+    // 6. Mellow Harp-Harpsichord Hybrid / Subtle Clavinet Pluck
+    snesHarpsi(freq, t, dur, vel = 0.08) {
+      if (!this.ctx || !this.warmLp) return;
+      try {
+        const o = this.ctx.createOscillator(), lp = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+        o.setPeriodicWave(this.waves.harpsi);
+        o.frequency.setValueAtTime(freq, t);
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(Math.min(2700, freq * 5.2), t);
+        lp.frequency.exponentialRampToValueAtTime(Math.max(800, freq * 2.0), t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vel, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05);
+
+        o.connect(lp);
+        lp.connect(g);
+        g.connect(this.warmLp);
+        g.connect(this.echoSend);
+        o.start(t);
+        o.stop(t + dur + 0.07);
+      } catch {}
+    }
+
+    // 7. Pillowy, Low-Key 16-Bit Percussion (kick, snare, hat, openHat, brush, wood, timpani)
+    snesDrum(type, t, vel = 0.16) {
+      if (!this.ctx || !this.warmLp) return;
+      try {
+        if (type === 'kick') {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(115, t);
+          o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
+          g.gain.setValueAtTime(vel, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+          o.connect(g); g.connect(this.warmLp);
+          o.start(t); o.stop(t + 0.16);
+        } else if (type === 'snare') {
+          const o = this.ctx.createOscillator(), og = this.ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(165, t);
+          o.frequency.exponentialRampToValueAtTime(88, t + 0.07);
+          og.gain.setValueAtTime(vel * 0.35, t);
+          og.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+          o.connect(og); og.connect(this.warmLp);
+          o.start(t); o.stop(t + 0.11);
+
+          if (this.noiseBuf) {
+            const ns = this.ctx.createBufferSource(), bp = this.ctx.createBiquadFilter(), ng = this.ctx.createGain();
+            ns.buffer = this.noiseBuf;
+            bp.type = 'bandpass'; bp.frequency.value = 1350; bp.Q.value = 0.8;
+            ng.gain.setValueAtTime(vel * 0.52, t);
+            ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+            ns.connect(bp); bp.connect(ng); ng.connect(this.warmLp);
+            ns.start(t); ns.stop(t + 0.13);
+          }
+        } else if (type === 'hat' || type === 'openHat' || type === 'brush') {
+          if (!this.noiseBuf) return;
+          const ns = this.ctx.createBufferSource(), hp = this.ctx.createBiquadFilter(), lp = this.ctx.createBiquadFilter(), ng = this.ctx.createGain();
+          ns.buffer = this.noiseBuf;
+          hp.type = 'highpass';
+          hp.frequency.value = type === 'brush' ? 2400 : 3800;
+          lp.type = 'lowpass';
+          lp.frequency.value = 6200;
+          const dur = type === 'openHat' ? 0.15 : (type === 'brush' ? 0.10 : 0.04);
+          ng.gain.setValueAtTime(vel * (type === 'brush' ? 0.28 : 0.30), t);
+          ng.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          ns.connect(hp); hp.connect(lp); lp.connect(ng); ng.connect(this.warmLp);
+          ns.start(t); ns.stop(t + dur + 0.02);
+        } else if (type === 'wood') {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'sine';
+          o.frequency.setValueAtTime(680, t);
+          o.frequency.exponentialRampToValueAtTime(480, t + 0.045);
+          g.gain.setValueAtTime(vel * 0.42, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+          o.connect(g); g.connect(this.warmLp);
+          o.start(t); o.stop(t + 0.07);
+        } else if (type === 'timpani') {
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(98, t);
+          o.frequency.exponentialRampToValueAtTime(62, t + 0.32);
+          g.gain.setValueAtTime(vel * 0.72, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+          o.connect(g); g.connect(this.warmLp); g.connect(this.echoSend);
+          o.start(t); o.stop(t + 0.4);
+        }
+      } catch {}
+    }
+
+    tick() {
+      if (!this.running || !this.enabled || !this.ctx) return;
+      const song = this.songs[this.track] || this.songs.saloon;
+      const now = this.ctx.currentTime + 0.035;
+      const beat = 60 / song.bpm;
+      const eighth = beat * 0.5;
+      const s = this.step % 64;
+      const barIdx = Math.floor(s / 8);
+      const sub = s % 8;
+      const chord = song.chords[barIdx];
+
+      if (this.track === 'saloon') {
+        // Gentle oom-pah stride bass on beats 1 & 3, soft offbeat chords on beats 2 & 4
+        if (sub === 0) this.snesBass(this.m2f(chord.root), now, beat * 0.88, 0.24, 'stride');
+        if (sub === 4) this.snesBass(this.m2f(chord.fifth), now, beat * 0.88, 0.21, 'stride');
+        if (sub === 2 || sub === 6) {
+          chord.triad.forEach(n => this.tackPiano(this.m2f(n), now, beat * 0.48, 0.065));
+        }
+        // Lyrical ragtime tack-piano lead
+        const mel = song.melody[s];
+        if (mel) this.tackPiano(this.m2f(mel[0]), now, eighth * mel[1] * 0.94, 0.15);
+        // Delicate sparse banjo plucks in bars 4-7
+        const bj = song.banjo[s];
+        if (bj) this.snesLead(this.m2f(bj[0]), now, eighth * 0.85, 0.08, 'banjo');
+        // Understated brush & soft-woodblock pulse on beats 2 & 4
+        if (sub === 2 || sub === 6) {
+          this.snesDrum('brush', now, 0.12);
+          this.snesDrum('wood', now, 0.09);
+        }
+      } else if (this.track === 'lounge') {
+        // Walking upright bass on every quarter beat
+        if (sub % 2 === 0) this.snesBass(this.m2f(chord.walk[sub / 2]), now, beat * 0.94, 0.25, 'upright');
+        // Warm Rhodes jazz-9th voicings on beat 1 and syncopated "and" of 2
+        if (sub === 0 || sub === 3) {
+          chord.pad.forEach(n => this.snesRhodes(this.m2f(n), now, beat * (sub === 0 ? 1.6 : 2.2), 0.08));
+        }
+        // Sparse breathy vibrato sax phrases
+        const mel = song.melody[s];
+        if (mel) this.snesLead(this.m2f(mel[0]), now, eighth * mel[1] * 0.96, 0.14, 'sax');
+        // Whisper-soft jazz brushes
+        if (sub === 0 || sub === 2 || sub === 4 || sub === 6) this.snesDrum('brush', now, sub % 4 === 0 ? 0.13 : 0.10);
+      } else if (this.track === 'casino') {
+        // Warm fingered funk bassline
+        const bn = chord.bass[sub];
+        if (bn) this.snesBass(this.m2f(bn), now, eighth * 0.9, 0.24, 'slap');
+        // Mellow muted-brass / Rhodes stabs
+        if (sub === 0 || sub === 3) {
+          chord.stab.forEach(n => this.snesRhodes(this.m2f(n), now, eighth * 1.4, 0.06));
+        }
+        // Subtle clavinet touches
+        if (sub === 2 || sub === 6) {
+          this.snesHarpsi(this.m2f(chord.stab[sub % chord.stab.length]), now, eighth * 0.72, 0.07);
+        }
+        // Relaxed melodic hook with rests
+        const mel = song.melody[s];
+        if (mel) this.snesLead(this.m2f(mel[0]), now, eighth * mel[1] * 0.92, 0.13, 'brass');
+        // Soft, tight pocket groove
+        if (sub === 0 || sub === 4) this.snesDrum('kick', now, 0.17);
+        if (sub === 2 || sub === 6) this.snesDrum('snare', now, 0.11);
+        if (sub % 2 === 0) this.snesDrum('hat', now, 0.09);
+      } else {
+        // GRAND SHOWDOWN — Dignified aristocratic parlor duel
+        const arpNote = chord.arp[sub];
+        if (arpNote) this.snesHarpsi(this.m2f(arpNote), now, eighth * 0.9, 0.075);
+        // Sweeping velvet string pad on bar downbeat
+        if (sub === 0) this.snesStrings(chord.pad.map(this.m2f), now, beat * 3.9, 0.085);
+        // Resonant cello / bass
+        if (sub === 0 || sub === 4) {
+          this.snesBass(this.m2f(chord.root + (sub === 4 ? 7 : 0)), now, beat * 1.6, 0.24, 'orchestral');
+        }
+        // Soft distant timpani on bar downbeats only (no noisy snare)
+        if (sub === 0) this.snesDrum('timpani', now, 0.15);
+        // Graceful violin lead, switching to warm mellow brass in bars 4-7
+        const mel = song.melody[s];
+        if (mel) this.snesLead(this.m2f(mel[0]), now, eighth * mel[1] * 0.96, 0.15, barIdx >= 4 ? 'brass' : 'violin');
+      }
+
+      const ratio = sub % 2 === 0 ? song.swing : (1 - song.swing);
+      this.step = (this.step + 1) % 64;
+      this.timerId = setTimeout(() => this.tick(), Math.round(beat * ratio * 1000));
+    }
+
+    start() {
+      if (!this.enabled || this.running) return;
+      if (!this.initAudio()) return;
+      this.setVolume(this.volume);
+      this.running = true;
+      this.tick();
+    }
+    stop() {
+      this.running = false;
+      if (this.timerId) { clearTimeout(this.timerId); this.timerId = null; }
+    }
+    setEnabled(on) { this.enabled = !!on; if (this.enabled) this.start(); else this.stop(); }
+    pauseForBackground() {
+      this.running = false;
+      if (this.timerId) { clearTimeout(this.timerId); this.timerId = null; }
+      try { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); } catch {}
+      try { if (sfx && sfx.ctx && sfx.ctx.state === 'running') sfx.ctx.suspend().catch(() => {}); } catch {}
+    }
+    resumeFromBackground() {
+      if (!this.enabled || document.hidden) return;
+      try { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); } catch {}
+      try { if (sfx && sfx.ctx && sfx.ctx.state === 'suspended') sfx.ctx.resume().catch(() => {}); } catch {}
+      if (!this.running && this.ctx) { this.running = true; this.tick(); }
+    }
+  }
+  const music = new ParlourMusicEngine();
+
+  /* ==================== 3. PERSISTENCE ==================== */
+  const SAVE_KEY = 'tycoon_gb_settings_v2';
+  const LIVE_KEY = 'tycoon_gb_live_v2';
+  function defaultSettings() {
+    const p = pick3Puns();
+    return {
+      theme:'emerald', felt:'emerald', bgm:'saloon', musicVol:0.6, cardBack:'bullion',
+      specialArt:true, speed:'normal', totalRounds:3, sfxMuted:false, musicOn:true,
+      names:['YOU', p[0], p[1], p[2]],
+      profile:{ xp:0, bestLevel:1, devExpertUnlocked:false },
+      ladder:{ tier:1, wins:0, losses:0, highestUnlocked:1, clearedTiers:[], tier11Unlocked:false, apexCrown:false },
+      ledger:{ matches:0, wins:0, curStreak:0, bestStreak:0, perfectGames:0, byDiff:{ easy:{w:0,m:0}, medium:{w:0,m:0}, hard:{w:0,m:0}, super:{w:0,m:0}, expert:{w:0,m:0} }, tycoon:0, rich:0, poor:0, beggar:0, bankruptCaused:0, bankruptSuffered:0, snipes:0, stops8:0, revolutions:0 }
+    };
+  }
+  function loadSettings() {
+    try {
+      const def = defaultSettings(), raw = localStorage.getItem(SAVE_KEY); if (!raw) return def;
+      const p = JSON.parse(raw);
+      const prof = { ...def.profile, ...(p.profile || {}) };
+      prof.xp = Math.max(0, Math.floor(Number(prof.xp) || 0));
+      prof.bestLevel = Math.max(1, Math.floor(Number(prof.bestLevel) || 1), getLevelInfo(prof.xp).level);
+      prof.devExpertUnlocked = !!(prof.devExpertUnlocked || p.devUnlockExpert);
+      const led = { ...def.ledger, ...(p.ledger || {}), byDiff: { ...def.ledger.byDiff, ...((p.ledger && p.ledger.byDiff) || {}) } };
+      led.perfectGames = Math.max(0, Math.floor(Number(led.perfectGames) || 0));
+      const vol = typeof p.musicVol === 'number' && !Number.isNaN(p.musicVol) ? Math.max(0, Math.min(1, p.musicVol)) : 0.6;
+      return {
+        ...def, ...p,
+        bgm: migrateBgmId(p.bgm),
+        musicVol: vol,
+        names: Array.isArray(p.names) && p.names.length === 4 ? p.names : def.names,
+        profile: prof,
+        ladder: { ...def.ladder, ...(p.ladder || {}) },
+        ledger: led
+      };
+    } catch { return defaultSettings(); }
+  }
+  function persistSettings() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(settings)); } catch {} }
+  let settings = loadSettings();
+  sfx.muted = !!settings.sfxMuted;
+  music.enabled = settings.musicOn !== false;
+  music.setVolume(settings.musicVol);
+  music.setTrack(settings.bgm || 'saloon');
+
+  function isExpertUnlocked() {
+    return getLevelInfo(settings.profile?.xp || 0).level >= 10 || !!settings.profile?.devExpertUnlocked;
+  }
+
+  /* ==================== 4. DECK & EXACT TYCOON RULES ==================== */
+  function createDeck() {
+    const d = []; let uid = 1;
+    for (let r = 0; r < RANKS.length; r++) for (const s of SUITS) d.push({ uid:uid++, rank:RANKS[r], baseVal:r, suit:s.key, isJoker:false });
+    d.push({ uid:uid++, rank:'JOKER', baseVal:13, suit:'JR', isJoker:true, jVar:0 });
+    d.push({ uid:uid++, rank:'JOKER', baseVal:13, suit:'JB', isJoker:true, jVar:1 });
+    return d;
+  }
+  function shuffle(a) { const c = a.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; }
+  function rankStr(bv, rev) { return bv === 13 ? 13 : (rev ? 12 - bv : bv); }
+  function cardStr(c, rev) { return c.isJoker ? 13 : rankStr(c.baseVal, rev); }
+  function is3S(c) { return !c.isJoker && c.baseVal === 0 && c.suit === 'S'; }
+  function is3D(c) { return !c.isJoker && c.baseVal === 0 && c.suit === 'D'; }
+
+  function analyzeCombo(cards) {
+    if (!cards || cards.length < 1 || cards.length > 4) return null;
+    const nonJ = cards.filter(c => !c.isJoker);
+    if (!nonJ.length) return { cards:cards.slice(), count:cards.length, isPureJoker:true, effectiveBaseVal:13, label:cards.length === 1 ? 'SINGLE JOKER' : 'DOUBLE JOKER' };
+    const bv = nonJ[0].baseVal;
+    if (!nonJ.every(c => c.baseVal === bv)) return null;
+    const sym = { S:'♠', H:'♥', D:'♦', C:'♣' }, words = ['','','PAIR','TRIPLE','QUAD'];
+    return {
+      cards:cards.slice(), count:cards.length, isPureJoker:false, effectiveBaseVal:bv,
+      isSingle3S: cards.length === 1 && is3S(cards[0]), isEight: bv === 5, isQuad: cards.length === 4,
+      label: cards.length === 1 ? `${RANKS[bv]}${sym[cards[0].suit]}` : `${words[cards.length]} OF ${RANKS[bv]}s`
+    };
+  }
+  function canBeat(combo, tp, rev) {
+    if (!combo) return false;
+    if (!tp) return true;
+    if (combo.count !== tp.count) return false;
+    if (tp.isPureJoker && tp.count === 1) return !!combo.isSingle3S;
+    if (tp.isPureJoker && tp.count === 2) return false;
+    if (combo.isPureJoker) return true;
+    return rankStr(combo.effectiveBaseVal, rev) > rankStr(tp.effectiveBaseVal, rev);
+  }
+  function getLegalMoves(hand, tp, rev, must3D = false) {
+    const moves = [], jokers = hand.filter(c => c.isJoker), byR = new Map();
+    for (const c of hand) if (!c.isJoker) { if (!byR.has(c.baseVal)) byR.set(c.baseVal, []); byR.get(c.baseVal).push(c); }
+    const tryP = (cs) => { if (must3D && !cs.some(is3D)) return; const cm = analyzeCombo(cs); if (cm && canBeat(cm, tp, rev)) moves.push(cm); };
+    const counts = tp ? [tp.count] : [1,2,3,4];
+    for (const n of counts) {
+      if (n <= jokers.length && n <= 2) tryP(jokers.slice(0, n));
+      for (const [, list] of byR.entries()) {
+        for (let ju = 0; ju <= Math.min(jokers.length, n - 1); ju++) {
+          const rn = n - ju;
+          if (rn >= 1 && list.length >= rn) {
+            if (must3D && list.some(is3D)) { const d3 = list.find(is3D); tryP([d3, ...list.filter(c => c.uid !== d3.uid).slice(0, rn - 1), ...jokers.slice(0, ju)]); }
+            else if (rn === 1 && list.length > 1 && list.some(is3S)) { tryP([list.find(is3S), ...jokers.slice(0, ju)]); const o = list.find(c => !is3S(c)); if (o) tryP([o, ...jokers.slice(0, ju)]); }
+            else tryP([...list.slice(0, rn), ...jokers.slice(0, ju)]);
+          }
+        }
+      }
+    }
+    return moves;
+  }
+
+  /* ==================== 5. AI ENGINE (EXPERT + UPGRADED SUPER HARD) ==================== */
+  function isBossPlay(move, hand, playedCards, isRev) {
+    if (!move) return false;
+    if (move.isEight || (move.isPureJoker && move.count === 2)) return true;
+    const seenRank = new Array(13).fill(0);
+    let seenJokers = 0, seen3S = false;
+    const countCard = (c) => {
+      if (c.isJoker) seenJokers++;
+      else {
+        seenRank[c.baseVal]++;
+        if (is3S(c)) seen3S = true;
+      }
+    };
+    (playedCards || []).forEach(countCard);
+    (hand || []).forEach(countCard);
+    const unseenJ = Math.max(0, 2 - seenJokers);
+    if (move.isPureJoker && move.count === 1) return seen3S;
+    if (move.count <= 2 && unseenJ >= move.count) return false;
+    const myStr = rankStr(move.effectiveBaseVal, isRev);
+    for (let bv = 0; bv < 13; bv++) {
+      if (rankStr(bv, isRev) > myStr) {
+        const rem = Math.max(0, 4 - seenRank[bv]);
+        if (rem >= 1 && rem + unseenJ >= move.count) return false;
+      }
+    }
+    return true;
+  }
+
+  function evalHandStrength(cards, isRev) {
+    if (!cards.length) return 100;
+    const grp = new Map();
+    let score = 0;
+    for (const c of cards) {
+      if (c.isJoker) score += 16;
+      else {
+        score += rankStr(c.baseVal, isRev) * 1.4;
+        grp.set(c.baseVal, (grp.get(c.baseVal) || 0) + 1);
+      }
+    }
+    for (const [, cnt] of grp.entries()) {
+      if (cnt === 2) score += 6;
+      else if (cnt === 3) score += 13;
+      else if (cnt === 4) score += 20;
+    }
+    return score;
+  }
+
+  function isLikelyLeadKeeper(move, tp, isRev, playedCards) {
+    if (!move) return false;
+    if (move.isEight || (move.isPureJoker && move.count === 2)) return true;
+    if (move.isSingle3S && tp && tp.isPureJoker && tp.count === 1) return true;
+    if (move.isPureJoker && move.count === 1) {
+      return (playedCards || []).some(is3S);
+    }
+    const str = rankStr(move.effectiveBaseVal, isRev);
+    return str === 12;
+  }
+
+  function findWinningChain(hand, tp, rev, must3D, playedCards, depth = 3, exactCounting = true) {
+    const moves = getLegalMoves(hand, tp, rev, must3D);
+    if (!moves.length) return null;
+    const immediate = moves.find(m => m.count === hand.length);
+    if (immediate) return immediate;
+    if (depth <= 1) return null;
+    for (const m of moves) {
+      const nextRev = m.isQuad ? !rev : rev;
+      const keepsLead = exactCounting
+        ? (m.isEight || (m.isPureJoker && m.count === 2) ||
+          (m.isSingle3S && tp && tp.isPureJoker && tp.count === 1) ||
+          isBossPlay(m, hand, playedCards, nextRev))
+        : isLikelyLeadKeeper(m, tp, nextRev, playedCards);
+      if (!keepsLead) continue;
+      const used = new Set(m.cards.map(c => c.uid));
+      const remHand = hand.filter(c => !used.has(c.uid));
+      const nextPlayed = playedCards ? playedCards.concat(m.cards) : m.cards;
+      if (findWinningChain(remHand, null, nextRev, false, nextPlayed, depth - 1, exactCounting)) return m;
+    }
+    return null;
+  }
+
+  function aiPickMove(p, diff, st) {
+    const must3D = st.round === 1 && st.isFirstMoveOfRound;
+    const moves = getLegalMoves(p.hand, st.tablePlay, st.isRev, must3D);
+    if (!moves.length) return null;
+    const win = moves.find(m => m.count === p.hand.length); if (win) return win;
+
+    if (diff === 'expert') {
+      const played = st.playedCards || [];
+      if (p.hand.length <= 6) {
+        const chain = findWinningChain(p.hand, st.tablePlay, st.isRev, must3D, played, p.hand.length <= 4 ? 3 : 2, true);
+        if (chain) return chain;
+      }
+      const isLead = !st.tablePlay;
+      const grp = new Map();
+      for (const c of p.hand) if (!c.isJoker) grp.set(c.baseVal, (grp.get(c.baseVal) || 0) + 1);
+      const activeOpps = (st.players || []).filter(pl => pl.id !== p.id && !pl.finished && !pl.bankrupt);
+      const minOppCards = activeOpps.length ? Math.min(...activeOpps.map(pl => pl.hand.length)) : 13;
+      const danger = minOppCards <= 3, critical = minOppCards <= 2;
+      const prevRoles = st.prevRoles || [];
+      const isDefTycoon = st.round > 1 && prevRoles[p.id] === 'tycoon';
+      const oppDefTycoonActive = st.round > 1 && activeOpps.some(pl => prevRoles[pl.id] === 'tycoon');
+      const huntBankrupt = oppDefTycoonActive && p.hand.length <= 6;
+
+      const scored = moves.map(m => {
+        const str = rankStr(m.effectiveBaseVal, st.isRev);
+        const used = new Set(m.cards.map(c => c.uid));
+        const remHand = p.hand.filter(c => !used.has(c.uid));
+        const nextRev = m.isQuad ? !st.isRev : st.isRev;
+        const boss = isBossPlay(m, p.hand, played, nextRev);
+        const nonJ = m.cards.filter(c => !c.isJoker).length;
+        let s = -str * 4.8 + m.count * 8.5;
+
+        if (!m.isPureJoker && grp.get(m.effectiveBaseVal) > nonJ) s -= (critical ? 12 : 30);
+        if (m.cards.some(c => c.isJoker) && !m.isPureJoker) s -= (critical ? 10 : 32);
+        if (m.isPureJoker) s -= (isLead && p.hand.length > 4 ? 34 : (critical ? 4 : 22));
+
+        if (boss && !m.isEight) s += (p.hand.length <= 5 || critical || huntBankrupt) ? 28 : (isLead ? -8 : 10);
+        if (m.isEight) s += (p.hand.length <= 5 || critical || isDefTycoon) ? 32 : (danger ? 22 : 10);
+
+        if (m.isSingle3S && st.tablePlay?.isPureJoker && st.tablePlay?.count === 1) s += 80;
+        else if (m.isSingle3S && st.unseenJokers > 0) s -= 48;
+
+        if (m.isQuad) {
+          const curStr = evalHandStrength(remHand, st.isRev);
+          const flipStr = evalHandStrength(remHand, !st.isRev);
+          const diffStr = flipStr - curStr;
+          if (m.isEight) s += 26 + Math.max(-10, diffStr * 0.5);
+          else if (diffStr > 6) s += 24 + diffStr * 0.8;
+          else if (diffStr < -6) s -= 34 - diffStr * 0.5;
+          else s += 4;
+        }
+
+        if (critical && !isLead) {
+          if (boss || m.isEight || str >= 11) s += 26;
+        } else if (danger && !isLead) {
+          if (boss || m.isEight) s += 14;
+        }
+        if (isDefTycoon && danger) s += (boss || m.isEight ? 16 : 6);
+        if (huntBankrupt && (boss || m.isEight || m.count >= 2)) s += 16;
+
+        return { m, s, boss };
+      });
+
+      scored.sort((a, b) => b.s - a.s);
+      const best = scored[0];
+      if (!isLead && !critical && !huntBankrupt) {
+        if (!danger && best.s < -28) return null;
+        if (danger && best.s < -48) return null;
+      }
+      return best.m;
+    }
+
+    if (diff === 'super') {
+      const played = st.playedCards || [];
+      if (p.hand.length <= 5) {
+        const chain = findWinningChain(p.hand, st.tablePlay, st.isRev, must3D, played, 2, false);
+        if (chain) return chain;
+      }
+      const isLead = !st.tablePlay;
+      const grp = new Map();
+      for (const c of p.hand) if (!c.isJoker) grp.set(c.baseVal, (grp.get(c.baseVal) || 0) + 1);
+      const activeOpps = (st.players || []).filter(pl => pl.id !== p.id && !pl.finished && !pl.bankrupt);
+      const minOppCards = activeOpps.length ? Math.min(...activeOpps.map(pl => pl.hand.length)) : 13;
+      const critical = minOppCards <= 2;
+      const prevRoles = st.prevRoles || [];
+      const isDefTycoon = st.round > 1 && prevRoles[p.id] === 'tycoon';
+      const oppDefTycoonActive = st.round > 1 && activeOpps.some(pl => prevRoles[pl.id] === 'tycoon');
+      const huntBankrupt = oppDefTycoonActive && p.hand.length <= 5;
+
+      const scored = moves.map(m => {
+        const str = rankStr(m.effectiveBaseVal, st.isRev);
+        const used = new Set(m.cards.map(c => c.uid));
+        const remHand = p.hand.filter(c => !used.has(c.uid));
+        const nonJ = m.cards.filter(c => !c.isJoker).length;
+        const leadKeep = isLikelyLeadKeeper(m, st.tablePlay, m.isQuad ? !st.isRev : st.isRev, played);
+        let s = -str * 4.5 + m.count * 7.2;
+
+        if (!m.isPureJoker && grp.get(m.effectiveBaseVal) > nonJ) s -= (critical ? 14 : 26);
+        if (m.cards.some(c => c.isJoker) && !m.isPureJoker) s -= (critical ? 12 : 28);
+        if (m.isPureJoker) s -= (isLead && p.hand.length > 3 ? 28 : (critical ? 6 : 18));
+
+        if (m.isEight) s += (p.hand.length <= 4 || critical || isDefTycoon) ? 28 : 14;
+        if (m.isSingle3S && st.tablePlay?.isPureJoker && st.tablePlay?.count === 1) s += 70;
+        else if (m.isSingle3S && st.unseenJokers > 0) s -= 42;
+
+        if (m.isQuad) {
+          const diffStr = evalHandStrength(remHand, !st.isRev) - evalHandStrength(remHand, st.isRev);
+          if (m.isEight) s += 20 + Math.max(-8, diffStr * 0.4);
+          else if (diffStr > 4) s += 18 + diffStr * 0.5;
+          else if (diffStr < -8) s -= 24;
+          else s += 6;
+        }
+
+        if (critical && !isLead && (leadKeep || str >= 11)) s += 20;
+        if ((isDefTycoon && critical) || huntBankrupt) s += (leadKeep || m.count >= 2 ? 12 : 4);
+
+        return { m, s };
+      });
+
+      scored.sort((a, b) => b.s - a.s);
+      const best = scored[0];
+      if (!isLead && !critical && !huntBankrupt && best.s < -36) return null;
+      return best.m;
+    }
+
+    const isLead = !st.tablePlay, grp = new Map();
+    for (const c of p.hand) if (!c.isJoker) grp.set(c.baseVal, (grp.get(c.baseVal) || 0) + 1);
+    const scored = moves.map(m => {
+      const str = rankStr(m.effectiveBaseVal, st.isRev);
+      if (diff === 'easy') return { m, s: -str * 3 + Math.random() * 14 + (m.count > 1 ? 2 : 0) };
+      let s = -str * 4.5 + m.count * 6.5;
+      const nonJ = m.cards.filter(c => !c.isJoker).length;
+      if (!m.isPureJoker && grp.get(m.effectiveBaseVal) > nonJ) s -= (diff === 'medium' ? 14 : 26);
+      if (m.cards.some(c => c.isJoker) && !m.isPureJoker) s -= (diff === 'medium' ? 16 : 30);
+      if (m.isPureJoker) s -= (isLead && p.hand.length > 3 ? 28 : 20);
+      if (m.isEight) s += (p.hand.length <= 4 ? 26 : 12);
+      if (m.isSingle3S && st.unseenJokers > 0) s -= 24;
+      if (m.isQuad) s += 16;
+      return { m, s };
+    });
+    scored.sort((a, b) => b.s - a.s);
+    const best = scored[0];
+    if (!isLead) {
+      if (diff === 'easy' && Math.random() < 0.14) return null;
+      if (diff === 'hard' && best.s < -36) return null;
+      if (diff === 'medium' && best.s < -42) return null;
+    }
+    return best.m;
+  }
+
+  /* ==================== 6. CARD HTML RENDERER ==================== */
+  function getBackSVG(id) { return (CARD_BACKS.find(b => b.id === id) || CARD_BACKS[0]).svg; }
+  function renderCard(c, o = {}) {
+    const cls = ['p-card'];
+    if (o.center) cls.push('center-card'); if (o.selected) cls.push('selected');
+    if (o.dimmed) cls.push('dimmed'); if (o.playableRim) cls.push('playable-rim');
+    if (o.hint) cls.push('hint-glow'); if (o.jokerSparkle) cls.push('joker-sparkle');
+    const useSp = settings.specialArt !== false;
+    const split = o.selected ? (o.canAddMore ? `<div class="sel-split-top" data-zone="add">+1</div><div class="sel-split-bot" data-zone="rem">-1</div>` : `<div class="sel-split-bot full-height" data-zone="rem">-1</div>`) : '';
+    if (c.isJoker) {
+      const ac = c.jVar === 0 ? '#ff2a85' : '#00e5ff', bg = c.jVar === 0 ? '#1d0726' : '#091129';
+      return `<div class="${cls.join(' ')}" data-uid="${c.uid}" style="background:${bg};border-color:${ac};"><div class="card-corner-idx" style="color:${ac};"><span class="rk" style="font-size:10px;">JK</span><span class="st">★</span></div><svg viewBox="0 0 80 116" width="100%" height="100%"><polygon points="40,16 66,58 40,100 14,58" fill="${ac}" opacity="0.2" stroke="${ac}" stroke-width="2"/><circle cx="40" cy="54" r="16" fill="#faf7f0" stroke="#000" stroke-width="2"/><path d="M28 50 L36 53 L30 56Z M52 50 L44 53 L50 56Z" fill="#0d0d11"/><path d="M31 61 Q40 69 49 61" fill="none" stroke="${ac}" stroke-width="3" stroke-linecap="round"/><text x="40" y="96" text-anchor="middle" fill="${ac}" font-size="11" font-weight="900">JOKER</text></svg>${split}</div>`;
+    }
+    const suit = SUITS.find(s => s.key === c.suit); if (suit.color === 'red') cls.push('red');
+    const is8 = c.baseVal === 5, is2 = c.baseVal === 12, is3s = is3S(c), is3d = is3D(c);
+    if (useSp) { if (is8) cls.push('sp-eight'); else if (is2) cls.push('sp-two'); else if (is3s) cls.push('sp-3s'); else if (is3d) cls.push('sp-3d'); }
+    let art = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:${o.center ? 22 : 28}px;opacity:0.88;pointer-events:none;">${suit.sym}</div>`;
+    if (useSp && is8) art = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;"><svg viewBox="0 0 64 64" width="${o.center ? 32 : 42}" height="${o.center ? 32 : 42}"><polygon points="20,4 44,4 60,20 60,44 44,60 20,60 4,44 4,20" fill="#c8102e" stroke="#fff" stroke-width="3"/><text x="32" y="37" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">STOP</text></svg></div>`;
+    else if (useSp && is3s) art = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;"><svg viewBox="0 0 64 64" width="${o.center ? 34 : 44}" height="${o.center ? 34 : 44}"><circle cx="32" cy="32" r="20" fill="none" stroke="#00b4d8" stroke-width="2.5"/><path d="M32 6 V16 M32 48 V58 M6 32 H16 M48 32 H58" stroke="#00b4d8" stroke-width="2.5"/><text x="32" y="39" text-anchor="middle" fill="#0d0d11" font-size="22">${suit.sym}</text></svg></div>`;
+    return `<div class="${cls.join(' ')}" data-uid="${c.uid}"><div class="card-corner-idx"><span class="${useSp && is2 ? 'rk sp-two-text' : 'rk'}">${c.rank}</span><span class="st">${suit.sym}</span></div>${art}${split}</div>`;
+  }
+
+  /* ==================== 7. GAME STATE & HELPERS ==================== */
+  const state = {
+    difficulty:'medium', totalRounds:3, ladderTier:null, fastFwd:false,
+    round:1, humanTycoonRounds:0, isFirstMoveOfRound:true, isRev:false, sortAsc:true,
+    players:[], prevRoles:['commoner','commoner','commoner','commoner'],
+    turnIdx:0, tablePlay:null, trickPlays:[null,null,null,null], lastTrickRecord:null,
+    lastAnimatedId:null, lastPlayerId:null, passed:[false,false,false,false],
+    finishOrder:[], playedCards:[], selectedUids:new Set(), hintUids:new Set(),
+    roundBadges:[], phase:'title', timers:[]
+  };
+  let moneyTimer = null, revBannerTimer = null, toastTimer = null, resetConfirmArmed = false;
+
+  function schedule(fn, ms) {
+    const mult = state.fastFwd ? 0.16 : (SPEED_MS[settings.speed] || 1.0);
+    const id = setTimeout(() => { state.timers = state.timers.filter(t => t !== id); fn(); }, Math.max(40, Math.round(ms * mult)));
+    state.timers.push(id); return id;
+  }
+  function clearTimers() { state.timers.forEach(clearTimeout); state.timers = []; }
+  function showToast(msg) {
+    const el = $('mini-toast'); if (!el) return;
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
+  }
+  function showRevolutionBanner(on) {
+    const bn = $('revolution-banner'), st = $('rev-banner-strip');
+    const ti = $('rev-banner-title'), su = $('rev-banner-sub');
+    if (!bn || !st || !ti || !su) return;
+    st.style.background = on ? 'linear-gradient(135deg,#00e5ff,#0369a1)' : 'linear-gradient(135deg,#fde047,#b45309)';
+    st.style.color = on ? '#03131d' : '#140c00';
+    ti.textContent = on ? 'REVOLUTION!' : 'COUNTER-REVOLUTION!';
+    su.textContent = on ? 'RANKS REVERSED: 2 → A → K ... → 3' : 'RANKS RESTORED: 3 → 4 → ... → A → 2';
+    bn.classList.remove('show'); void bn.offsetWidth; bn.classList.add('show');
+    clearTimeout(revBannerTimer); revBannerTimer = setTimeout(() => bn.classList.remove('show'), 2000);
+  }
+  function setRevolution(on) { state.isRev = on; document.body.classList.toggle('revolution', on); }
+  function showSpeech(pid, text) {
+    document.querySelectorAll(`.sp-${pid}`).forEach(el => { el.textContent = text; el.classList.add('show'); schedule(() => el.classList.remove('show'), 1100); });
+  }
+  function unseenJokers() { return Math.max(0, 2 - state.playedCards.filter(c => c.isJoker).length); }
+  function nextActive(from) { for (let s = 1; s <= 4; s++) { const i = (from + s) % 4; if (!state.players[i].finished && !state.players[i].bankrupt) return i; } return -1; }
+
+  function spawnMoneyWave() {
+    const layer = $('money-burst-layer'); if (!layer) return;
+    for (let i = 0; i < 16; i++) {
+      const isBill = i % 2 === 0, p = document.createElement('div');
+      p.className = `money-particle ${isBill ? 'money-bill' : 'money-coin'}`; p.textContent = isBill ? '$' : '♛';
+      const a = Math.random() * Math.PI * 2, d = 160 + Math.random() * 240;
+      p.style.setProperty('--tx', `${Math.round(Math.cos(a) * d)}px`);
+      p.style.setProperty('--ty', `${Math.round(Math.sin(a) * d)}px`);
+      p.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 720)}deg`);
+      p.style.setProperty('--dur', `${(1.35 + Math.random() * 0.7).toFixed(2)}s`);
+      layer.appendChild(p); setTimeout(() => { try { p.remove(); } catch {} }, 2200);
+    }
+  }
+  function startMoneyFountain() { stopMoneyFountain(); spawnMoneyWave(); moneyTimer = setInterval(spawnMoneyWave, 650); }
+  function stopMoneyFountain() {
+    if (moneyTimer) { clearInterval(moneyTimer); moneyTimer = null; }
+    const l = $('money-burst-layer'); if (l) l.innerHTML = '';
+    const c = $('standings-card'); if (c) c.classList.remove('victory-glow');
+  }
+
+  function saveLiveState() {
+    if (!state.players || state.players.length !== 4) return;
+    const isSaveable =
+      state.phase === 'play' ||
+      state.phase === 'exchange' ||
+      (state.phase === 'roundEnd' && state.round < state.totalRounds);
+    if (!isSaveable) {
+      if (state.phase === 'roundEnd' && state.round >= state.totalRounds) clearLiveState();
+      return;
+    }
+    try {
+      localStorage.setItem(LIVE_KEY, JSON.stringify({
+        difficulty:state.difficulty, totalRounds:state.totalRounds, ladderTier:state.ladderTier,
+        round:state.round, humanTycoonRounds:state.humanTycoonRounds || 0,
+        isFirstMoveOfRound:state.isFirstMoveOfRound, isRev:state.isRev, sortAsc:state.sortAsc,
+        players:state.players, prevRoles:state.prevRoles, turnIdx:state.turnIdx, tablePlay:state.tablePlay,
+        trickPlays:state.trickPlays, lastTrickRecord:state.lastTrickRecord, lastPlayerId:state.lastPlayerId,
+        passed:state.passed, finishOrder:state.finishOrder, playedCards:state.playedCards,
+        roundBadges:state.roundBadges, phase:state.phase
+      }));
+    } catch {}
+  }
+  function clearLiveState() { try { localStorage.removeItem(LIVE_KEY); } catch {} const rw = $('resume-wrap'); if (rw) rw.style.display = 'none'; }
+  function checkLiveState() { try { const rw = $('resume-wrap'); if (rw) rw.style.display = localStorage.getItem(LIVE_KEY) ? 'flex' : 'none'; } catch {} }
+  function resumeLiveState() {
+    try {
+      const raw = localStorage.getItem(LIVE_KEY); if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved || !Array.isArray(saved.players) || saved.players.length !== 4 ||
+          typeof saved.round !== 'number' || typeof saved.totalRounds !== 'number' ||
+          (saved.phase === 'roundEnd' && saved.round >= saved.totalRounds)) {
+        clearLiveState();
+        showToast('Previous match already finished');
+        goToTitle();
+        return;
+      }
+      stopMoneyFountain(); clearTimers(); closeAllModals();
+      Object.assign(state, saved);
+      state.humanTycoonRounds = Number(saved.humanTycoonRounds) || 0;
+      state.selectedUids = new Set(); state.hintUids = new Set(); state.timers = []; state.fastFwd = false;
+      setRevolution(!!state.isRev); document.body.className = `mode-game${state.isRev ? ' revolution' : ''}`;
+      if (state.phase === 'roundEnd' && state.round < state.totalRounds) {
+        state.round++;
+        startRound();
+        return;
+      }
+      if (state.phase === 'exchange') {
+        startRound();
+        return;
+      }
+      if (state.phase === 'play') {
+        renderTable();
+        if (state.players[state.turnIdx] && !state.players[state.turnIdx].isHuman) schedule(runAI, 700);
+        return;
+      }
+      clearLiveState();
+      goToTitle();
+    } catch {
+      clearLiveState();
+      showToast('Previous match already finished');
+      goToTitle();
+    }
+  }
+
+  /* ==================== 8. RENDERING ==================== */
+  function buildAIPod(p, compact) {
+    const isTurn = state.phase === 'play' && state.turnIdx === p.id && !p.finished && !p.bankrupt;
+    const rKey = p.bankrupt ? 'bankrupt' : (p.finished ? p.roundRole : state.prevRoles[p.id]);
+    const rMeta = ROLE_META[rKey] || ROLE_META.commoner, back = getBackSVG(settings.cardBack);
+    const n = p.hand.length;
+    const cardW = compact ? 16 : 24;
+    const cardH = compact ? 23 : 34;
+    const maxRowW = compact ? 86 : 176;
+    const idealStep = compact ? 8 : 13;
+    const step = n > 1 ? Math.min(idealStep, (maxRowW - cardW) / (n - 1)) : 0;
+    const ml = n > 1 ? (step - cardW).toFixed(1) : '0';
+    const av = p.px ? makePixelAvatar(p.px, compact ? 22 : 28) : '';
+    const status = p.bankrupt ? `<span class="role-badge role-bankrupt">BANKRUPT</span>`
+      : p.finished ? `<span class="role-badge role-tycoon">OUT</span>`
+      : (state.passed[p.id] ? `<span class="role-badge role-bankrupt">PASS</span>` : '');
+    return `<div class="ai-pod ${isTurn ? 'active-turn' : ''}" style="border-color:${p.color};">
+      <div class="speech-toast sp-${p.id}"></div>
+      <div style="display:flex;align-items:center;gap:5px;min-width:0;">
+        ${av}
+        <span style="font-weight:700;font-size:${compact ? 10.5 : 12.5}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;">${p.name}</span>
+        <span style="font-weight:800;font-size:12px;color:${p.color};background:rgba(0,0,0,0.6);padding:0 5px;border-radius:4px;">${n}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+        <span class="role-badge ${rMeta.cls}" style="font-size:8px;">${rMeta.label}</span>
+        <span style="font-size:10px;font-weight:700;color:var(--accent-alt);">${p.score}P</span>
+      </div>
+      ${status ? `<div style="display:flex;justify-content:center;padding-top:2px;">${status}</div>` : `
+      <div style="display:flex;justify-content:center;align-items:center;height:${compact ? 26 : 36}px;overflow:hidden;max-width:100%;">
+        ${Array.from({ length: n }).map((_, i) => `<div class="card-back-tile" style="width:${cardW}px;height:${cardH}px;margin-left:${i === 0 ? 0 : ml}px;box-shadow:-1px 0 2px rgba(0,0,0,0.65);border:1px solid rgba(255,255,255,0.22);">${back}</div>`).join('')}
+      </div>`}
+    </div>`;
+  }
+
+  function renderTable() {
+    if (!state.players.length) return;
+    const hr = $('hud-round');
+    if (hr) hr.textContent = state.ladderTier ? `T${state.ladderTier} • R${state.round}/3` : `R${state.round}/${state.totalRounds}`;
+    const mob = $('opp-mobile-strip'); if (mob) mob.innerHTML = [1,2,3].map(id => buildAIPod(state.players[id], true)).join('');
+    const dl = $('desk-left'); if (dl) dl.innerHTML = buildAIPod(state.players[1], false);
+    const dt = $('desk-top'); if (dt) dt.innerHTML = buildAIPod(state.players[2], false);
+    const dr = $('desk-right'); if (dr) dr.innerHTML = buildAIPod(state.players[3], false);
+
+    const armMeta = { 0:{dir:'south',arr:'▲',after:true}, 1:{dir:'west',arr:'▶',after:false}, 2:{dir:'north',arr:'▼',after:false}, 3:{dir:'east',arr:'◀',after:false} };
+    let anyPlay = false;
+    for (let pid = 0; pid < 4; pid++) {
+      const arm = $(`arm-${pid}`), p = state.players[pid], play = state.trickPlays[pid], m = armMeta[pid];
+      if (!arm) continue;
+      arm.className = `cross-arm arm-${m.dir}`; arm.style.setProperty('--arm-color', p.color);
+      if (play) {
+        anyPlay = true; const win = state.lastPlayerId === pid && !!state.tablePlay;
+        arm.classList.add(win ? 'is-winning' : 'is-prev');
+        const cHTML = play.cards.map((c, i) => `<div style="margin-left:${i === 0 ? 0 : -26}px;">${renderCard(c, { center:true })}</div>`).join('');
+        const tag = `<div style="display:flex;align-items:center;gap:3px;${m.after ? 'margin-top:2px;' : 'margin-bottom:2px;'}"><span class="arm-tag" style="background:${p.color};color:#000;">${m.arr} ${p.name}</span>${win ? `<span class="to-beat-pill">TO BEAT</span>` : ''}</div>`;
+        arm.innerHTML = m.after ? `<div class="arm-cards-wrap ${state.lastAnimatedId === pid ? `fly-${m.dir}` : ''}">${cHTML}</div>${tag}` : `${tag}<div class="arm-cards-wrap ${state.lastAnimatedId === pid ? `fly-${m.dir}` : ''}">${cHTML}</div>`;
+      } else if (state.passed[pid] && state.tablePlay && !p.finished && !p.bankrupt) arm.innerHTML = `<div class="arm-pass-stamp">PASS</div>`;
+      else arm.innerHTML = '';
+    }
+    state.lastAnimatedId = null;
+
+    const empty = $('pile-empty'), stPill = $('pile-status'), callout = $('pile-callout');
+    if (state.tablePlay) {
+      if (empty) empty.style.display = 'none';
+      if (stPill) {
+        stPill.style.opacity = '1';
+        let extra = state.tablePlay.isPureJoker && state.tablePlay.count === 1 ? ' (3♠ ONLY)' : (state.tablePlay.isPureJoker && state.tablePlay.count === 2 ? ' (UNBEATABLE)' : '');
+        stPill.textContent = `${state.tablePlay.label} — ${state.players[state.lastPlayerId]?.name || ''}${extra}`;
+      }
+    } else {
+      if (empty) empty.style.display = anyPlay ? 'none' : 'flex';
+      if (stPill) stPill.style.opacity = '0';
+      const ap = state.players[state.turnIdx];
+      if (callout) callout.textContent = ap?.isHuman ? (state.round === 1 && state.isFirstMoveOfRound ? 'YOUR LEAD (3♦)' : 'FREE LEAD') : `${ap?.name || '...'} LEADS`;
+    }
+
+    const me = state.players[0], mr = ROLE_META[me.bankrupt ? 'bankrupt' : (me.finished ? me.roundRole : state.prevRoles[0])] || ROLE_META.commoner;
+    const plv = $('p-lv'); if (plv) plv.textContent = `LV ${getLevelInfo(settings.profile?.xp || 0).level}`;
+    const rb = $('p-role'); if (rb) { rb.className = `role-badge ${mr.cls}`; rb.textContent = mr.label; }
+    const pn = $('p-name'); if (pn) pn.textContent = me.name;
+    const ps = $('p-score'); if (ps) ps.textContent = `${me.score} PTS`;
+    const pf = $('p-pass-flag'); if (pf) pf.style.display = state.passed[0] ? 'inline-block' : 'none';
+    const ff = $('btn-fast-fwd');
+    if (ff) { ff.style.display = (me.finished || me.bankrupt) && state.phase === 'play' ? 'inline-flex' : 'none'; ff.textContent = state.fastFwd ? '⏸ 1x SPEED' : '⏩ FAST FORWARD'; }
+
+    renderPlayerHand(); updateButtons();
+  }
+
+  function layoutPlayerHand() {
+    const h = $('player-hand'), w = $('player-hand-wrap'); if (!h || !w) return;
+    const cs = h.querySelectorAll('.p-card'), n = cs.length; if (n <= 1) { if (n === 1) cs[0].style.marginLeft = '0px'; return; }
+    const cw = window.innerWidth >= 820 ? 80 : 66, aw = Math.max(240, w.clientWidth - 16);
+    const ml = Math.round(Math.max(16, Math.min(cw - 6, (aw - cw) / (n - 1))) - cw);
+    cs.forEach((el, i) => { el.style.marginLeft = i === 0 ? '0px' : `${ml}px`; });
+  }
+
+  function renderPlayerHand() {
+    const me = state.players[0], handEl = $('player-hand'); if (!me || !handEl) return;
+    const isMyTurn = state.phase === 'play' && state.turnIdx === 0 && !me.finished && !me.bankrupt;
+    const must3D = state.round === 1 && state.isFirstMoveOfRound;
+    const sorted = me.hand.slice().sort((a, b) => {
+      const sa = cardStr(a, state.isRev), sb = cardStr(b, state.isRev);
+      return sa !== sb ? (state.sortAsc ? sa - sb : sb - sa) : a.suit.localeCompare(b.suit);
+    });
+    let legal = [], playableRanks = new Set(), canJ = false, can3S = false;
+    if (isMyTurn) {
+      legal = getLegalMoves(me.hand, state.tablePlay, state.isRev, must3D);
+      for (const m of legal) {
+        if (m.isPureJoker) canJ = true;
+        else if (m.isSingle3S && state.tablePlay?.isPureJoker && state.tablePlay?.count === 1) can3S = true;
+        else { playableRanks.add(m.effectiveBaseVal); if (m.cards.some(c => c.isJoker)) canJ = true; }
+      }
+    }
+    const passOnly = isMyTurn && legal.length === 0 && !!state.tablePlay;
+    const jOn = state.tablePlay && state.tablePlay.isPureJoker && state.tablePlay.count === 1;
+    handEl.innerHTML = sorted.map(c => {
+      const sel = state.selectedUids.has(c.uid);
+      let ok = true;
+      if (isMyTurn && state.tablePlay) ok = passOnly ? false : (c.isJoker ? canJ : (jOn ? (can3S && is3S(c)) : playableRanks.has(c.baseVal)));
+      else if (isMyTurn && must3D) ok = playableRanks.has(c.baseVal) || (c.isJoker && canJ);
+      const canAddMore = sel && me.hand.some(o => !state.selectedUids.has(o.uid) && (c.isJoker ? o.isJoker : (!o.isJoker && o.baseVal === c.baseVal)));
+      return renderCard(c, { selected:sel, canAddMore, dimmed:isMyTurn && !ok && !sel, playableRim:isMyTurn && ok && !!state.tablePlay && !sel, hint:state.hintUids.has(c.uid), jokerSparkle:isMyTurn && jOn && is3S(c) });
+    }).join('');
+    layoutPlayerHand();
+    handEl.querySelectorAll('.p-card').forEach(el => {
+      el.addEventListener('click', (e) => {
+        if (state.phase !== 'play') return;
+        const uid = Number(el.dataset.uid), card = me.hand.find(c => c.uid === uid); if (!card) return;
+        sfx.click(); state.hintUids.clear();
+        const z = e.target && e.target.closest ? e.target.closest('[data-zone]') : null;
+        if (state.selectedUids.has(uid)) {
+          if (z && z.dataset.zone === 'add') {
+            const nm = me.hand.find(o => !state.selectedUids.has(o.uid) && (card.isJoker ? o.isJoker : (!o.isJoker && o.baseVal === card.baseVal)));
+            if (nm) state.selectedUids.add(nm.uid);
+          } else state.selectedUids.delete(uid);
+        } else {
+          const sc = me.hand.filter(c => state.selectedUids.has(c.uid)), nonJ = sc.find(c => !c.isJoker);
+          if (sc.length > 0 && !card.isJoker && nonJ && nonJ.baseVal !== card.baseVal) state.selectedUids.clear();
+          state.selectedUids.add(uid);
+        }
+        renderPlayerHand(); updateButtons();
+      });
+    });
+    const bp = $('btn-pass'); if (bp) bp.classList.toggle('pass-pulse', passOnly);
+  }
+
+  function updateButtons() {
+    const me = state.players[0]; if (!me) return;
+    const isMyTurn = state.phase === 'play' && state.turnIdx === 0 && !me.finished && !me.bankrupt;
+    const must3D = state.round === 1 && state.isFirstMoveOfRound;
+    const combo = analyzeCombo(me.hand.filter(c => state.selectedUids.has(c.uid)));
+    const canPlay = isMyTurn && combo && (!must3D || combo.cards.some(is3D)) && canBeat(combo, state.tablePlay, state.isRev);
+    const pb = $('btn-play');
+    if (pb) {
+      pb.disabled = !canPlay;
+      pb.textContent = canPlay ? (combo.isSingle3S && state.tablePlay?.isPureJoker && state.tablePlay?.count === 1 ? '3♠ REVERSAL!' : combo.isQuad ? (state.isRev ? 'COUNTER-REV!' : 'REVOLUTION!') : combo.isEight ? '8-STOP!' : `PLAY ${combo.label}`) : 'PLAY';
+    }
+    const bp = $('btn-pass'); if (bp) bp.disabled = !(isMyTurn && state.tablePlay);
+    const bh = $('btn-hint'); if (bh) bh.disabled = !isMyTurn;
+    const bc = $('btn-clear'); if (bc) bc.disabled = state.selectedUids.size === 0;
+  }
+
+  /* ==================== 9. MATCH LIFECYCLE ==================== */
+  function startMatch() {
+    sfx.unlock(); if (music.enabled && !music.running) music.start();
+    stopMoneyFountain(); clearTimers(); state.ladderTier = null; state.fastFwd = false;
+    for (let i = 0; i < 4; i++) { const inp = $(`name-${i}`); if (inp && inp.value.trim()) settings.names[i] = inp.value.trim(); }
+    persistSettings();
+    state.round = 1; state.humanTycoonRounds = 0; state.totalRounds = [1,3,5].includes(Number(settings.totalRounds)) ? Number(settings.totalRounds) : 3;
+    state.prevRoles = ['commoner','commoner','commoner','commoner'];
+    state.players = [0,1,2,3].map(id => ({ id, name:settings.names[id], color:SEAT_COLORS[id], isHuman:id === 0, px:null, hand:[], score:0, finished:false, bankrupt:false, roundRole:'commoner' }));
+    document.body.className = 'mode-game'; closeAllModals(); startRound();
+  }
+  function startLadderMatch(tierNum) {
+    sfx.unlock(); if (music.enabled && !music.running) music.start();
+    stopMoneyFountain(); clearTimers(); state.fastFwd = false;
+    const info = tierNum === 11 ? SECRET_TIER_11 : (LADDER_TIERS.find(t => t.tier === tierNum) || LADDER_TIERS[0]);
+    state.ladderTier = info.tier; state.difficulty = info.diff; state.totalRounds = 3;
+    settings.ladder.tier = info.tier; persistSettings();
+    const p0 = ($('name-0')?.value?.trim()) || settings.names[0] || 'YOU';
+    state.round = 1; state.humanTycoonRounds = 0; state.prevRoles = ['commoner','commoner','commoner','commoner'];
+    state.players = [0,1,2,3].map(id => ({ id, name:id === 0 ? p0 : info.bots[id - 1], color:SEAT_COLORS[id], isHuman:id === 0, px:id === 0 ? null : info.px[id - 1], hand:[], score:0, finished:false, bankrupt:false, roundRole:'commoner' }));
+    document.body.className = 'mode-game'; closeAllModals(); startRound();
+  }
+  function startRound() {
+    clearTimers(); stopMoneyFountain(); setRevolution(false); state.fastFwd = false;
+    state.isFirstMoveOfRound = true; state.tablePlay = null; state.trickPlays = [null,null,null,null];
+    state.lastTrickRecord = null; state.lastAnimatedId = null; state.lastPlayerId = null;
+    state.passed = [false,false,false,false]; state.finishOrder = []; state.playedCards = [];
+    state.selectedUids.clear(); state.hintUids.clear(); state.roundBadges = [];
+    state.players.forEach(p => { p.hand = []; p.finished = false; p.bankrupt = false; p.roundRole = 'commoner'; });
+    const deck = shuffle(createDeck());
+    let order = [0,1,2,3];
+    if (state.round > 1) order = ['tycoon','rich','poor','beggar'].map(r => state.players.findIndex((_, i) => state.prevRoles[i] === r));
+    deck.forEach((c, i) => state.players[order[i % 4]].hand.push(c));
+    sfx.card();
+    if (state.round === 1) {
+      const s = state.players.findIndex(p => p.hand.some(is3D)); state.turnIdx = s >= 0 ? s : 0; state.phase = 'play';
+      showToast(`${state.players[state.turnIdx].name} holds 3♦ — Lead!`);
+      renderTable(); saveLiveState(); if (!state.players[state.turnIdx].isHuman) schedule(runAI, 820);
+    } else openExchange();
+  }
+
+  function popSmartWorst(p, n) {
+    const out = [];
+    for (let k = 0; k < n && p.hand.length > 0; k++) {
+      const grp = new Map();
+      for (const c of p.hand) if (!c.isJoker) grp.set(c.baseVal, (grp.get(c.baseVal) || 0) + 1);
+      let bestIdx = 0, lowestVal = Infinity;
+      p.hand.forEach((c, idx) => {
+        let val = cardStr(c, false) * 10;
+        if (c.isJoker) val += 500;
+        if (is3S(c)) val += 140;
+        if (!c.isJoker && c.baseVal === 5) val += 120;
+        if (!c.isJoker && (grp.get(c.baseVal) || 1) > 1) val += (grp.get(c.baseVal) - 1) * 45;
+        if (val < lowestVal) { lowestVal = val; bestIdx = idx; }
+      });
+      out.push(p.hand.splice(bestIdx, 1)[0]);
+    }
+    return out;
+  }
+
+  function openExchange() {
+    state.phase = 'exchange';
+    saveLiveState();
+    const ty = state.players.findIndex((_, i) => state.prevRoles[i] === 'tycoon'), ri = state.players.findIndex((_, i) => state.prevRoles[i] === 'rich');
+    const po = state.players.findIndex((_, i) => state.prevRoles[i] === 'poor'), be = state.players.findIndex((_, i) => state.prevRoles[i] === 'beggar');
+    const popBest = (p, n) => { p.hand.sort((a, b) => cardStr(b, false) - cardStr(a, false)); return p.hand.splice(0, n); };
+    const popWorst = (p, n) => {
+      if (state.difficulty === 'expert' || state.difficulty === 'super') return popSmartWorst(p, n);
+      p.hand.sort((a, b) => cardStr(a, false) - cardStr(b, false));
+      return p.hand.splice(0, n);
+    };
+    const beToTy = popBest(state.players[be], 2), poToRi = popBest(state.players[po], 1);
+    state.players[ty].hand.push(...beToTy); state.players[ri].hand.push(...poToRi);
+    const desc = $('exchange-desc'), cardsEl = $('exchange-cards'), okBtn = $('btn-exchange-ok'), myRole = state.prevRoles[0];
+    const done = (tyG, riG) => {
+      if (tyG) state.players[be].hand.push(...tyG); if (riG) state.players[po].hand.push(...riG);
+      closeModal('modal-exchange'); state.turnIdx = be; state.phase = 'play';
+      showToast(`${state.players[be].name} (Beggar) leads Round ${state.round}!`);
+      renderTable(); saveLiveState(); if (!state.players[be].isHuman) schedule(runAI, 820);
+    };
+    if (myRole === 'tycoon' || myRole === 'rich') {
+      const need = myRole === 'tycoon' ? 2 : 1, rec = myRole === 'tycoon' ? beToTy : poToRi;
+      if (desc) desc.innerHTML = `Received: <strong>${rec.map(c => c.isJoker ? 'JOKER' : c.rank).join(', ')}</strong>. Pick <strong>${need}</strong> card${need > 1 ? 's' : ''} to send back:`;
+      const picked = new Set(); if (okBtn) okBtn.disabled = true;
+      if (cardsEl) {
+        cardsEl.innerHTML = state.players[0].hand.slice().sort((a, b) => cardStr(a, false) - cardStr(b, false)).map(c => renderCard(c)).join('');
+        cardsEl.querySelectorAll('.p-card').forEach(el => el.addEventListener('click', () => {
+          const uid = Number(el.dataset.uid);
+          if (picked.has(uid)) { picked.delete(uid); el.classList.remove('selected'); }
+          else if (picked.size < need) { picked.add(uid); el.classList.add('selected'); }
+          if (okBtn) okBtn.disabled = picked.size !== need;
+        }));
+      }
+      if (okBtn) okBtn.onclick = () => {
+        const chosen = state.players[0].hand.filter(c => picked.has(c.uid));
+        state.players[0].hand = state.players[0].hand.filter(c => !picked.has(c.uid));
+        if (myRole === 'tycoon') done(chosen, popWorst(state.players[ri], 1)); else done(popWorst(state.players[ty], 2), chosen);
+      };
+    } else {
+      const tyG = popWorst(state.players[ty], 2), riG = popWorst(state.players[ri], 1);
+      const lost = myRole === 'beggar' ? beToTy : poToRi, got = myRole === 'beggar' ? tyG : riG;
+      if (desc) desc.innerHTML = `As <strong>${myRole.toUpperCase()}</strong>, you gave <strong>${lost.map(c => c.isJoker ? 'JOKER' : c.rank).join(', ')}</strong> and received <strong>${got.map(c => c.isJoker ? 'JOKER' : c.rank).join(', ')}</strong>.`;
+      if (cardsEl) cardsEl.innerHTML = got.map(c => renderCard(c)).join('');
+      if (okBtn) { okBtn.disabled = false; okBtn.onclick = () => done(tyG, riG); }
+    }
+    openModal('modal-exchange');
+  }
+
+  function recordClearedTrick(reason) {
+    state.lastTrickRecord = { reason, plays: state.trickPlays.map((pl, i) => pl ? { name:state.players[i].name, label:pl.label } : null).filter(Boolean) };
+  }
+  function executePlay(pid, combo) {
+    const p = state.players[pid]; sfx.card(); state.isFirstMoveOfRound = false;
+    state.selectedUids.clear(); state.hintUids.clear();
+    const uids = new Set(combo.cards.map(c => c.uid)); p.hand = p.hand.filter(c => !uids.has(c.uid)); state.playedCards.push(...combo.cards);
+    const wasSingleJ = state.tablePlay && state.tablePlay.isPureJoker && state.tablePlay.count === 1;
+    state.tablePlay = combo; state.trickPlays[pid] = combo; state.lastAnimatedId = pid; state.lastPlayerId = pid;
+    let clearPile = false, clearReason = '';
+    if (combo.isPureJoker && combo.count === 2) { clearPile = true; clearReason = 'Double Joker'; sfx.stop8(); showSpeech(pid, 'DOUBLE JOKER!'); }
+    if (combo.isSingle3S && wasSingleJ) { clearPile = true; clearReason = '3♠ Reversal'; sfx.snipe(); showSpeech(pid, '3♠ SNIPE!'); if (p.isHuman) settings.ledger.snipes++; }
+    if (combo.isQuad) { const on = !state.isRev; setRevolution(on); sfx.rev(); showRevolutionBanner(on); if (p.isHuman) settings.ledger.revolutions++; }
+    if (combo.isEight) { clearPile = true; clearReason = combo.isQuad ? 'Quad 8-Stop + Rev' : '8-Stop'; sfx.stop8(); showSpeech(pid, '8-STOP!'); if (p.isHuman) settings.ledger.stops8++; }
+    if (p.hand.length === 0) {
+      p.finished = true; state.finishOrder.push(pid); showSpeech(pid, 'OUT!');
+      if (state.finishOrder.length === 1) {
+        p.roundRole = 'tycoon';
+        if (state.round > 1) {
+          const defTy = state.players.findIndex((_, i) => state.prevRoles[i] === 'tycoon');
+          if (defTy >= 0 && defTy !== pid && !state.players[defTy].finished) {
+            const dt = state.players[defTy]; dt.bankrupt = true; dt.roundRole = 'beggar'; state.playedCards.push(...dt.hand); dt.hand = [];
+            sfx.bankrupt(); showSpeech(defTy, 'BANKRUPT!'); showToast(`${dt.name} is BANKRUPT!`);
+            if (p.isHuman) settings.ledger.bankruptCaused++; if (dt.isHuman) settings.ledger.bankruptSuffered++;
+          }
+        }
+      } else if (state.finishOrder.length === 2) p.roundRole = 'rich';
+      else if (state.finishOrder.length === 3) p.roundRole = 'poor';
+    }
+    const active = state.players.filter(pl => !pl.finished && !pl.bankrupt);
+    if (active.length <= 1) {
+      if (active.length === 1) { active[0].roundRole = state.players.some(pl => pl.bankrupt) ? 'poor' : 'beggar'; active[0].finished = true; state.finishOrder.push(active[0].id); }
+      renderTable(); schedule(finishRound, 680); return;
+    }
+    if (clearPile) {
+      renderTable();
+      schedule(() => {
+        recordClearedTrick(clearReason); state.tablePlay = null; state.trickPlays = [null,null,null,null]; state.passed = [false,false,false,false];
+        state.turnIdx = (!p.finished && !p.bankrupt) ? pid : nextActive(pid);
+        renderTable(); saveLiveState(); if (!state.players[state.turnIdx].isHuman) schedule(runAI, 620);
+      }, 600);
+      return;
+    }
+    state.turnIdx = nextActive(pid); renderTable(); saveLiveState(); if (!state.players[state.turnIdx].isHuman) schedule(runAI, 680);
+  }
+  function executePass(pid) {
+    state.passed[pid] = true; sfx.pass(); showSpeech(pid, 'PASS'); state.selectedUids.clear(); state.hintUids.clear();
+    const left = state.players.filter(p => !p.finished && !p.bankrupt && !state.passed[p.id]);
+    if (left.length === 0 || (left.length === 1 && left[0].id === state.lastPlayerId)) {
+      renderTable();
+      schedule(() => {
+        recordClearedTrick('All Passed'); state.tablePlay = null; state.trickPlays = [null,null,null,null]; state.passed = [false,false,false,false];
+        const lp = state.players[state.lastPlayerId]; state.turnIdx = (lp && !lp.finished && !lp.bankrupt) ? lp.id : nextActive(state.lastPlayerId ?? pid);
+        renderTable(); saveLiveState(); if (!state.players[state.turnIdx].isHuman) schedule(runAI, 580);
+      }, 450);
+      return;
+    }
+    let nx = nextActive(pid), g = 0; while (state.passed[nx] && g < 4) { nx = nextActive(nx); g++; }
+    state.turnIdx = nx; renderTable(); saveLiveState(); if (!state.players[state.turnIdx].isHuman) schedule(runAI, 580);
+  }
+  function runAI() {
+    if (state.phase !== 'play') return;
+    const p = state.players[state.turnIdx]; if (!p || p.isHuman || p.finished || p.bankrupt) return;
+    const mv = aiPickMove(p, state.difficulty, { round:state.round, isFirstMoveOfRound:state.isFirstMoveOfRound, tablePlay:state.tablePlay, isRev:state.isRev, players:state.players, unseenJokers:unseenJokers(), playedCards:state.playedCards, prevRoles:state.prevRoles });
+    if (mv) executePlay(p.id, mv); else executePass(p.id);
+  }
+
+  function finishRound() {
+    state.phase = 'roundEnd'; state.fastFwd = false;
+    const isFinal = state.round >= state.totalRounds, rOrder = { tycoon:0, rich:1, poor:2, beggar:3 };
+    state.players.forEach((p, i) => { p.score += ROLE_META[p.roundRole]?.pts ?? 0; state.prevRoles[i] = p.roundRole; });
+    const myRole = state.players[0].roundRole;
+    if (settings.ledger[myRole] !== undefined) settings.ledger[myRole]++;
+    if (myRole === 'tycoon') state.humanTycoonRounds = (state.humanTycoonRounds || 0) + 1;
+    const ranked = state.players.map(p => ({ id:p.id, isHuman:p.isHuman, name:p.name, role:p.roundRole, bankrupt:p.bankrupt, pts:ROLE_META[p.roundRole]?.pts ?? 0, total:p.score }));
+
+    let xpSummary = null;
+    if (isFinal) {
+      ranked.sort((a, b) => b.total !== a.total ? b.total - a.total : rOrder[a.role] - rOrder[b.role]);
+      settings.ledger.matches++; const d = settings.ledger.byDiff[state.difficulty]; if (d) d.m++;
+      if (ranked[0].isHuman) { settings.ledger.wins++; settings.ledger.curStreak++; settings.ledger.bestStreak = Math.max(settings.ledger.bestStreak, settings.ledger.curStreak); if (d) d.w++; }
+      else settings.ledger.curStreak = 0;
+
+      const isPerfectGame = state.totalRounds >= 3 && state.humanTycoonRounds === state.totalRounds && ranked[0].isHuman;
+      if (isPerfectGame) settings.ledger.perfectGames = (settings.ledger.perfectGames || 0) + 1;
+
+      const myPlaceIdx = Math.max(0, ranked.findIndex(r => r.isHuman));
+      const baseXp = XP_BASE_BY_PLACE[myPlaceIdx] ?? 0;
+      const dMult = XP_DIFF_MULT[state.difficulty] ?? 1.0;
+      const rMult = XP_ROUND_MULT[state.totalRounds] ?? 1.0;
+      const perfectMult = isPerfectGame ? 1.25 : 1.0;
+      const deltaXp = Math.round(baseXp * dMult * rMult * perfectMult);
+      const prevXp = settings.profile?.xp || 0;
+      const before = getLevelInfo(prevXp);
+      const nextXp = Math.max(0, prevXp + deltaXp);
+      const after = getLevelInfo(nextXp);
+      settings.profile.xp = nextXp;
+      settings.profile.bestLevel = Math.max(settings.profile.bestLevel || 1, after.level);
+      xpSummary = { myPlaceIdx, baseXp, dMult, rMult, perfectMult, isPerfectGame, deltaXp, before, after, actualDelta: nextXp - prevXp };
+      clearLiveState();
+    } else saveLiveState();
+    persistSettings();
+    renderXPUI();
+    syncDifficultyUI();
+
+    const sSub = $('standings-sub'), sTitle = $('standings-title'), sList = $('standings-list'), sXp = $('standings-xp');
+    if (sSub) sSub.textContent = isFinal ? 'FINAL MATCH STANDINGS (TOTAL SCORE)' : `ROUND ${state.round} OF ${state.totalRounds} COMPLETE`;
+    if (sTitle) sTitle.textContent = isFinal ? `${ranked[0].name} WINS!` : 'ROUND STANDINGS';
+    const medals = ['🏆','🥈','🥉','4.'];
+    if (sList) sList.innerHTML = ranked.map((r, i) => {
+      const m = ROLE_META[r.bankrupt ? 'bankrupt' : r.role] || ROLE_META.commoner;
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:9px;background:rgba(0,0,0,0.42);border:1.5px solid ${i === 0 ? 'var(--accent-alt)' : 'rgba(255,255,255,0.12)'};">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <span style="font-size:15px;font-weight:800;">${medals[i]}</span>
+          <span style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.name}</span>
+          <span class="role-badge ${m.cls}">${m.label}</span>
+          ${isFinal && i === 0 ? `<span class="role-badge role-tycoon">CHAMPION</span>` : ''}
+        </div>
+        <div style="text-align:right;font-size:12px;">
+          <div style="color:var(--accent-alt);font-weight:800;">${r.total} PTS</div>
+          <div style="color:var(--muted);font-size:10px;">+${r.pts}</div>
+        </div>
+      </div>`;
+    }).join('');
+
+    if (sXp) {
+      if (isFinal && xpSummary) {
+        const places = ['1st','2nd','3rd','4th'];
+        const sign = xpSummary.actualDelta >= 0 ? '+' : '';
+        const col = xpSummary.actualDelta >= 0 ? '#34d399' : '#f87171';
+        const lvUp = xpSummary.after.level > xpSummary.before.level;
+        const lvDn = xpSummary.after.level < xpSummary.before.level;
+        const diamondSvg = `<svg class="diamond-gem-svg" viewBox="0 0 24 20" aria-hidden="true">
+          <polygon points="6,1 18,1 23,7 12,19 1,7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1"/>
+          <polygon points="6,1 12,7 1,7" fill="#e0f2fe"/>
+          <polygon points="18,1 23,7 12,7" fill="#bae6fd"/>
+          <polygon points="6,1 18,1 12,7" fill="#ffffff"/>
+          <polygon points="1,7 12,7 12,19" fill="#0284c7" opacity="0.55"/>
+        </svg>`;
+        const perfectBannerHTML = xpSummary.isPerfectGame ? `<div class="perfect-game-banner">
+          <span class="diamond-sparkle s1"></span><span class="diamond-sparkle s2"></span>
+          <span class="diamond-sparkle s3"></span><span class="diamond-sparkle s4"></span>
+          <div class="diamond-row">
+            ${diamondSvg}
+            <span class="diamond-title-text">PERFECT GAME!</span>
+            <span class="diamond-xp-pill">1.25× XP</span>
+            ${diamondSvg}
+          </div>
+          <div class="diamond-sub-text">SWEPT TYCOON ALL ${state.totalRounds}/${state.totalRounds} ROUNDS</div>
+        </div>` : '';
+        sXp.style.display = 'block';
+        sXp.innerHTML = `${perfectBannerHTML}<div class="standings-xp-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:7px;">
+              <span class="xp-lv-pill">LV ${xpSummary.after.level}</span>
+              <span style="font-size:11px;color:var(--muted);">${places[xpSummary.myPlaceIdx]} • ${state.difficulty.toUpperCase()} (${xpSummary.dMult}x) • ${state.totalRounds}R (${xpSummary.rMult}x)${xpSummary.isPerfectGame ? ' • <span style="color:#7dd3fc;font-weight:700;">◆ 1.25x</span>' : ''}</span>
+            </div>
+            <strong style="font-size:13px;color:${col};">${sign}${xpSummary.actualDelta} XP</strong>
+          </div>
+          <div class="xp-bar-track"><div id="standings-xp-fill" class="xp-bar-fill" style="width:${xpSummary.before.pct}%;"></div></div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);">
+            <span>${xpSummary.after.currentXp} / ${xpSummary.after.neededXp} XP to LV ${xpSummary.after.level + 1}</span>
+            <span>Total: ${settings.profile.xp} XP</span>
+          </div>
+          ${lvUp ? `<div class="level-up-banner">★ LEVEL UP! REACHED LEVEL ${xpSummary.after.level} ★</div>` : ''}
+          ${lvDn ? `<div style="text-align:center;font-size:11px;font-weight:800;color:#f87171;">DEMOTED TO LEVEL ${xpSummary.after.level}</div>` : ''}
+        </div>`;
+        setTimeout(() => {
+          const fill = $('standings-xp-fill');
+          if (fill) fill.style.width = `${xpSummary.after.pct}%`;
+        }, 120);
+        if (lvUp) setTimeout(() => sfx.levelUp(), 260);
+      } else {
+        sXp.style.display = 'none';
+        sXp.innerHTML = '';
+      }
+    }
+
+    const nb = $('btn-standings-next'), mb = $('btn-standings-menu'), cb = $('btn-close-standings');
+    if (nb) {
+      nb.textContent = isFinal ? (state.ladderTier ? 'CONTINUE LADDER ▶' : 'PLAY AGAIN ▶') : `ROUND ${state.round + 1} ▶`;
+      nb.onclick = () => {
+        stopMoneyFountain(); closeModal('modal-standings');
+        if (isFinal) {
+          if (state.ladderTier) {
+            const lad = settings.ladder; if (ranked[0].isHuman) lad.wins++; else lad.losses++;
+            if (!Array.isArray(lad.clearedTiers)) lad.clearedTiers = [];
+            if (lad.wins >= 3) {
+              const wt = state.ladderTier; lad.wins = 0; lad.losses = 0;
+              if (!lad.clearedTiers.includes(wt)) lad.clearedTiers.push(wt);
+              if (wt < 10) { lad.highestUnlocked = Math.max(lad.highestUnlocked || 1, wt + 1); persistSettings(); showToast(`Tier ${wt} Cleared!`); renderLadderModal(); goToTitle(); openModal('modal-ladder'); }
+              else if (wt === 10 && !lad.tier11Unlocked) {
+                lad.tier11Unlocked = true; persistSettings(); goToTitle();
+                const sp = $('secret-shark-portraits'); if (sp) sp.innerHTML = SECRET_TIER_11.px.map(px => makePixelAvatar(px, 52)).join('');
+                const ov = $('secret-shark-overlay'); if (ov) { ov.classList.remove('show'); void ov.offsetWidth; ov.classList.add('show'); }
+              } else if (wt === 11) { lad.apexCrown = true; persistSettings(); showToast('TRUE APEX SHARK!'); renderLadderModal(); goToTitle(); openModal('modal-ladder'); }
+              else { persistSettings(); renderLadderModal(); goToTitle(); openModal('modal-ladder'); }
+            } else if (lad.losses >= 3) { lad.wins = 0; lad.losses = 0; persistSettings(); showToast(`Series lost on Tier ${state.ladderTier}.`); renderLadderModal(); goToTitle(); openModal('modal-ladder'); }
+            else { persistSettings(); startLadderMatch(state.ladderTier); }
+          } else startMatch();
+        } else { state.round++; startRound(); }
+      };
+    }
+    if (mb) { mb.style.display = isFinal ? 'inline-flex' : 'none'; mb.onclick = goToTitle; }
+    if (cb) cb.onclick = () => { stopMoneyFountain(); closeModal('modal-standings'); if (!isFinal) { state.round++; startRound(); } };
+    openModal('modal-standings');
+    if (isFinal && ranked[0].isHuman) { const sc = $('standings-card'); if (sc) sc.classList.add('victory-glow'); sfx.championFanfare(); startMoneyFountain(); }
+    else stopMoneyFountain();
+  }
+
+  /* ==================== 10. UI RENDERERS & MODALS ==================== */
+  function openModal(id) { const m = $(id); if (m) m.classList.add('open'); }
+  function closeModal(id) { const m = $(id); if (m) m.classList.remove('open'); }
+  function closeAllModals() { document.querySelectorAll('.lux-modal').forEach(m => m.classList.remove('open')); }
+  function goToTitle() { stopMoneyFountain(); clearTimers(); closeAllModals(); setRevolution(false); state.phase = 'title'; document.body.className = 'mode-title'; renderXPUI(); syncDifficultyUI(); checkLiveState(); }
+
+  function renderXPUI() {
+    const info = getLevelInfo(settings.profile?.xp || 0);
+    const tLv = $('title-xp-lv'), tTx = $('title-xp-text'), tFl = $('title-xp-fill'), pLv = $('p-lv');
+    if (tLv) tLv.textContent = `LV ${info.level}`;
+    if (tTx) tTx.textContent = `${info.currentXp} / ${info.neededXp} XP`;
+    if (tFl) tFl.style.width = `${info.pct}%`;
+    if (pLv) pLv.textContent = `LV ${info.level}`;
+  }
+
+  function syncDifficultyUI() {
+    const unlocked = isExpertUnlocked();
+    const expBtn = $('btn-diff-expert'), devBtn = $('btn-dev-expert'), descEl = $('diff-desc');
+    if (!unlocked && state.difficulty === 'expert') state.difficulty = 'super';
+    if (expBtn) {
+      expBtn.textContent = unlocked ? 'Expert' : '🔒 Expert (Lv 10)';
+      expBtn.classList.toggle('diff-locked', !unlocked);
+    }
+    if (devBtn) {
+      const devOn = !!settings.profile?.devExpertUnlocked;
+      devBtn.textContent = devOn ? 'DEV: Expert ON' : 'DEV: Unlock Expert';
+      devBtn.classList.toggle('cyan', devOn);
+    }
+    document.querySelectorAll('.diff-btn').forEach(x => x.classList.toggle('gold', x.dataset.diff === state.difficulty));
+    if (descEl) descEl.textContent = DIFF_DESC[state.difficulty] || '';
+  }
+
+  function renderThemeUI() {
+    const lbl = $('theme-name-label'); if (lbl) lbl.textContent = (THEMES.find(t => t.id === settings.theme) || THEMES[0]).name;
+    const h = THEMES.map(t => `<button type="button" class="swatch-btn ${t.id === settings.theme ? 'active' : ''}" data-tp="${t.id}"><span class="swatch-dot" style="background:linear-gradient(135deg,${t.c1} 50%,${t.c2} 50%);"></span><span>${t.name}</span></button>`).join('');
+    const tt = $('title-themes'), mt = $('modal-themes');
+    if (tt) tt.innerHTML = h; if (mt) mt.innerHTML = h;
+    document.querySelectorAll('[data-tp]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.click(); settings.theme = b.dataset.tp; document.body.setAttribute('data-theme', settings.theme); persistSettings(); renderThemeUI(); }));
+  }
+  function renderFeltUI() {
+    const lbl = $('felt-name-label'); if (lbl) lbl.textContent = (FELT_COLORS.find(f => f.id === settings.felt) || FELT_COLORS[0]).name;
+    const h = FELT_COLORS.map(f => `<button type="button" class="felt-chip ${f.id === settings.felt ? 'active' : ''}" data-fp="${f.id}"><span class="felt-swatch" style="background:radial-gradient(circle at 35% 35%,${f.mid},${f.edge});"></span><span>${f.name}</span></button>`).join('');
+    const tf = $('title-felts'), mf = $('modal-felts');
+    if (tf) tf.innerHTML = h; if (mf) mf.innerHTML = h;
+    document.querySelectorAll('[data-fp]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.click(); settings.felt = b.dataset.fp; document.body.setAttribute('data-felt', settings.felt); persistSettings(); renderFeltUI(); }));
+  }
+  function renderBGMUI() {
+    const lbl = $('bgm-name-label'); if (lbl) lbl.textContent = (BGM_TRACKS.find(b => b.id === settings.bgm) || BGM_TRACKS[0]).name;
+    const h = BGM_TRACKS.map(b => `<button type="button" class="lux-btn ${b.id === settings.bgm ? 'gold' : ''}" style="padding:6px 8px;font-size:10px;" data-bp-bgm="${b.id}">${b.name}</button>`).join('');
+    const tb = $('title-bgm'), mb = $('modal-bgm');
+    if (tb) tb.innerHTML = h; if (mb) mb.innerHTML = h;
+    document.querySelectorAll('[data-bp-bgm]').forEach(b => b.addEventListener('click', () => {
+      sfx.unlock(); sfx.click();
+      settings.bgm = migrateBgmId(b.dataset.bpBgm);
+      music.setTrack(settings.bgm);
+      if (music.enabled && !music.running) music.start();
+      persistSettings(); renderBGMUI();
+    }));
+    syncVolumeUI();
+  }
+  function syncVolumeUI() {
+    const pct = Math.round((typeof settings.musicVol === 'number' ? settings.musicVol : 0.6) * 100);
+    ['title-bgm-vol', 'modal-bgm-vol'].forEach(id => { const el = $(id); if (el) el.value = String(pct); });
+    ['title-bgm-vol-pct', 'modal-bgm-vol-pct'].forEach(id => { const el = $(id); if (el) el.textContent = `${pct}%`; });
+  }
+  function renderBackUI() {
+    const lbl = $('back-name-label'); if (lbl) lbl.textContent = (CARD_BACKS.find(b => b.id === settings.cardBack) || CARD_BACKS[0]).name;
+    const bfn = b => `<button type="button" class="back-pick ${b.id === settings.cardBack ? 'active' : ''}" data-bp="${b.id}"><div class="card-back-tile preview">${b.svg}</div><span>${b.name}</span></button>`;
+    const tb = $('title-backs'), mb = $('modal-backs');
+    if (tb) tb.innerHTML = CARD_BACKS.map(bfn).join(''); if (mb) mb.innerHTML = CARD_BACKS.map(bfn).join('');
+    document.querySelectorAll('[data-bp]').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.click(); settings.cardBack = b.dataset.bp; persistSettings(); renderBackUI(); if (state.players.length) renderTable(); }));
+  }
+  function renderLadderModal() {
+    const lad = settings.ladder, cleared = Array.isArray(lad.clearedTiers) ? lad.clearedTiers : [];
+    const mainCleared = cleared.filter(t => t <= 10).length;
+    const lpl = $('ladder-progress-label'), lpf = $('ladder-prog-fill'), ll = $('ladder-list');
+    if (lpl) lpl.textContent = `${mainCleared}/10 CLEARED • 3 HANDS • WIN 3/5`;
+    if (lpf) lpf.style.width = `${Math.round((mainCleared / 10) * 100)}%`;
+    const vis = lad.tier11Unlocked ? [...LADDER_TIERS, SECRET_TIER_11] : LADDER_TIERS;
+    if (ll) ll.innerHTML = vis.map(t => {
+      const unlocked = t.tier === 11 ? !!lad.tier11Unlocked : t.tier <= (lad.highestUnlocked || 1);
+      const isCleared = cleared.includes(t.tier), isCur = lad.tier === t.tier;
+      const pips = isCur ? Array.from({ length: 5 }).map((_, i) => `<span class="ladder-pip ${i < lad.wins ? 'w' : (i < lad.wins + lad.losses ? 'l' : '')}"></span>`).join('') : '';
+      const badge = t.secret ? `<span class="role-badge role-bankrupt">SECRET</span>` : (t.finale ? `<span class="role-badge role-tycoon">FINALE</span>` : `<span class="role-badge role-commoner">${t.diff.toUpperCase()}</span>`);
+      const botsHTML = t.bots.map((bn, i) => `<div class="ladder-bot-chip">${makePixelAvatar(t.px[i], 30)}<span class="ladder-bot-name">${bn}</span></div>`).join('');
+      return `<div class="ladder-row ${t.secret ? 'secret-tier' : (isCleared ? 'cleared' : (unlocked ? 'unlocked' : ''))}" style="opacity:${unlocked ? 1 : 0.45};">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong style="font-size:13px;color:#fff;">Tier ${t.tier}: ${t.name}${t.tier === 11 && lad.apexCrown ? ' 👑' : ''}</strong>
+            ${badge} ${isCleared ? `<span class="role-badge role-rich">CLEARED</span>` : ''}
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${pips ? `<div style="display:flex;gap:3px;">${pips}</div>` : ''}
+            <button type="button" class="lux-btn ${t.secret ? 'danger' : (unlocked ? 'gold' : '')}" style="padding:4px 10px;font-size:10px;" data-ladder-go="${t.tier}" ${unlocked ? '' : 'disabled'}>${unlocked ? 'PLAY ▶' : 'LOCKED'}</button>
+          </div>
+        </div>
+        <div class="ladder-avatars">${botsHTML}</div>
+      </div>`;
+    }).join('');
+    document.querySelectorAll('[data-ladder-go]').forEach(btn => btn.addEventListener('click', () => startLadderMatch(Number(btn.dataset.ladderGo))));
+  }
+  function renderLedger() {
+    const l = settings.ledger, wr = l.matches ? Math.round((l.wins / l.matches) * 100) : 0;
+    const xpInfo = getLevelInfo(settings.profile?.xp || 0);
+    const lb = $('ledger-body'); if (!lb) return;
+    lb.innerHTML = `<div style="padding:9px 10px;margin-bottom:8px;border-radius:8px;background:rgba(212,175,55,0.12);border:1px solid rgba(212,175,55,0.38);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+        <span class="xp-lv-pill">LV ${xpInfo.level}</span>
+        <span style="font-size:11px;color:var(--accent-hi);font-weight:700;">Total XP: ${settings.profile?.xp || 0} • Peak LV ${settings.profile?.bestLevel || 1}</span>
+      </div>
+      <div class="xp-bar-track"><div class="xp-bar-fill" style="width:${xpInfo.pct}%;"></div></div>
+      <div style="font-size:10px;color:var(--muted);margin-top:4px;">${xpInfo.currentXp} / ${xpInfo.neededXp} XP to Level ${xpInfo.level + 1}</div>
+    </div>
+    <div style="padding:8px 10px;margin-bottom:8px;border-radius:7px;background:linear-gradient(135deg,rgba(11,22,40,0.88),rgba(19,38,66,0.78));border:1px solid rgba(186,230,253,0.45);display:flex;align-items:center;justify-content:space-between;">
+      <span><span style="color:#7dd3fc;margin-right:5px;">◆</span>Perfect Games (3R/5R Sweep)</span>
+      <strong style="color:#bae6fd;font-size:13px;">${l.perfectGames || 0}</strong>
+    </div>
+    <div class="grid-2" style="margin-bottom:8px;">
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Matches: <strong>${l.matches}</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Wins: <strong>${l.wins} (${wr}%)</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Streak: <strong>${l.curStreak}</strong> (Best ${l.bestStreak})</div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">3♠ Snipes: <strong>${l.snipes}</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">8-Stops: <strong>${l.stops8}</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Revolutions: <strong>${l.revolutions}</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Bankrupts Caused: <strong>${l.bankruptCaused}</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Bankrupts Suffered: <strong>${l.bankruptSuffered}</strong></div>
+    </div>
+    <div style="padding:8px;background:rgba(0,0,0,0.35);border-radius:6px;font-size:11px;"><strong>By Difficulty:</strong> Easy ${l.byDiff.easy.w}/${l.byDiff.easy.m} • Med ${l.byDiff.medium.w}/${l.byDiff.medium.m} • Hard ${l.byDiff.hard.w}/${l.byDiff.hard.m} • Super ${l.byDiff.super.w}/${l.byDiff.super.m} • Expert ${(l.byDiff.expert?.w || 0)}/${(l.byDiff.expert?.m || 0)}</div>`;
+  }
+  function syncSpeedUI() { document.querySelectorAll('.spd-btn').forEach(b => b.classList.toggle('gold', b.dataset.spd === settings.speed)); }
+  function syncRoundsUI() {
+    const tr = [1,3,5].includes(Number(settings.totalRounds)) ? Number(settings.totalRounds) : 3;
+    settings.totalRounds = tr; state.totalRounds = tr;
+    document.querySelectorAll('.rnd-btn').forEach(b => b.classList.toggle('gold', Number(b.dataset.rounds) === tr));
+    const sm = $('btn-start-match'); if (sm) sm.textContent = tr === 1 ? 'PLAY 1 ROUND ▶' : `PLAY ${tr} ROUNDS ▶`;
+  }
+  function syncSpecialArtUI() {
+    const on = settings.specialArt !== false;
+    ['btn-title-special','btn-modal-special'].forEach(id => { const el = $(id); if (el) { el.textContent = on ? 'ON' : 'OFF'; el.classList.toggle('cyan', on); } });
+  }
+  function syncSfxUI() {
+    const ts = $('btn-title-sfx'), gs = $('btn-game-sfx');
+    if (ts) ts.textContent = sfx.muted ? 'SFX: OFF' : 'SFX: ON';
+    if (gs) gs.textContent = sfx.muted ? 'MUTE' : 'SFX';
+  }
+  function syncMusicUI() {
+    const b = $('music-toggle-btn'); if (!b) return;
+    b.classList.toggle('music-off', !music.enabled);
+    const ic = $('music-toggle-icon'), lb = $('music-toggle-label');
+    if (ic) ic.textContent = music.enabled ? '♪' : '♪̸';
+    if (lb) lb.textContent = music.enabled ? 'ON' : 'OFF';
+  }
+  function syncNamesUI() {
+    for (let i = 0; i < 4; i++) {
+      const t = $(`name-${i}`), m = $(`m-name-${i}`);
+      if (t) t.value = settings.names[i]; if (m) m.value = settings.names[i];
+    }
+  }
+
+  /* ==================== 11. SAFE INITIALIZATION ==================== */
+  document.addEventListener('DOMContentLoaded', () => {
+    try {
+      document.body.setAttribute('data-theme', settings.theme || 'emerald');
+      document.body.setAttribute('data-felt', settings.felt || 'emerald');
+      renderThemeUI(); renderFeltUI(); renderBGMUI(); renderBackUI();
+      syncRoundsUI(); syncSpeedUI(); syncSpecialArtUI(); syncSfxUI(); syncMusicUI(); syncNamesUI();
+      renderXPUI(); syncDifficultyUI(); checkLiveState();
+    } catch (e) { console.error('UI render init error:', e); }
+
+    try {
+      document.querySelectorAll('.diff-btn').forEach(b => b.addEventListener('click', () => {
+        sfx.unlock(); sfx.click();
+        if (b.dataset.diff === 'expert' && !isExpertUnlocked()) {
+          showToast('Reach Level 10 to unlock Expert AI (or use DEV Unlock)');
+          return;
+        }
+        state.difficulty = b.dataset.diff;
+        syncDifficultyUI();
+      }));
+      on('btn-dev-expert', 'click', () => {
+        sfx.unlock(); sfx.click();
+        settings.profile.devExpertUnlocked = !settings.profile.devExpertUnlocked;
+        persistSettings();
+        syncDifficultyUI();
+        showToast(settings.profile.devExpertUnlocked ? 'DEV: Expert AI Unlocked!' : 'DEV: Expert AI Locked');
+      });
+    } catch (e) { console.error('Difficulty init error:', e); }
+
+    try {
+      const doRandNames = () => {
+        sfx.unlock(); sfx.click(); const p = pick3Puns();
+        settings.names[1] = p[0]; settings.names[2] = p[1]; settings.names[3] = p[2];
+        persistSettings(); syncNamesUI();
+      };
+      on('btn-rand-names', 'click', doRandNames);
+      on('btn-m-rand-names', 'click', doRandNames);
+      document.querySelectorAll('.rnd-btn').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.click(); settings.totalRounds = Number(b.dataset.rounds); persistSettings(); syncRoundsUI(); }));
+      document.querySelectorAll('.spd-btn').forEach(b => b.addEventListener('click', () => { sfx.unlock(); sfx.click(); settings.speed = b.dataset.spd; persistSettings(); syncSpeedUI(); }));
+      const togSp = () => { sfx.unlock(); sfx.click(); settings.specialArt = !(settings.specialArt !== false); persistSettings(); syncSpecialArtUI(); if (state.players.length) renderTable(); };
+      on('btn-title-special', 'click', togSp); on('btn-modal-special', 'click', togSp);
+      const togSfx = () => { sfx.muted = !sfx.muted; settings.sfxMuted = sfx.muted; persistSettings(); syncSfxUI(); };
+      on('btn-title-sfx', 'click', togSfx); on('btn-game-sfx', 'click', togSfx);
+      on('music-toggle-btn', 'click', () => { music.setEnabled(!music.enabled); settings.musicOn = music.enabled; persistSettings(); syncMusicUI(); });
+      const onVolInput = (e) => {
+        const v = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+        settings.musicVol = v;
+        music.setVolume(v);
+        syncVolumeUI();
+        persistSettings();
+      };
+      on('title-bgm-vol', 'input', onVolInput);
+      on('modal-bgm-vol', 'input', onVolInput);
+      const unlockOnce = () => { if (music.enabled && !music.running) music.start(); window.removeEventListener('pointerdown', unlockOnce); window.removeEventListener('keydown', unlockOnce); };
+      window.addEventListener('pointerdown', unlockOnce, { passive: true }); window.addEventListener('keydown', unlockOnce, { passive: true });
+    } catch (e) { console.error('Settings init error:', e); }
+
+    try {
+      on('btn-start-match', 'click', startMatch);
+      on('btn-resume', 'click', resumeLiveState);
+      on('btn-exit-menu', 'click', () => { saveLiveState(); goToTitle(); });
+      on('btn-fast-fwd', 'click', () => { state.fastFwd = !state.fastFwd; renderTable(); });
+      on('btn-play', 'click', () => {
+        const me = state.players[0]; if (state.phase !== 'play' || state.turnIdx !== 0) return;
+        const c = analyzeCombo(me.hand.filter(x => state.selectedUids.has(x.uid)));
+        if (c && (!(state.round === 1 && state.isFirstMoveOfRound) || c.cards.some(is3D)) && canBeat(c, state.tablePlay, state.isRev)) executePlay(0, c);
+      });
+      on('btn-pass', 'click', () => { if (state.phase === 'play' && state.turnIdx === 0 && state.tablePlay) executePass(0); });
+      on('btn-clear', 'click', () => { state.selectedUids.clear(); state.hintUids.clear(); renderPlayerHand(); updateButtons(); });
+      on('btn-hint', 'click', () => {
+        if (state.phase !== 'play' || state.turnIdx !== 0) return;
+        const mv = aiPickMove(state.players[0], 'expert', { round:state.round, isFirstMoveOfRound:state.isFirstMoveOfRound, tablePlay:state.tablePlay, isRev:state.isRev, players:state.players, unseenJokers:unseenJokers(), playedCards:state.playedCards, prevRoles:state.prevRoles });
+        state.hintUids.clear(); state.selectedUids.clear();
+        if (mv) mv.cards.forEach(c => { state.hintUids.add(c.uid); state.selectedUids.add(c.uid); }); else showToast('PASS is your best move');
+        renderPlayerHand(); updateButtons();
+      });
+      on('btn-sort', 'click', () => { state.sortAsc = !state.sortAsc; const bs = $('btn-sort'); if (bs) bs.textContent = state.sortAsc ? '↑' : '↓'; renderPlayerHand(); });
+    } catch (e) { console.error('Gameplay controls init error:', e); }
+
+    try {
+      on('btn-title-ladder', 'click', () => { renderLadderModal(); openModal('modal-ladder'); });
+      on('btn-close-ladder', 'click', () => closeModal('modal-ladder'));
+      on('btn-shark-accept', 'click', () => { const ov = $('secret-shark-overlay'); if (ov) ov.classList.remove('show'); startLadderMatch(11); });
+      on('btn-shark-later', 'click', () => { const ov = $('secret-shark-overlay'); if (ov) ov.classList.remove('show'); renderLadderModal(); openModal('modal-ladder'); });
+      on('btn-open-theme', 'click', () => openModal('modal-theme'));
+      on('btn-close-theme', 'click', () => closeModal('modal-theme'));
+      on('btn-open-back', 'click', () => openModal('modal-back'));
+      on('btn-close-back', 'click', () => closeModal('modal-back'));
+      on('btn-title-rules', 'click', () => openModal('modal-rules'));
+      on('btn-open-rules', 'click', () => openModal('modal-rules'));
+      on('btn-close-rules', 'click', () => closeModal('modal-rules'));
+      on('btn-last-trick', 'click', () => {
+        const el = $('last-trick-body');
+        if (el) el.innerHTML = !state.lastTrickRecord ? 'No trick has cleared yet this round.'
+          : `<div style="margin-bottom:6px;color:var(--accent-alt);font-weight:700;">Ended by: ${state.lastTrickRecord.reason}</div>` + state.lastTrickRecord.plays.map(pl => `<div style="padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.1);"><strong>${pl.name}:</strong> ${pl.label}</div>`).join('');
+        openModal('modal-last');
+      });
+      on('btn-close-last', 'click', () => closeModal('modal-last'));
+      const openLedger = () => { resetConfirmArmed = false; const rm = $('reset-confirm-msg'); if (rm) rm.style.display = 'none'; renderLedger(); openModal('modal-ledger'); };
+      on('btn-title-ledger', 'click', openLedger); on('btn-open-ledger', 'click', openLedger);
+      on('btn-close-ledger', 'click', () => closeModal('modal-ledger'));
+      on('btn-reset-ledger', 'click', () => {
+        const rm = $('reset-confirm-msg');
+        if (!resetConfirmArmed) { resetConfirmArmed = true; if (rm) rm.style.display = 'inline'; return; }
+        settings.ledger = defaultSettings().ledger;
+        settings.profile = { xp: 0, bestLevel: 1, devExpertUnlocked: settings.profile?.devExpertUnlocked || false };
+        persistSettings(); resetConfirmArmed = false; if (rm) rm.style.display = 'none';
+        renderXPUI(); syncDifficultyUI(); renderLedger();
+      });
+      on('btn-edit-names', 'click', () => { syncNamesUI(); openModal('modal-names'); });
+      on('btn-close-names', 'click', () => closeModal('modal-names'));
+      on('btn-m-save-names', 'click', () => {
+        for (let i = 0; i < 4; i++) { const el = $(`m-name-${i}`); const v = el ? el.value.trim() : ''; if (v) { settings.names[i] = v; if (state.players[i]) state.players[i].name = v; } }
+        persistSettings(); syncNamesUI(); closeModal('modal-names'); if (state.players.length) renderTable();
+      });
+    } catch (e) { console.error('Modal init error:', e); }
+
+    try {
+      window.addEventListener('resize', () => { if (state.players.length) layoutPlayerHand(); });
+      window.addEventListener('orientationchange', () => setTimeout(() => { if (state.players.length) layoutPlayerHand(); }, 120));
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) { saveLiveState(); music.pauseForBackground(); }
+        else { music.resumeFromBackground(); }
+      });
+      window.addEventListener('pagehide', () => { saveLiveState(); music.pauseForBackground(); });
+      window.addEventListener('beforeunload', () => { saveLiveState(); music.pauseForBackground(); });
+      window.addEventListener('freeze', () => { saveLiveState(); music.pauseForBackground(); });
+      window.addEventListener('pageshow', () => { if (!document.hidden) music.resumeFromBackground(); });
+      const hw = $('player-hand-wrap'); if (hw) { const ro = new ResizeObserver(() => { if (state.players.length) layoutPlayerHand(); }); ro.observe(hw); }
+    } catch (e) { console.error('Lifecycle listeners init error:', e); }
+  });
+})();
+</script>
+</body>
+</html>
