@@ -8,7 +8,7 @@ import { sfx, music } from './audio.js';
 export function defaultSettings() {
   const p = pick3Puns();
   return {
-    theme: 'emerald', felt: 'emerald', bgm: 'saloon', musicVol: 0.6, cardBack: 'bullion',
+    theme: 'emerald', felt: 'emerald', bgm: 'saloon', musicVol: 0.6, cardBack: 'bullion', cardFront: 'classic',
     specialArt: true, speed: 'normal', totalRounds: 3, sfxMuted: false, musicOn: true,
     names: ['YOU', p[0], p[1], p[2]],
     profile: { xp: 0, bestLevel: 1, devExpertUnlocked: false },

@@ -5,6 +5,7 @@ import {
 } from './config.js';
 import { cardStr, is3S, is3D, analyzeCombo, canBeat, getLegalMoves } from './rules.js';
 import { sfx, music } from './audio.js';
+import { CARD_FRONTS, getCardFront, renderFrontPreview } from './cardFronts.js';
 import { settings, state, persistSettings, isExpertUnlocked, schedule, hasLiveState } from './state.js';
 
 /* ==================== NULL-SAFE DOM HELPERS ==================== */
@@ -116,8 +117,21 @@ export function renderCard(c, o = {}) {
     return `<div class="${cls.join(' ')}" data-uid="${c.uid}" style="background:${bg};border-color:${ac};"><div class="card-corner-idx" style="color:${ac};"><span class="rk" style="font-size:10px;">JK</span><span class="st">★</span></div><svg viewBox="0 0 80 116" width="100%" height="100%"><polygon points="40,16 66,58 40,100 14,58" fill="${ac}" opacity="0.2" stroke="${ac}" stroke-width="2"/><circle cx="40" cy="54" r="16" fill="#faf7f0" stroke="#000" stroke-width="2"/><path d="M28 50 L36 53 L30 56Z M52 50 L44 53 L50 56Z" fill="#0d0d11"/><path d="M31 61 Q40 69 49 61" fill="none" stroke="${ac}" stroke-width="3" stroke-linecap="round"/><text x="40" y="96" text-anchor="middle" fill="${ac}" font-size="11" font-weight="900">JOKER</text></svg>${split}</div>`;
   }
   const suit = SUITS.find(s => s.key === c.suit);
-  if (suit.color === 'red') cls.push('red');
   const is8 = c.baseVal === 5, is2 = c.baseVal === 12, is3s = is3S(c), is3d = is3D(c);
+  const front = getCardFront(settings.cardFront);
+  if (front && front.render) {
+    cls.push('custom-front');
+    if (front.isDark) cls.push('front-dark');
+    if (useSp) {
+      if (is8) cls.push('sp-eight');
+      else if (is2) cls.push('sp-two');
+      else if (is3s) cls.push('sp-3s');
+      else if (is3d) cls.push('sp-3d');
+    }
+    const sp = useSp ? { is8, is2, is3s, is3d } : null;
+    return `<div class="${cls.join(' ')}" data-uid="${c.uid}">${front.render(c.rank, c.suit, sp)}${split}</div>`;
+  }
+  if (suit.color === 'red') cls.push('red');
   if (useSp) {
     if (is8) cls.push('sp-eight');
     else if (is2) cls.push('sp-two');
@@ -440,6 +454,28 @@ export function renderBGMUI() {
     renderBGMUI();
   }));
   syncVolumeUI();
+}
+
+export function renderFrontUI() {
+  const cur = getCardFront(settings.cardFront);
+  ['front-name-label', 'modal-front-name-label'].forEach(id => {
+    const el = $(id);
+    if (el) el.textContent = cur.name;
+  });
+  const ffn = f => `<button type="button" class="front-pick ${f.id === cur.id ? 'active' : ''}" data-fp-front="${f.id}"><div class="card-front-tile preview">${renderFrontPreview(f)}</div><span>${f.name}</span><span class="front-grp">${f.group}</span></button>`;
+  const tf = $('title-fronts'), mf = $('modal-fronts');
+  const prevT = tf ? tf.scrollLeft : 0;
+  const prevM = mf ? mf.scrollLeft : 0;
+  const html = CARD_FRONTS.map(ffn).join('');
+  if (tf) { tf.innerHTML = html; tf.scrollLeft = prevT; }
+  if (mf) { mf.innerHTML = html; mf.scrollLeft = prevM; }
+  document.querySelectorAll('[data-fp-front]').forEach(b => b.addEventListener('click', () => {
+    sfx.unlock(); sfx.click();
+    settings.cardFront = b.dataset.fpFront;
+    persistSettings();
+    renderFrontUI();
+    if (state.players.length) renderTable();
+  }));
 }
 
 export function renderBackUI() {

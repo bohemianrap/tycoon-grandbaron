@@ -15,7 +15,7 @@ import {
   startMoneyFountain, stopMoneyFountain, openModal, closeModal, closeAllModals,
   checkLiveState, renderCard, renderTable, layoutPlayerHand, renderPlayerHand,
   updateButtons, renderXPUI, syncDifficultyUI, renderThemeUI, renderFeltUI,
-  renderBGMUI, syncVolumeUI, renderBackUI, renderLadderModal, renderLedger,
+  renderBGMUI, syncVolumeUI, renderFrontUI, renderBackUI, renderLadderModal, renderLedger,
   syncSpeedUI, syncRoundsUI, syncSpecialArtUI, syncSfxUI, syncMusicUI, syncNamesUI
 } from './ui.js';
 
@@ -648,6 +648,7 @@ function initApp() {
     renderThemeUI();
     renderFeltUI();
     renderBGMUI();
+    renderFrontUI();
     renderBackUI();
     syncRoundsUI();
     syncSpeedUI();

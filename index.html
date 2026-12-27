@@ -139,6 +139,14 @@
 
       <div>
         <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span class="section-label">Card Front Design</span>
+          <span id="front-name-label" style="font-size:11px;color:var(--accent-hi);font-weight:700;">Classic Parlour</span>
+        </div>
+        <div class="front-strip" id="title-fronts"></div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
           <span class="section-label">Card Back Design</span>
           <span id="back-name-label" style="font-size:11px;color:var(--accent-hi);font-weight:700;">Gold Bullion</span>
         </div>
@@ -192,7 +200,7 @@
     <div style="display:flex;align-items:center;gap:4px;">
       <button id="btn-last-trick" type="button" class="hdr-btn">LAST</button>
       <button id="btn-open-theme" type="button" class="hdr-btn" title="Theme & Audio">🎨</button>
-      <button id="btn-open-back" type="button" class="hdr-btn">BACK</button>
+      <button id="btn-open-back" type="button" class="hdr-btn" title="Card Front &amp; Back">CARDS</button>
       <button id="btn-open-ledger" type="button" class="hdr-btn">★</button>
       <button id="btn-open-rules" type="button" class="hdr-btn">?</button>
       <button id="btn-game-sfx" type="button" class="hdr-btn">SFX</button>
@@ -324,9 +332,19 @@
 </div>
 
 <div id="modal-back" class="lux-modal">
-  <div class="lux-modal-card" style="max-width:420px;">
-    <div class="modal-head"><h3>Select Card Back</h3><button id="btn-close-back" type="button" class="close-x">✕</button></div>
-    <div class="grid-3" id="modal-backs"></div>
+  <div class="lux-modal-card" style="max-width:480px;">
+    <div class="modal-head"><h3>Card Style</h3><button id="btn-close-back" type="button" class="close-x">✕</button></div>
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <span class="section-label">Card Front</span>
+        <span id="modal-front-name-label" style="font-size:11px;color:var(--accent-hi);font-weight:700;">Classic Parlour</span>
+      </div>
+      <div class="front-strip" id="modal-fronts"></div>
+    </div>
+    <div style="padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);">
+      <div class="section-label" style="margin-bottom:6px;">Card Back</div>
+      <div class="grid-3" id="modal-backs"></div>
+    </div>
   </div>
 </div>
 
