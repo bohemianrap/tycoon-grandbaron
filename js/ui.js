@@ -1,7 +1,7 @@
 import {
   SUITS, DIFF_DESC, ROLE_META, THEMES, FELT_COLORS, BGM_TRACKS,
-  LADDER_TIERS, SECRET_TIER_11, CARD_BACKS,
-  migrateBgmId, getLevelInfo, makePixelAvatar, getBackSVG
+  LADDER_TIERS, SECRET_TIER_11, LADDER_ACTS, AI_STYLE_META, CARD_BACKS,
+  migrateBgmId, getLevelInfo, getLadderTierInfo, makePixelAvatar, getBackSVG
 } from './config.js';
 import { cardStr, is3S, is3D, analyzeCombo, canBeat, getLegalMoves } from './rules.js';
 import { sfx, music } from './audio.js';
@@ -142,7 +142,11 @@ export function buildAIPod(p, compact) {
   const idealStep = compact ? 8 : 13;
   const step = n > 1 ? Math.min(idealStep, (maxRowW - cardW) / (n - 1)) : 0;
   const ml = n > 1 ? (step - cardW).toFixed(1) : '0';
-  const av = p.px ? makePixelAvatar(p.px, compact ? 22 : 28) : '';
+  const av = p.px ? makePixelAvatar(p.px, compact ? 26 : 36) : '';
+  const stMeta = p.aiStyle && p.aiStyle !== 'balanced' ? AI_STYLE_META[p.aiStyle] : null;
+  const stylePill = stMeta
+    ? `<span class="style-mini-pill" style="border-color:${stMeta.color};color:${stMeta.color};" title="${stMeta.label}: ${stMeta.desc}">${stMeta.icon}${compact ? '' : ` ${stMeta.short}`}</span>`
+    : '';
   const status = p.bankrupt ? `<span class="role-badge role-bankrupt">BANKRUPT</span>`
     : p.finished ? `<span class="role-badge role-tycoon">OUT</span>`
     : (state.passed[p.id] ? `<span class="role-badge role-bankrupt">PASS</span>` : '');
@@ -154,7 +158,10 @@ export function buildAIPod(p, compact) {
       <span style="font-weight:800;font-size:12px;color:${p.color};background:rgba(0,0,0,0.6);padding:0 5px;border-radius:4px;">${n}</span>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-      <span class="role-badge ${rMeta.cls}" style="font-size:8px;">${rMeta.label}</span>
+      <div style="display:flex;align-items:center;gap:3px;min-width:0;">
+        <span class="role-badge ${rMeta.cls}" style="font-size:8px;">${rMeta.label}</span>
+        ${stylePill}
+      </div>
       <span style="font-size:10px;font-weight:700;color:var(--accent-alt);">${p.score}P</span>
     </div>
     ${status ? `<div style="display:flex;justify-content:center;padding-top:2px;">${status}</div>` : `
@@ -269,7 +276,17 @@ export function renderPlayerHand() {
 export function renderTable() {
   if (!state.players.length) return;
   const hr = $('hud-round');
-  if (hr) hr.textContent = state.ladderTier ? `T${state.ladderTier} • R${state.round}/3` : `R${state.round}/${state.totalRounds}`;
+  if (hr) {
+    if (state.ladderTier) {
+      const tInfo = getLadderTierInfo(state.ladderTier);
+      const bo = tInfo.bestOf || 1;
+      hr.textContent = bo > 1
+        ? `T${state.ladderTier} (${settings.ladder.wins || 0}-${settings.ladder.losses || 0} • Bo${bo}) • R${state.round}/3`
+        : `T${state.ladderTier} (Bo1) • R${state.round}/3`;
+    } else {
+      hr.textContent = `R${state.round}/${state.totalRounds}`;
+    }
+  }
   const mob = $('opp-mobile-strip'); if (mob) mob.innerHTML = [1, 2, 3].map(id => buildAIPod(state.players[id], true)).join('');
   const dl = $('desk-left'); if (dl) dl.innerHTML = buildAIPod(state.players[1], false);
   const dt = $('desk-top'); if (dt) dt.innerHTML = buildAIPod(state.players[2], false);
@@ -447,29 +464,84 @@ export function renderLadderModal(onSelectTier) {
   const cleared = Array.isArray(lad.clearedTiers) ? lad.clearedTiers : [];
   const mainCleared = cleared.filter(t => t <= 10).length;
   const lpl = $('ladder-progress-label'), lpf = $('ladder-prog-fill'), ll = $('ladder-list');
-  if (lpl) lpl.textContent = `${mainCleared}/10 CLEARED • 3 HANDS • WIN 3/5`;
+  if (lpl) lpl.textContent = `${mainCleared}/10 CLEARED • BO1 → BO3 → BO5 GAUNTLET`;
   if (lpf) lpf.style.width = `${Math.round((mainCleared / 10) * 100)}%`;
-  const vis = lad.tier11Unlocked ? [...LADDER_TIERS, SECRET_TIER_11] : LADDER_TIERS;
-  if (ll) ll.innerHTML = vis.map(t => {
-    const unlocked = t.tier === 11 ? !!lad.tier11Unlocked : t.tier <= (lad.highestUnlocked || 1);
-    const isCleared = cleared.includes(t.tier), isCur = lad.tier === t.tier;
-    const pips = isCur ? Array.from({ length: 5 }).map((_, i) => `<span class="ladder-pip ${i < lad.wins ? 'w' : (i < lad.wins + lad.losses ? 'l' : '')}"></span>`).join('') : '';
-    const badge = t.secret ? `<span class="role-badge role-bankrupt">SECRET</span>` : (t.finale ? `<span class="role-badge role-tycoon">FINALE</span>` : `<span class="role-badge role-commoner">${t.diff.toUpperCase()}</span>`);
-    const botsHTML = t.bots.map((bn, i) => `<div class="ladder-bot-chip">${makePixelAvatar(t.px[i], 30)}<span class="ladder-bot-name">${bn}</span></div>`).join('');
-    return `<div class="ladder-row ${t.secret ? 'secret-tier' : (isCleared ? 'cleared' : (unlocked ? 'unlocked' : ''))}" style="opacity:${unlocked ? 1 : 0.45};">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <strong style="font-size:13px;color:#fff;">Tier ${t.tier}: ${t.name}${t.tier === 11 && lad.apexCrown ? ' 👑' : ''}</strong>
-          ${badge} ${isCleared ? `<span class="role-badge role-rich">CLEARED</span>` : ''}
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          ${pips ? `<div style="display:flex;gap:3px;">${pips}</div>` : ''}
-          <button type="button" class="lux-btn ${t.secret ? 'danger' : (unlocked ? 'gold' : '')}" style="padding:4px 10px;font-size:10px;" data-ladder-go="${t.tier}" ${unlocked ? '' : 'disabled'}>${unlocked ? 'PLAY ▶' : 'LOCKED'}</button>
-        </div>
-      </div>
-      <div class="ladder-avatars">${botsHTML}</div>
+
+  const allTiers = lad.tier11Unlocked ? [...LADDER_TIERS, SECRET_TIER_11] : LADDER_TIERS;
+  const actsToShow = LADDER_ACTS.filter(a => a.id !== 4 || lad.tier11Unlocked);
+
+  if (ll) ll.innerHTML = actsToShow.map(act => {
+    const actTiers = act.tiers.map(num => allTiers.find(x => x.tier === num)).filter(Boolean);
+    const actHeader = `<div class="ladder-act-head ${act.id === 4 ? 'secret' : ''}">
+      <span class="ladder-act-title">${act.title}</span>
+      <span class="ladder-act-sub">${act.sub}</span>
     </div>`;
+
+    const rowsHTML = actTiers.map(t => {
+      const unlocked = t.tier === 11 ? !!lad.tier11Unlocked : t.tier <= (lad.highestUnlocked || 1);
+      const isCleared = cleared.includes(t.tier);
+      const isCur = lad.tier === t.tier;
+      const bo = t.bestOf || 1;
+      const pips = (isCur && bo > 1)
+        ? Array.from({ length: bo }).map((_, i) => `<span class="ladder-pip ${i < (lad.wins || 0) ? 'w' : (i < (lad.wins || 0) + (lad.losses || 0) ? 'l' : '')}"></span>`).join('')
+        : '';
+
+      const diffBadge = t.secret
+        ? `<span class="role-badge role-bankrupt">SECRET • APEX</span>`
+        : (t.finale
+          ? `<span class="role-badge role-tycoon">FINALE • EXPERT</span>`
+          : `<span class="role-badge role-commoner">${t.diffLabel || t.diff.toUpperCase()}</span>`);
+
+      const fmtBadge = `<span class="ladder-fmt-pill bo-${bo}">${bo === 1 ? 'BEST OF 1' : `BEST OF ${bo}`}</span>`;
+
+      let styleBadge = '';
+      if (t.styleTag === 'mixed') {
+        styleBadge = `<span class="ladder-style-pill mixed">✦ 3 MIXED STYLES</span>`;
+      } else if (t.styleTag && AI_STYLE_META[t.styleTag]) {
+        const sm = AI_STYLE_META[t.styleTag];
+        styleBadge = `<span class="ladder-style-pill" style="border-color:${sm.color};color:${sm.color};">${sm.icon} ${sm.label.toUpperCase()}</span>`;
+      }
+
+      const botsHTML = t.bots.map((bn, i) => {
+        const botStyleKey = t.styles ? t.styles[i] : 'balanced';
+        const sm = AI_STYLE_META[botStyleKey];
+        let subTag = '';
+        if (t.styleTag === 'mixed' && sm) {
+          subTag = `<span class="ladder-bot-sub" style="color:${sm.color};">${sm.icon} ${sm.label}</span>`;
+        } else if (t.botDiffs && t.botDiffs[i]) {
+          subTag = `<span class="ladder-bot-sub">${t.botDiffs[i].toUpperCase()}</span>`;
+        }
+        return `<div class="ladder-bot-chip">
+          ${makePixelAvatar(t.px[i], 42)}
+          <div class="ladder-bot-info">
+            <span class="ladder-bot-name">${bn}</span>
+            ${subTag}
+          </div>
+        </div>`;
+      }).join('');
+
+      return `<div class="ladder-row ${t.secret ? 'secret-tier' : (isCleared ? 'cleared' : (unlocked ? 'unlocked' : ''))}" style="opacity:${unlocked ? 1 : 0.45};">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <strong style="font-size:13.5px;color:#fff;">Tier ${t.tier}: ${t.name}${t.tier === 11 && lad.apexCrown ? ' 👑' : ''}</strong>
+            ${fmtBadge}
+            ${diffBadge}
+            ${styleBadge}
+            ${isCleared ? `<span class="role-badge role-rich">CLEARED</span>` : ''}
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${pips ? `<div style="display:flex;gap:3px;">${pips}</div>` : ''}
+            <button type="button" class="lux-btn ${t.secret ? 'danger' : (unlocked ? 'gold' : '')}" style="padding:4px 10px;font-size:10px;" data-ladder-go="${t.tier}" ${unlocked ? '' : 'disabled'}>${unlocked ? 'PLAY ▶' : 'LOCKED'}</button>
+          </div>
+        </div>
+        ${t.blurb ? `<div class="ladder-blurb">${t.blurb}</div>` : ''}
+        <div class="ladder-avatars">${botsHTML}</div>
+      </div>`;
+    }).join('');
+
+    return actHeader + rowsHTML;
   }).join('');
+
   if (typeof onSelectTier === 'function') {
     document.querySelectorAll('[data-ladder-go]').forEach(btn =>
       btn.addEventListener('click', () => onSelectTier(Number(btn.dataset.ladderGo)))

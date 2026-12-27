@@ -1,6 +1,6 @@
 import {
   SEAT_COLORS, ROLE_META, XP_BASE_BY_PLACE, XP_DIFF_MULT, XP_ROUND_MULT,
-  LADDER_TIERS, SECRET_TIER_11, getLevelInfo, makePixelAvatar, pick3Puns
+  SECRET_TIER_11, getLevelInfo, getLadderTierInfo, makePixelAvatar, pick3Puns
 } from './config.js';
 import { createDeck, shuffle, cardStr, is3D, analyzeCombo, canBeat } from './rules.js';
 import { aiPickMove, popSmartWorst } from './ai.js';
@@ -52,7 +52,8 @@ function startMatch() {
   state.prevRoles = ['commoner', 'commoner', 'commoner', 'commoner'];
   state.players = [0, 1, 2, 3].map(id => ({
     id, name: settings.names[id], color: SEAT_COLORS[id], isHuman: id === 0,
-    px: null, hand: [], score: 0, finished: false, bankrupt: false, roundRole: 'commoner'
+    px: null, aiDiff: null, aiStyle: 'balanced',
+    hand: [], score: 0, finished: false, bankrupt: false, roundRole: 'commoner'
   }));
   document.body.className = 'mode-game';
   closeAllModals();
@@ -65,7 +66,12 @@ function startLadderMatch(tierNum) {
   stopMoneyFountain();
   clearTimers();
   state.fastFwd = false;
-  const info = tierNum === 11 ? SECRET_TIER_11 : (LADDER_TIERS.find(t => t.tier === tierNum) || LADDER_TIERS[0]);
+  const info = getLadderTierInfo(tierNum);
+  const winsNeeded = info.winsNeeded || 1;
+  if (settings.ladder.tier !== info.tier || settings.ladder.wins >= winsNeeded || settings.ladder.losses >= winsNeeded) {
+    settings.ladder.wins = 0;
+    settings.ladder.losses = 0;
+  }
   state.ladderTier = info.tier;
   state.difficulty = info.diff;
   state.totalRounds = 3;
@@ -77,7 +83,10 @@ function startLadderMatch(tierNum) {
   state.prevRoles = ['commoner', 'commoner', 'commoner', 'commoner'];
   state.players = [0, 1, 2, 3].map(id => ({
     id, name: id === 0 ? p0 : info.bots[id - 1], color: SEAT_COLORS[id], isHuman: id === 0,
-    px: id === 0 ? null : info.px[id - 1], hand: [], score: 0, finished: false, bankrupt: false, roundRole: 'commoner'
+    px: id === 0 ? null : info.px[id - 1],
+    aiDiff: id === 0 ? null : (info.botDiffs ? info.botDiffs[id - 1] : info.diff),
+    aiStyle: id === 0 ? 'balanced' : (info.styles ? info.styles[id - 1] : 'balanced'),
+    hand: [], score: 0, finished: false, bankrupt: false, roundRole: 'commoner'
   }));
   document.body.className = 'mode-game';
   closeAllModals();
@@ -180,7 +189,9 @@ function openExchange() {
   const be = state.players.findIndex((_, i) => state.prevRoles[i] === 'beggar');
   const popBest = (p, n) => { p.hand.sort((a, b) => cardStr(b, false) - cardStr(a, false)); return p.hand.splice(0, n); };
   const popWorst = (p, n) => {
-    if (state.difficulty === 'expert' || state.difficulty === 'super') return popSmartWorst(p, n);
+    const botDiff = p.aiDiff || state.difficulty;
+    const botStyle = p.aiStyle || 'balanced';
+    if (botDiff === 'expert' || botDiff === 'super' || botStyle !== 'balanced') return popSmartWorst(p, n, botStyle);
     p.hand.sort((a, b) => cardStr(a, false) - cardStr(b, false));
     return p.hand.splice(0, n);
   };
@@ -354,10 +365,13 @@ function runAI() {
   if (state.phase !== 'play') return;
   const p = state.players[state.turnIdx];
   if (!p || p.isHuman || p.finished || p.bankrupt) return;
-  const mv = aiPickMove(p, state.difficulty, {
+  const botDiff = p.aiDiff || state.difficulty;
+  const botStyle = p.aiStyle || 'balanced';
+  const mv = aiPickMove(p, botDiff, {
     round: state.round, isFirstMoveOfRound: state.isFirstMoveOfRound,
     tablePlay: state.tablePlay, isRev: state.isRev, players: state.players,
-    unseenJokers: unseenJokers(), playedCards: state.playedCards, prevRoles: state.prevRoles
+    unseenJokers: unseenJokers(), playedCards: state.playedCards, prevRoles: state.prevRoles,
+    aiStyle: botStyle
   });
   if (mv) executePlay(p.id, mv);
   else executePass(p.id);
@@ -381,6 +395,7 @@ function finishRound() {
   }));
 
   let xpSummary = null;
+  let ladderOutcome = null;
   if (isFinal) {
     ranked.sort((a, b) => b.total !== a.total ? b.total - a.total : rOrder[a.role] - rOrder[b.role]);
     settings.ledger.matches++;
@@ -411,6 +426,44 @@ function finishRound() {
     settings.profile.xp = nextXp;
     settings.profile.bestLevel = Math.max(settings.profile.bestLevel || 1, after.level);
     xpSummary = { myPlaceIdx, baseXp, dMult, rMult, perfectMult, isPerfectGame, deltaXp, before, after, actualDelta: nextXp - prevXp };
+
+    if (state.ladderTier) {
+      const lad = settings.ladder;
+      const tierInfo = getLadderTierInfo(state.ladderTier);
+      const winsNeeded = tierInfo.winsNeeded || 1;
+      const bestOf = tierInfo.bestOf || 1;
+      if (ranked[0].isHuman) lad.wins = (lad.wins || 0) + 1;
+      else lad.losses = (lad.losses || 0) + 1;
+      if (!Array.isArray(lad.clearedTiers)) lad.clearedTiers = [];
+      const curW = lad.wins;
+      const curL = lad.losses;
+
+      if (curW >= winsNeeded) {
+        const wt = state.ladderTier;
+        lad.wins = 0;
+        lad.losses = 0;
+        if (!lad.clearedTiers.includes(wt)) lad.clearedTiers.push(wt);
+        if (wt < 10) {
+          lad.highestUnlocked = Math.max(lad.highestUnlocked || 1, wt + 1);
+          ladderOutcome = { status: 'cleared', tier: wt, name: tierInfo.name, wins: curW, losses: curL, winsNeeded, bestOf };
+        } else if (wt === 10 && !lad.tier11Unlocked) {
+          lad.tier11Unlocked = true;
+          ladderOutcome = { status: 'secret_reveal', tier: wt, name: tierInfo.name, wins: curW, losses: curL, winsNeeded, bestOf };
+        } else if (wt === 11) {
+          lad.apexCrown = true;
+          ladderOutcome = { status: 'apex_crown', tier: wt, name: tierInfo.name, wins: curW, losses: curL, winsNeeded, bestOf };
+        } else {
+          ladderOutcome = { status: 'cleared', tier: wt, name: tierInfo.name, wins: curW, losses: curL, winsNeeded, bestOf };
+        }
+      } else if (curL >= winsNeeded) {
+        lad.wins = 0;
+        lad.losses = 0;
+        ladderOutcome = { status: 'lost', tier: state.ladderTier, name: tierInfo.name, wins: curW, losses: curL, winsNeeded, bestOf };
+      } else {
+        ladderOutcome = { status: 'continue', tier: state.ladderTier, name: tierInfo.name, wins: curW, losses: curL, winsNeeded, bestOf };
+      }
+    }
+
     clearLiveState();
     checkLiveState();
   } else {
@@ -421,7 +474,14 @@ function finishRound() {
   syncDifficultyUI();
 
   const sSub = $('standings-sub'), sTitle = $('standings-title'), sList = $('standings-list'), sXp = $('standings-xp');
-  if (sSub) sSub.textContent = isFinal ? 'FINAL MATCH STANDINGS (TOTAL SCORE)' : `ROUND ${state.round} OF ${state.totalRounds} COMPLETE`;
+  if (sSub) {
+    if (isFinal && ladderOutcome) {
+      const fmt = ladderOutcome.bestOf === 1 ? 'BEST OF 1' : `BEST OF ${ladderOutcome.bestOf}`;
+      sSub.textContent = `TIER ${ladderOutcome.tier}: ${ladderOutcome.name.toUpperCase()} • ${fmt}`;
+    } else {
+      sSub.textContent = isFinal ? 'FINAL MATCH STANDINGS (TOTAL SCORE)' : `ROUND ${state.round} OF ${state.totalRounds} COMPLETE`;
+    }
+  }
   if (sTitle) sTitle.textContent = isFinal ? `${ranked[0].name} WINS!` : 'ROUND STANDINGS';
   const medals = ['🏆', '🥈', '🥉', '4.'];
   if (sList) sList.innerHTML = ranked.map((r, i) => {
@@ -465,8 +525,33 @@ function finishRound() {
         </div>
         <div class="diamond-sub-text">SWEPT TYCOON ALL ${state.totalRounds}/${state.totalRounds} ROUNDS</div>
       </div>` : '';
+
+      let ladderBannerHTML = '';
+      if (ladderOutcome) {
+        const lo = ladderOutcome;
+        const isWinEnd = lo.status === 'cleared' || lo.status === 'secret_reveal' || lo.status === 'apex_crown';
+        const isLost = lo.status === 'lost';
+        const bCls = isWinEnd ? 'win' : (isLost ? 'loss' : 'live');
+        const headline = lo.status === 'apex_crown'
+          ? '👑 APEX CARD SHARKS CONQUERED!'
+          : lo.status === 'secret_reveal'
+            ? '★ TIER 10 CLEARED — SECRET CHALLENGER!'
+            : lo.status === 'cleared'
+              ? `★ TIER ${lo.tier} CLEARED!${lo.tier < 10 ? ` TIER ${lo.tier + 1} UNLOCKED` : ''}`
+              : isLost
+                ? (lo.bestOf === 1 ? `DEFEATED ON TIER ${lo.tier}` : `SERIES LOST (${lo.wins}–${lo.losses}) ON TIER ${lo.tier}`)
+                : `SERIES ${lo.wins}–${lo.losses} • FIRST TO ${lo.winsNeeded}`;
+        const pipsHTML = lo.bestOf > 1
+          ? `<div style="display:flex;gap:4px;justify-content:center;margin-top:4px;">${Array.from({ length: lo.bestOf }).map((_, i) => `<span class="ladder-pip ${i < lo.wins ? 'w' : (i < lo.wins + lo.losses ? 'l' : '')}"></span>`).join('')}</div>`
+          : '';
+        ladderBannerHTML = `<div class="ladder-series-banner ${bCls}">
+          <div style="font-size:12px;font-weight:900;letter-spacing:0.08em;">${headline}</div>
+          ${pipsHTML}
+        </div>`;
+      }
+
       sXp.style.display = 'block';
-      sXp.innerHTML = `${perfectBannerHTML}<div class="standings-xp-box">
+      sXp.innerHTML = `${ladderBannerHTML}${perfectBannerHTML}<div class="standings-xp-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:7px;">
             <span class="xp-lv-pill">LV ${xpSummary.after.level}</span>
@@ -495,60 +580,38 @@ function finishRound() {
 
   const nb = $('btn-standings-next'), mb = $('btn-standings-menu'), cb = $('btn-close-standings');
   if (nb) {
-    nb.textContent = isFinal ? (state.ladderTier ? 'CONTINUE LADDER ▶' : 'PLAY AGAIN ▶') : `ROUND ${state.round + 1} ▶`;
+    if (isFinal) {
+      if (ladderOutcome) {
+        if (ladderOutcome.status === 'continue') nb.textContent = `NEXT MATCH (${ladderOutcome.wins}–${ladderOutcome.losses}) ▶`;
+        else if (ladderOutcome.status === 'secret_reveal') nb.textContent = 'CLAIM CROWN ▶';
+        else if (ladderOutcome.status === 'lost') nb.textContent = 'LADDER ▶';
+        else nb.textContent = 'CONTINUE LADDER ▶';
+      } else {
+        nb.textContent = 'PLAY AGAIN ▶';
+      }
+    } else {
+      nb.textContent = `ROUND ${state.round + 1} ▶`;
+    }
     nb.onclick = () => {
       stopMoneyFountain();
       closeModal('modal-standings');
       if (isFinal) {
-        if (state.ladderTier) {
-          const lad = settings.ladder;
-          if (ranked[0].isHuman) lad.wins++;
-          else lad.losses++;
-          if (!Array.isArray(lad.clearedTiers)) lad.clearedTiers = [];
-          if (lad.wins >= 3) {
-            const wt = state.ladderTier;
-            lad.wins = 0;
-            lad.losses = 0;
-            if (!lad.clearedTiers.includes(wt)) lad.clearedTiers.push(wt);
-            if (wt < 10) {
-              lad.highestUnlocked = Math.max(lad.highestUnlocked || 1, wt + 1);
-              persistSettings();
-              showToast(`Tier ${wt} Cleared!`);
-              renderLadderModal(startLadderMatch);
-              goToTitle();
-              openModal('modal-ladder');
-            } else if (wt === 10 && !lad.tier11Unlocked) {
-              lad.tier11Unlocked = true;
-              persistSettings();
-              goToTitle();
-              const sp = $('secret-shark-portraits');
-              if (sp) sp.innerHTML = SECRET_TIER_11.px.map(px => makePixelAvatar(px, 52)).join('');
-              const ov = $('secret-shark-overlay');
-              if (ov) { ov.classList.remove('show'); void ov.offsetWidth; ov.classList.add('show'); }
-            } else if (wt === 11) {
-              lad.apexCrown = true;
-              persistSettings();
-              showToast('TRUE APEX SHARK!');
-              renderLadderModal(startLadderMatch);
-              goToTitle();
-              openModal('modal-ladder');
-            } else {
-              persistSettings();
-              renderLadderModal(startLadderMatch);
-              goToTitle();
-              openModal('modal-ladder');
-            }
-          } else if (lad.losses >= 3) {
-            lad.wins = 0;
-            lad.losses = 0;
-            persistSettings();
-            showToast(`Series lost on Tier ${state.ladderTier}.`);
+        if (ladderOutcome) {
+          if (ladderOutcome.status === 'continue') {
+            startLadderMatch(state.ladderTier);
+          } else if (ladderOutcome.status === 'secret_reveal') {
+            goToTitle();
+            const sp = $('secret-shark-portraits');
+            if (sp) sp.innerHTML = SECRET_TIER_11.px.map(px => makePixelAvatar(px, 68)).join('');
+            const ov = $('secret-shark-overlay');
+            if (ov) { ov.classList.remove('show'); void ov.offsetWidth; ov.classList.add('show'); }
+          } else {
+            if (ladderOutcome.status === 'apex_crown') showToast('TRUE APEX SHARK!');
+            else if (ladderOutcome.status === 'cleared') showToast(`Tier ${ladderOutcome.tier} Cleared!`);
+            else if (ladderOutcome.status === 'lost') showToast(`Defeated on Tier ${ladderOutcome.tier}.`);
             renderLadderModal(startLadderMatch);
             goToTitle();
             openModal('modal-ladder');
-          } else {
-            persistSettings();
-            startLadderMatch(state.ladderTier);
           }
         } else {
           startMatch();
@@ -560,7 +623,12 @@ function finishRound() {
     };
   }
   if (mb) { mb.style.display = isFinal ? 'inline-flex' : 'none'; mb.onclick = goToTitle; }
-  if (cb) cb.onclick = () => { stopMoneyFountain(); closeModal('modal-standings'); if (!isFinal) { state.round++; startRound(); } };
+  if (cb) cb.onclick = () => {
+    stopMoneyFountain();
+    closeModal('modal-standings');
+    if (!isFinal) { state.round++; startRound(); }
+    else goToTitle();
+  };
   openModal('modal-standings');
   if (isFinal && ranked[0].isHuman) {
     const sc = $('standings-card');

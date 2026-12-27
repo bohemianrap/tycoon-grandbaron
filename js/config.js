@@ -1,3 +1,5 @@
+import { renderCharacterPortrait } from './portraits.js';
+
 /* ==================== 1. CONSTANTS & PURE HELPERS ==================== */
 export const SAVE_KEY = 'tycoon_gb_settings_v2';
 export const LIVE_KEY = 'tycoon_gb_live_v2';
@@ -86,117 +88,173 @@ export function getLevelInfo(totalXp) {
   return { level, currentXp: rem, neededXp, pct };
 }
 
-/* 33 UNIQUE 16x16 PIXEL ART CHARACTERS FOR THE LADDER */
+export const AI_STYLE_META = {
+  balanced:   { id:'balanced',   label:'Balanced',   short:'BAL', icon:'◆', color:'#cbd5e1', desc:'Classic well-rounded Tycoon play.' },
+  blitz:      { id:'blitz',      label:'Tempo Blitz', short:'BLZ', icon:'⚡', color:'#fb923c', desc:'Dumps multi-card combos fast and burns 8-Stops early for tempo.' },
+  control:    { id:'control',    label:'Vault Control', short:'CTL', icon:'🛡', color:'#38bdf8', desc:'Passes patiently early, guards 2s/Jokers/8s, and locks down the endgame.' },
+  revolution: { id:'revolution', label:'Revolutionary', short:'REV', icon:'⟲', color:'#c084fc', desc:'Hoards triples, Jokers & low cards to flip rank order with Quads.' },
+  hunter:     { id:'hunter',     label:'Cutthroat Hunter', short:'HNT', icon:'🎯', color:'#f87171', desc:'Hunts the defending Tycoon for Bankruptcy and snipes Single Jokers with 3♠.' }
+};
+
+export const LADDER_ACTS = [
+  { id: 1, title: 'ACT I — FOUNDATIONS', sub: 'Increasing AI Strength • Best of 1', tiers: [1, 2, 3] },
+  { id: 2, title: 'ACT II — PLAYSTYLE DOJO', sub: 'Master 4 Distinct Playstyles • Best of 3', tiers: [4, 5, 6, 7] },
+  { id: 3, title: 'ACT III — GRAND BARON GAUNTLET', sub: 'Escalating Elite AI & Mixed Finale • Best of 5', tiers: [8, 9, 10] },
+  { id: 4, title: 'SECRET — APEX PREDATORS', sub: '3 Mixed-Style Expert Sharks • Best of 5', tiers: [11] }
+];
+
+/* 33 UNIQUE ILLUSTRATED VECTOR CHARACTERS FOR THE 11-TIER LADDER */
 export const LADDER_TIERS = [
-  { tier:1, name:'Penny Parlour', diff:'easy', bots:['Centsational Sam','Nickel Nancy','Dimebag Dave'],
-    px:[
-      { bg:'#2c1a10', skin:'#f1c27d', hair:'#b45309', acc:'#d97706', suit:'#78350f', type:'coin' },
-      { bg:'#1f2937', skin:'#ffdbac', hair:'#6b7280', acc:'#f472b6', suit:'#475569', type:'bow' },
-      { bg:'#1e293b', skin:'#e0ac69', hair:'#334155', acc:'#94a3b8', suit:'#3f3f46', type:'cap' }
+  /* ACT I: INCREASING AI STRENGTH (BEST OF 1) */
+  {
+    tier: 1, act: 1, name: 'Penny Parlour', diff: 'easy', diffLabel: 'EASY',
+    bestOf: 1, winsNeeded: 1, styleTag: null,
+    blurb: 'Warm-up table. Casual AI breaks sets and misses specials.',
+    bots: ['Centsational Sam', 'Nickel Nancy', 'Dimebag Dave'],
+    styles: ['balanced', 'balanced', 'balanced'],
+    px: [
+      { img:'./assets/portraits/t1_sam.webp', bg:'#2c1a10', bg2:'#54301c', skin:'#f1c27d', hair:'#b45309', acc:'#f59e0b', suit:'#78350f', hairStyle:'part', hat:'newsboy', collar:'suspenders', expr:'grin', coinPin:true, freckles:true },
+      { bg:'#1f2937', bg2:'#3b2644', skin:'#ffdbac', hair:'#64748b', acc:'#f472b6', suit:'#475569', hairStyle:'bob', hat:'bow', collar:'gown', expr:'smile', jaw:'slim', blush:true, lashes:true, earrings:true },
+      { bg:'#1e293b', bg2:'#334155', skin:'#e0ac69', hair:'#1e293b', acc:'#94a3b8', suit:'#3f3f46', hairStyle:'part', hat:'cap', collar:'hoodie', expr:'sly', jaw:'square', beard:'stubble' }
     ]
   },
-  { tier:2, name:'Alley Cat Club', diff:'easy', bots:['Scratchy Sal','Stray Cat Steve','Tabby Tess'],
-    px:[
-      { bg:'#1c1917', skin:'#a8a29e', hair:'#57534e', acc:'#f87171', suit:'#292524', type:'cat' },
-      { bg:'#0f172a', skin:'#78716c', hair:'#44403c', acc:'#00e5ff', suit:'#1e293b', type:'cat_shades' },
-      { bg:'#27272a', skin:'#d97706', hair:'#92400e', acc:'#fde047', suit:'#3f3f46', type:'cat' }
+  {
+    tier: 2, act: 1, name: 'Alley Cat Club', diff: 'medium', diffLabel: 'MEDIUM',
+    bestOf: 1, winsNeeded: 1, styleTag: null,
+    blurb: 'Step up to Medium AI — smarter holds and timely 8-Stops.',
+    bots: ['Scratchy Sal', 'Stray Cat Steve', 'Tabby Tess'],
+    styles: ['balanced', 'balanced', 'balanced'],
+    px: [
+      { img:'./assets/portraits/t2_sal.webp', kind:'cat', bg:'#1c1917', bg2:'#451a1a', skin:'#a8a29e', acc:'#f87171', suit:'#292524', collar:'scarf', eyeColor:'#fbbf24', earNotch:true, scar:true },
+      { kind:'cat', bg:'#0f172a', bg2:'#164e63', skin:'#64748b', acc:'#00e5ff', suit:'#1e293b', collar:'tie', eyewear:'shades' },
+      { kind:'cat', bg:'#27272a', bg2:'#451a03', skin:'#d97706', acc:'#fde047', suit:'#3f3f46', collar:'scarf', eyeColor:'#34d399', stripes:true, earrings:true }
     ]
   },
-  { tier:3, name:'Rookie Table', diff:'easy', bots:['Freshman Frank','Greenhorn Gina','Tutorial Tim'],
-    px:[
-      { bg:'#064e3b', skin:'#f1c27d', hair:'#713f12', acc:'#34d399', suit:'#047857', type:'visor' },
-      { bg:'#14532d', skin:'#ffdbac', hair:'#451a03', acc:'#4ade80', suit:'#166534', type:'bow' },
-      { bg:'#1e3a8a', skin:'#fde2c4', hair:'#1f2937', acc:'#93c5fd', suit:'#1d4ed8', type:'glasses' }
+  {
+    tier: 3, act: 1, name: 'Rookie Table', diff: 'hard', diffLabel: 'HARD',
+    bestOf: 1, winsNeeded: 1, styleTag: null,
+    blurb: 'Graduation test against Hard AI that protects sets & high threats.',
+    bots: ['Freshman Frank', 'Greenhorn Gina', 'Tutorial Tim'],
+    styles: ['balanced', 'balanced', 'balanced'],
+    px: [
+      { bg:'#064e3b', bg2:'#065f46', skin:'#f1c27d', hair:'#713f12', acc:'#34d399', suit:'#047857', hairStyle:'part', hat:'visor', collar:'suspenders', expr:'grin', freckles:true },
+      { img:'./assets/portraits/t3_gina.webp', bg:'#14532d', bg2:'#166534', skin:'#ffdbac', hair:'#5c2808', acc:'#4ade80', suit:'#166534', hairStyle:'pigtails', hat:'bow', collar:'gown', expr:'smile', jaw:'slim', blush:true, lashes:true },
+      { bg:'#1e3a8a', bg2:'#1d4ed8', skin:'#fde2c4', hair:'#1f2937', acc:'#93c5fd', suit:'#1e40af', hairStyle:'part', eyewear:'glasses', collar:'tie', expr:'smile' }
     ]
   },
-  { tier:4, name:'Brass Ring Bar', diff:'medium', bots:['Margarita Mike','Barstool Barb','Coaster Carl'],
-    px:[
-      { bg:'#7c2d12', skin:'#e0ac69', hair:'#1c1917', acc:'#fbbf24', suit:'#0ea5e9', type:'stache' },
-      { bg:'#701a75', skin:'#ffdbac', hair:'#d97706', acc:'#f472b6', suit:'#86198f', type:'bow' },
-      { bg:'#451a03', skin:'#f1c27d', hair:'#78350f', acc:'#f59e0b', suit:'#713f12', type:'beard' }
+
+  /* ACT II: PLAYSTYLE DOJO (4 DISTINCT PLAYSTYLES • BEST OF 3) */
+  {
+    tier: 4, act: 2, name: 'Brass Ring Bar', diff: 'hard', diffLabel: 'HARD',
+    bestOf: 3, winsNeeded: 2, styleTag: 'blitz',
+    blurb: 'Tempo Blitz — dumps pairs/triples fast and burns 8-Stops early.',
+    bots: ['Margarita Mike', 'Barstool Barb', 'Coaster Carl'],
+    styles: ['blitz', 'blitz', 'blitz'],
+    px: [
+      { bg:'#7c2d12', bg2:'#9a3412', skin:'#e0ac69', hair:'#1c1917', acc:'#fbbf24', suit:'#0284c7', hairStyle:'pomp', stache:'handlebar', collar:'tie', expr:'wink', motif:'rays' },
+      { bg:'#701a75', bg2:'#86198f', skin:'#ffdbac', hair:'#c2410c', acc:'#f472b6', suit:'#86198f', hairStyle:'waves', hat:'bow', collar:'gown', expr:'smirk', jaw:'slim', lashes:true, lipstick:'#e11d48', earrings:true },
+      { bg:'#451a03', bg2:'#713f12', skin:'#f1c27d', hair:'#78350f', acc:'#f59e0b', suit:'#713f12', hairStyle:'part', hat:'beanie', beard:'full', collar:'hoodie', expr:'stern', jaw:'square' }
     ]
   },
-  { tier:5, name:'Velvet Rope', diff:'medium', bots:['Bouncer Ben','VIP Vera','Velvet Vince'],
-    px:[
-      { bg:'#111827', skin:'#8d5524', hair:'#000000', acc:'#38bdf8', suit:'#030712', type:'shades' },
-      { bg:'#4c0519', skin:'#ffdbac', hair:'#facc15', acc:'#fb7185', suit:'#881337', type:'crown' },
-      { bg:'#312e81', skin:'#f1c27d', hair:'#1e1b4b', acc:'#c084fc', suit:'#3730a3', type:'cap' }
+  {
+    tier: 5, act: 2, name: 'Velvet Rope', diff: 'hard', diffLabel: 'HARD',
+    bestOf: 3, winsNeeded: 2, styleTag: 'control',
+    blurb: 'Vault Control — passes early, hoards 2s/Jokers, and locks down the endgame.',
+    bots: ['Bouncer Ben', 'VIP Vera', 'Velvet Vince'],
+    styles: ['control', 'control', 'control'],
+    px: [
+      { bg:'#111827', bg2:'#1f2937', skin:'#8d5524', hair:'#000000', acc:'#38bdf8', suit:'#090d16', hairStyle:'bald', eyewear:'shades', collar:'tux', expr:'stern', jaw:'square', earpiece:true },
+      { bg:'#4c0519', bg2:'#881337', skin:'#ffdbac', hair:'#facc15', acc:'#fb7185', suit:'#881337', hairStyle:'waves', hat:'tiara', collar:'gown', expr:'sly', jaw:'slim', lashes:true, lipstick:'#be123c', earrings:true, motif:'diamond' },
+      { bg:'#312e81', bg2:'#4c1d95', skin:'#f1c27d', hair:'#1e1b4b', acc:'#c084fc', suit:'#3730a3', hairStyle:'pomp', beard:'goatee', eyewear:'glasses', collar:'ascot', expr:'smirk' }
     ]
   },
-  { tier:6, name:'Silver Fox Suite', diff:'medium', bots:['Whisker Walt','Sterling Sue','Foxglove Finn'],
-    px:[
-      { bg:'#1e293b', skin:'#f1c27d', hair:'#e2e8f0', acc:'#cbd5e1', suit:'#334155', type:'monocle' },
-      { bg:'#0f172a', skin:'#ffdbac', hair:'#cbd5e1', acc:'#f8fafc', suit:'#475569', type:'pearls' },
-      { bg:'#1f2937', skin:'#cbd5e1', hair:'#94a3b8', acc:'#38bdf8', suit:'#0f172a', type:'fox' }
+  {
+    tier: 6, act: 2, name: 'Silver Fox Suite', diff: 'hard', diffLabel: 'HARD',
+    bestOf: 3, winsNeeded: 2, styleTag: 'revolution',
+    blurb: 'Revolutionaries — hoard triples, Jokers & low cards to flip the hierarchy.',
+    bots: ['Whisker Walt', 'Sterling Sue', 'Foxglove Finn'],
+    styles: ['revolution', 'revolution', 'revolution'],
+    px: [
+      { bg:'#1e293b', bg2:'#334155', skin:'#f1c27d', hair:'#e2e8f0', acc:'#cbd5e1', suit:'#334155', hairStyle:'part', beard:'chops', stache:'handlebar', eyewear:'monocle', collar:'tux', expr:'sly', motif:'diamond' },
+      { bg:'#0f172a', bg2:'#1e293b', skin:'#ffdbac', hair:'#e2e8f0', acc:'#f8fafc', suit:'#475569', hairStyle:'updo', eyewear:'cateye', collar:'gown', pearls:true, expr:'smile', jaw:'slim', lashes:true, earrings:true },
+      { kind:'fox', bg:'#1f2937', bg2:'#0f172a', skin:'#cbd5e1', acc:'#38bdf8', suit:'#0f172a' }
     ]
   },
-  { tier:7, name:'Gold Dust Hall', diff:'hard', bots:['Midas Max','Bullion Bella','Nugget Ned'],
-    px:[
-      { bg:'#451a03', skin:'#facc15', hair:'#a16207', acc:'#fef08a', suit:'#78350f', type:'crown_shades' },
-      { bg:'#713f12', skin:'#f1c27d', hair:'#854d0e', acc:'#fde047', suit:'#422006', type:'pearls' },
-      { bg:'#3b0764', skin:'#e0ac69', hair:'#78350f', acc:'#facc15', suit:'#581c87', type:'hat' }
+  {
+    tier: 7, act: 2, name: 'Gold Dust Hall', diff: 'hard', diffLabel: 'HARD',
+    bestOf: 3, winsNeeded: 2, styleTag: 'hunter',
+    blurb: 'Cutthroat Hunters — snipe Jokers with 3♠ and hunt the Tycoon for Bankruptcy.',
+    bots: ['Midas Max', 'Bullion Bella', 'Nugget Ned'],
+    styles: ['hunter', 'hunter', 'hunter'],
+    px: [
+      { bg:'#451a03', bg2:'#854d0e', skin:'#f1c27d', hair:'#facc15', acc:'#fef08a', suit:'#78350f', hairStyle:'spiky', eyewear:'gold_shades', collar:'royal', expr:'grin', motif:'rays' },
+      { bg:'#422006', bg2:'#713f12', skin:'#e0ac69', hair:'#18181b', acc:'#fde047', suit:'#422006', hairStyle:'bob', hat:'tiara', collar:'gown', pearls:true, expr:'fierce', jaw:'slim', lashes:true, lipstick:'#9f1239', earrings:true },
+      { bg:'#3b0764', bg2:'#581c87', skin:'#e0ac69', hair:'#78350f', acc:'#facc15', suit:'#581c87', hairStyle:'part', hat:'fedora', beard:'stubble', stache:'handlebar', collar:'scarf', expr:'sly', jaw:'square' }
     ]
   },
-  { tier:8, name:'Diamond Syndicate', diff:'hard', bots:['Carat Claire','Facet Felix','Prism Paul'],
-    px:[
-      { bg:'#0c4a6e', skin:'#ffdbac', hair:'#bae6fd', acc:'#00e5ff', suit:'#0369a1', type:'crown_shades' },
-      { bg:'#172554', skin:'#f1c27d', hair:'#0f172a', acc:'#7dd3fc', suit:'#1e3a8a', type:'tophat' },
-      { bg:'#0f172a', skin:'#e0ac69', hair:'#1e293b', acc:'#38bdf8', suit:'#0284c7', type:'visor' }
+
+  /* ACT III: ESCALATING ELITE AI STRENGTH & MIXED FINALE (BEST OF 5) */
+  {
+    tier: 8, act: 3, name: 'Diamond Syndicate', diff: 'super', diffLabel: 'SUPER HARD',
+    bestOf: 5, winsNeeded: 3, styleTag: null,
+    blurb: 'Full Best-of-5 gauntlet. Super Hard AI with lookahead & smart exchanges.',
+    bots: ['Carat Claire', 'Facet Felix', 'Prism Paul'],
+    styles: ['balanced', 'balanced', 'balanced'],
+    px: [
+      { bg:'#0c4a6e', bg2:'#0284c7', skin:'#ffdbac', hair:'#e0f2fe', acc:'#00e5ff', suit:'#0369a1', hairStyle:'waves', hat:'tiara', collar:'gown', expr:'sly', jaw:'slim', eyeColor:'#0284c7', lashes:true, earrings:true, motif:'diamond' },
+      { bg:'#172554', bg2:'#1e3a8a', skin:'#f1c27d', hair:'#0f172a', acc:'#7dd3fc', suit:'#1e3a8a', hairStyle:'part', hat:'tophat', eyewear:'monocle', collar:'tux', expr:'smirk', motif:'diamond' },
+      { bg:'#0f172a', bg2:'#0c4a6e', skin:'#e0ac69', hair:'#1e293b', acc:'#38bdf8', suit:'#0369a1', hairStyle:'spiky', eyewear:'cyber_visor', collar:'royal', expr:'stern', jaw:'square', motif:'rays' }
     ]
   },
-  { tier:9, name:'Gilded Tycoons', diff:'super', bots:['Baroness Bea','Monopoly Monty','Mogul Marcus'],
-    px:[
-      { bg:'#3b0764', skin:'#ffdbac', hair:'#4c1d95', acc:'#ffd700', suit:'#6b21a8', type:'crown' },
-      { bg:'#18181b', skin:'#f1c27d', hair:'#f8fafc', acc:'#fde047', suit:'#09090b', type:'tophat_stache' },
-      { bg:'#450a0a', skin:'#c68642', hair:'#1c1917', acc:'#f59e0b', suit:'#7f1d1d', type:'hat' }
+  {
+    tier: 9, act: 3, name: 'Gilded Tycoons', diff: 'expert', diffLabel: 'ELITE (SUPER+)',
+    bestOf: 5, winsNeeded: 3, styleTag: null,
+    blurb: 'Two card-counting Experts flank a Super Hard baron on the road to the throne.',
+    bots: ['Baroness Bea', 'Monopoly Monty', 'Mogul Marcus'],
+    botDiffs: ['expert', 'super', 'expert'],
+    styles: ['balanced', 'balanced', 'balanced'],
+    px: [
+      { bg:'#3b0764', bg2:'#6b21a8', skin:'#ffdbac', hair:'#4c1d95', acc:'#ffd700', suit:'#581c87', hairStyle:'royal', hat:'crown', collar:'royal', expr:'sly', jaw:'slim', lashes:true, lipstick:'#9d174d', earrings:true, motif:'rays' },
+      { bg:'#18181b', bg2:'#3f3f46', skin:'#f1c27d', hair:'#f8fafc', acc:'#fde047', suit:'#09090b', hairStyle:'part', hat:'tophat', stache:'walrus', eyewear:'monocle', collar:'tux', expr:'smirk', motif:'deco' },
+      { bg:'#450a0a', bg2:'#7f1d1d', skin:'#c68642', hair:'#1c1917', acc:'#f59e0b', suit:'#7f1d1d', hairStyle:'part', hat:'fedora', collar:'tie', expr:'fierce', jaw:'square', beard:'stubble' }
     ]
   },
-  { tier:10, name:'Grand Parlour Finale', diff:'super', finale:true, bots:['Duchess Diana','Sovereign Sid','Emperor Ezra'],
-    px:[
-      { bg:'#4c0519', skin:'#ffdbac', hair:'#7f1d1d', acc:'#ffd700', suit:'#9f1239', type:'crown' },
-      { bg:'#1c1917', skin:'#fde047', hair:'#78350f', acc:'#f59e0b', suit:'#451a03', type:'monocle' },
-      { bg:'#0f172a', skin:'#f1c27d', hair:'#d4af37', acc:'#fef08a', suit:'#1e293b', type:'crown' }
+  {
+    tier: 10, act: 3, name: 'Grand Parlour Finale', diff: 'expert', diffLabel: 'EXPERT • MIXED',
+    bestOf: 5, winsNeeded: 3, styleTag: 'mixed', finale: true,
+    blurb: '3 Expert Grandmasters playing 3 different styles — unpredictable & ruthless.',
+    bots: ['Duchess Diana', 'Sovereign Sid', 'Emperor Ezra'],
+    botDiffs: ['expert', 'expert', 'expert'],
+    styles: ['control', 'revolution', 'blitz'],
+    px: [
+      { bg:'#4c0519', bg2:'#881337', skin:'#ffdbac', hair:'#7f1d1d', acc:'#ffd700', suit:'#9f1239', hairStyle:'royal', hat:'crown', collar:'royal', expr:'fierce', jaw:'slim', eyeColor:'#b91c1c', lashes:true, lipstick:'#be123c', earrings:true, motif:'rays' },
+      { bg:'#1c1917', bg2:'#451a03', skin:'#f1c27d', hair:'#e2e8f0', acc:'#f59e0b', suit:'#292524', hairStyle:'pomp', eyewear:'monocle', beard:'goatee', collar:'royal', expr:'sly', motif:'diamond' },
+      { bg:'#0f172a', bg2:'#3b2809', skin:'#e0ac69', hair:'#f59e0b', acc:'#fef08a', suit:'#1e293b', hairStyle:'royal', hat:'emperor', beard:'regal', collar:'royal', expr:'fierce', jaw:'square', eyeColor:'#d97706', motif:'rays' }
     ]
   }
 ];
 
 export const SECRET_TIER_11 = {
-  tier:11, name:'Apex Card Sharks', diff:'super', secret:true,
-  bots:['Great White Greg','Hammerhead Hannah','Mako Max'],
-  px:[
-    { bg:'#020617', skin:'#94a3b8', hair:'#0ea5e9', acc:'#ef4444', suit:'#0f172a', type:'shark' },
-    { bg:'#09040c', skin:'#64748b', hair:'#ef4444', acc:'#00e5ff', suit:'#1e293b', type:'shark' },
-    { bg:'#030712', skin:'#475569', hair:'#38bdf8', acc:'#facc15', suit:'#0f172a', type:'shark' }
+  tier: 11, act: 4, name: 'Apex Card Sharks', diff: 'expert', diffLabel: 'APEX EXPERT',
+  bestOf: 5, winsNeeded: 3, styleTag: 'mixed', secret: true,
+  blurb: '3 Apex Expert predators — Hunter, Revolutionary & Blitz — hunting your crown.',
+  bots: ['Great White Greg', 'Hammerhead Hannah', 'Mako Max'],
+  botDiffs: ['expert', 'expert', 'expert'],
+  styles: ['hunter', 'revolution', 'blitz'],
+  px: [
+    { img:'./assets/portraits/t11_greg.webp', kind:'shark', sharkSpecies:'greatwhite', bg:'#020617', bg2:'#1e1b4b', skin:'#94a3b8', acc:'#ef4444', suit:'#0f172a' },
+    { kind:'shark', sharkSpecies:'hammerhead', bg:'#09040c', bg2:'#3b0764', skin:'#64748b', acc:'#00e5ff', suit:'#1e293b' },
+    { kind:'shark', sharkSpecies:'mako', bg:'#030712', bg2:'#0c4a6e', skin:'#475569', acc:'#facc15', suit:'#0f172a' }
   ]
 };
 
-export function makePixelAvatar(spec, size = 32) {
-  const p = spec || { bg:'#1f2937', skin:'#f1c27d', hair:'#374151', acc:'#fde047', suit:'#111827', type:'cap' };
-  const r = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
-  let body = r(0, 0, 16, 16, p.bg);
-  if (p.type === 'shark') {
-    body += r(6,1,4,2,p.hair) + r(5,3,6,2,p.skin) + r(3,5,10,8,p.skin) + r(4,12,8,4,p.suit);
-    body += r(4,7,2,2,p.acc) + r(10,7,2,2,p.acc);
-    body += r(4,10,8,2,'#020617') + r(5,10,1,1,'#fff') + r(7,10,1,1,'#fff') + r(9,10,1,1,'#fff') + r(11,10,1,1,'#fff');
-  } else {
-    body += r(3,12,10,4,p.suit) + r(6,12,4,4,p.acc) + r(4,4,8,8,p.skin);
-    body += r(4,3,8,2,p.hair) + r(3,5,1,4,p.hair) + r(12,5,1,4,p.hair);
-    body += r(5,7,2,2,'#0f172a') + r(9,7,2,2,'#0f172a') + r(6,10,4,1,'#7f1d1d');
-    if (p.type === 'crown' || p.type === 'crown_shades') body += r(4,1,8,2,p.acc) + r(4,0,2,1,p.acc) + r(7,0,2,1,p.acc) + r(10,0,2,1,p.acc);
-    if (p.type === 'tophat' || p.type === 'tophat_stache') body += r(4,0,8,3,p.suit) + r(2,3,12,1,p.acc);
-    if (p.type === 'shades' || p.type === 'crown_shades' || p.type === 'cat_shades') body += r(4,6,8,2,'#020617') + r(5,6,2,1,p.acc) + r(9,6,2,1,p.acc);
-    if (p.type === 'cat' || p.type === 'cat_shades' || p.type === 'fox') body += r(3,2,2,2,p.skin) + r(11,2,2,2,p.skin);
-    if (p.type === 'stache' || p.type === 'tophat_stache') body += r(5,9,6,2,p.hair);
-    if (p.type === 'beard') body += r(4,9,8,4,p.hair);
-    if (p.type === 'monocle') body += r(8,6,3,3,p.acc) + r(9,7,1,1,'#e0f2fe');
-    if (p.type === 'visor') body += r(4,5,8,2,p.acc);
-    if (p.type === 'bow') body += r(5,1,6,2,p.acc);
-    if (p.type === 'cap' || p.type === 'hat') body += r(3,2,10,2,p.suit) + r(2,4,12,1,p.acc);
-    if (p.type === 'coin') body += r(5,1,6,3,p.acc);
-    if (p.type === 'glasses') body += r(4,6,3,3,'#000') + r(9,6,3,3,'#000') + r(7,7,2,1,p.acc);
-    if (p.type === 'pearls') body += r(5,12,6,1,'#fff');
-  }
-  return `<svg class="px-avatar ${p.type === 'shark' ? 'shark' : ''}" viewBox="0 0 16 16" width="${size}" height="${size}" shape-rendering="crispEdges">${body}</svg>`;
+export function getLadderTierInfo(tierNum) {
+  if (tierNum === 11) return SECRET_TIER_11;
+  return LADDER_TIERS.find(t => t.tier === tierNum) || LADDER_TIERS[0];
+}
+
+export function makePixelAvatar(spec, size = 36) {
+  return renderCharacterPortrait(spec, size);
 }
 
 export const CARD_BACKS = [

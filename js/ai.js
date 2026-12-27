@@ -81,19 +81,31 @@ export function findWinningChain(hand, tp, rev, must3D, playedCards, depth = 3, 
   return null;
 }
 
-export function popSmartWorst(p, n) {
+export function popSmartWorst(p, n, style = 'balanced') {
   const out = [];
   for (let k = 0; k < n && p.hand.length > 0; k++) {
     const grp = new Map();
-    for (const c of p.hand) if (!c.isJoker) grp.set(c.baseVal, (grp.get(c.baseVal) || 0) + 1);
+    let jokers = 0;
+    for (const c of p.hand) {
+      if (c.isJoker) jokers++;
+      else grp.set(c.baseVal, (grp.get(c.baseVal) || 0) + 1);
+    }
+    const hasRevPotential = style === 'revolution' && (
+      Array.from(grp.values()).some(cnt => cnt >= 4 || (cnt >= 3 && jokers >= 1))
+    );
     let bestIdx = 0;
     let lowestVal = Infinity;
     p.hand.forEach((c, idx) => {
       let val = cardStr(c, false) * 10;
       if (c.isJoker) val += 500;
-      if (is3S(c)) val += 140;
-      if (!c.isJoker && c.baseVal === 5) val += 120;
-      if (!c.isJoker && (grp.get(c.baseVal) || 1) > 1) val += (grp.get(c.baseVal) - 1) * 45;
+      if (is3S(c)) val += (style === 'hunter' ? 210 : 140);
+      if (!c.isJoker && c.baseVal === 5) val += (style === 'blitz' || style === 'control' ? 165 : 120);
+      if (!c.isJoker && (grp.get(c.baseVal) || 1) > 1) {
+        const mult = (style === 'blitz' || style === 'revolution') ? 70 : 45;
+        val += (grp.get(c.baseVal) - 1) * mult;
+      }
+      if (style === 'control' && !c.isJoker && c.baseVal >= 11) val += 55;
+      if (hasRevPotential && !c.isJoker && c.baseVal <= 2) val += 130;
       if (val < lowestVal) {
         lowestVal = val;
         bestIdx = idx;
@@ -104,12 +116,91 @@ export function popSmartWorst(p, n) {
   return out;
 }
 
+function hasQuadPotential(hand, grp) {
+  let jokers = 0;
+  for (const c of hand) if (c.isJoker) jokers++;
+  for (const cnt of grp.values()) {
+    if (cnt >= 4 || (cnt >= 3 && jokers >= 1) || (cnt >= 2 && jokers >= 2)) return true;
+  }
+  return false;
+}
+
+function applyStyleDelta(style, ctx) {
+  if (!style || style === 'balanced') return 0;
+  const { m, str, handLen, remHand, grp, nonJ, isLead, isRev, boss, danger, critical,
+    minOppCards, oppDefTycoonActive, unseenJokers, tablePlay, revPotential } = ctx;
+  let d = 0;
+
+  if (style === 'blitz') {
+    if (m.count === 2) d += 11;
+    else if (m.count === 3) d += 18;
+    else if (m.count >= 4) d += 14;
+    if (isLead && m.count >= 2) d += 8;
+    if (m.cards.some(c => c.isJoker) && !m.isPureJoker && m.count >= 2) d += 16;
+    if (m.isEight && handLen > 4) d += 14;
+    if (!isLead && str >= 10 && handLen <= 9) d += 6;
+  } else if (style === 'control') {
+    const early = handLen > 6 && !critical && !danger;
+    if (early) {
+      if (str >= 11 && !m.isEight) d -= 16;
+      if (m.isPureJoker) d -= 22;
+      if (m.isEight) d -= 14;
+      if (m.isSingle3S && unseenJokers > 0) d -= 16;
+      if (!m.isPureJoker && grp.get(m.effectiveBaseVal) > nonJ) d -= 14;
+      if (isLead && str <= 5) d += 8;
+    } else {
+      if (boss || m.isEight) d += 16;
+      if (m.isPureJoker && (critical || handLen <= 5)) d += 14;
+    }
+  } else if (style === 'revolution') {
+    if (m.isQuad) {
+      const diffStr = evalHandStrength(remHand, !isRev) - evalHandStrength(remHand, isRev);
+      if (!isRev && diffStr > -5) d += 34;
+      else if (isRev && diffStr > 6) d += 28;
+      else d += 10;
+    } else if (revPotential) {
+      if (!m.isPureJoker && grp.get(m.effectiveBaseVal) >= 3 && m.count < 4) d -= 32;
+      if (m.cards.some(c => c.isJoker)) d -= 26;
+      if (!isRev && !m.isPureJoker && m.effectiveBaseVal <= 2 && handLen > 5) d -= 18;
+    } else if (!isRev && !m.isPureJoker && grp.get(m.effectiveBaseVal) >= 3 && nonJ < 3) {
+      d -= 20;
+    }
+    if (isRev && (boss || m.count >= 2)) d += 10;
+  } else if (style === 'hunter') {
+    const hDanger = minOppCards <= 4;
+    const hCritical = minOppCards <= 3;
+    const hBankrupt = oppDefTycoonActive && handLen <= 9;
+    if (m.isSingle3S && tablePlay?.isPureJoker && tablePlay?.count === 1) d += 40;
+    else if (m.isSingle3S && unseenJokers > 0) d -= 28;
+    if (hBankrupt) {
+      d += m.count * 6;
+      if (boss || m.isEight) d += 14;
+    }
+    if (!isLead && hCritical && (boss || m.isEight || str >= 10)) d += 18;
+    else if (!isLead && hDanger && (boss || m.isEight)) d += 10;
+  }
+  return d;
+}
+
 export function aiPickMove(p, diff, st) {
+  const style = st.aiStyle || p.aiStyle || 'balanced';
   const must3D = st.round === 1 && st.isFirstMoveOfRound;
   const moves = getLegalMoves(p.hand, st.tablePlay, st.isRev, must3D);
   if (!moves.length) return null;
   const win = moves.find(m => m.count === p.hand.length);
   if (win) return win;
+
+  const isLead = !st.tablePlay;
+  const grp = new Map();
+  for (const c of p.hand) if (!c.isJoker) grp.set(c.baseVal, (grp.get(c.baseVal) || 0) + 1);
+  const activeOpps = (st.players || []).filter(pl => pl.id !== p.id && !pl.finished && !pl.bankrupt);
+  const minOppCards = activeOpps.length ? Math.min(...activeOpps.map(pl => pl.hand.length)) : 13;
+  const danger = minOppCards <= (style === 'hunter' ? 4 : 3);
+  const critical = minOppCards <= (style === 'hunter' ? 3 : 2);
+  const prevRoles = st.prevRoles || [];
+  const isDefTycoon = st.round > 1 && prevRoles[p.id] === 'tycoon';
+  const oppDefTycoonActive = st.round > 1 && activeOpps.some(pl => prevRoles[pl.id] === 'tycoon');
+  const revPotential = style === 'revolution' && hasQuadPotential(p.hand, grp);
 
   if (diff === 'expert') {
     const played = st.playedCards || [];
@@ -117,17 +208,7 @@ export function aiPickMove(p, diff, st) {
       const chain = findWinningChain(p.hand, st.tablePlay, st.isRev, must3D, played, p.hand.length <= 4 ? 3 : 2, true);
       if (chain) return chain;
     }
-    const isLead = !st.tablePlay;
-    const grp = new Map();
-    for (const c of p.hand) if (!c.isJoker) grp.set(c.baseVal, (grp.get(c.baseVal) || 0) + 1);
-    const activeOpps = (st.players || []).filter(pl => pl.id !== p.id && !pl.finished && !pl.bankrupt);
-    const minOppCards = activeOpps.length ? Math.min(...activeOpps.map(pl => pl.hand.length)) : 13;
-    const danger = minOppCards <= 3;
-    const critical = minOppCards <= 2;
-    const prevRoles = st.prevRoles || [];
-    const isDefTycoon = st.round > 1 && prevRoles[p.id] === 'tycoon';
-    const oppDefTycoonActive = st.round > 1 && activeOpps.some(pl => prevRoles[pl.id] === 'tycoon');
-    const huntBankrupt = oppDefTycoonActive && p.hand.length <= 6;
+    const huntBankrupt = oppDefTycoonActive && p.hand.length <= (style === 'hunter' ? 9 : 6);
 
     const scored = moves.map(m => {
       const str = rankStr(m.effectiveBaseVal, st.isRev);
@@ -166,14 +247,25 @@ export function aiPickMove(p, diff, st) {
       if (isDefTycoon && danger) s += (boss || m.isEight ? 16 : 6);
       if (huntBankrupt && (boss || m.isEight || m.count >= 2)) s += 16;
 
+      s += applyStyleDelta(style, {
+        m, str, handLen: p.hand.length, remHand, grp, nonJ, isLead, isRev: st.isRev, boss,
+        danger, critical, minOppCards, oppDefTycoonActive, unseenJokers: st.unseenJokers,
+        tablePlay: st.tablePlay, revPotential
+      });
+
       return { m, s, boss };
     });
 
     scored.sort((a, b) => b.s - a.s);
     const best = scored[0];
     if (!isLead && !critical && !huntBankrupt) {
-      if (!danger && best.s < -28) return null;
-      if (danger && best.s < -48) return null;
+      let normCut = -28, dangerCut = -48;
+      if (style === 'blitz') { normCut -= 18; dangerCut -= 16; }
+      else if (style === 'control' && p.hand.length > 6) { normCut += 15; dangerCut += 10; }
+      else if (style === 'revolution' && st.isRev) { normCut -= 10; }
+      else if (style === 'hunter') { normCut -= 8; }
+      if (!danger && best.s < normCut) return null;
+      if (danger && best.s < dangerCut) return null;
     }
     return best.m;
   }
@@ -184,16 +276,7 @@ export function aiPickMove(p, diff, st) {
       const chain = findWinningChain(p.hand, st.tablePlay, st.isRev, must3D, played, 2, false);
       if (chain) return chain;
     }
-    const isLead = !st.tablePlay;
-    const grp = new Map();
-    for (const c of p.hand) if (!c.isJoker) grp.set(c.baseVal, (grp.get(c.baseVal) || 0) + 1);
-    const activeOpps = (st.players || []).filter(pl => pl.id !== p.id && !pl.finished && !pl.bankrupt);
-    const minOppCards = activeOpps.length ? Math.min(...activeOpps.map(pl => pl.hand.length)) : 13;
-    const critical = minOppCards <= 2;
-    const prevRoles = st.prevRoles || [];
-    const isDefTycoon = st.round > 1 && prevRoles[p.id] === 'tycoon';
-    const oppDefTycoonActive = st.round > 1 && activeOpps.some(pl => prevRoles[pl.id] === 'tycoon');
-    const huntBankrupt = oppDefTycoonActive && p.hand.length <= 5;
+    const huntBankrupt = oppDefTycoonActive && p.hand.length <= (style === 'hunter' ? 8 : 5);
 
     const scored = moves.map(m => {
       const str = rankStr(m.effectiveBaseVal, st.isRev);
@@ -222,18 +305,25 @@ export function aiPickMove(p, diff, st) {
       if (critical && !isLead && (leadKeep || str >= 11)) s += 20;
       if ((isDefTycoon && critical) || huntBankrupt) s += (leadKeep || m.count >= 2 ? 12 : 4);
 
+      s += applyStyleDelta(style, {
+        m, str, handLen: p.hand.length, remHand, grp, nonJ, isLead, isRev: st.isRev, boss: leadKeep,
+        danger, critical, minOppCards, oppDefTycoonActive, unseenJokers: st.unseenJokers,
+        tablePlay: st.tablePlay, revPotential
+      });
+
       return { m, s };
     });
 
     scored.sort((a, b) => b.s - a.s);
     const best = scored[0];
-    if (!isLead && !critical && !huntBankrupt && best.s < -36) return null;
+    let cut = -36;
+    if (style === 'blitz') cut -= 18;
+    else if (style === 'control' && p.hand.length > 6) cut += 16;
+    if (!isLead && !critical && !huntBankrupt && best.s < cut) return null;
     return best.m;
   }
 
-  const isLead = !st.tablePlay;
-  const grp = new Map();
-  for (const c of p.hand) if (!c.isJoker) grp.set(c.baseVal, (grp.get(c.baseVal) || 0) + 1);
+  const played = st.playedCards || [];
   const scored = moves.map(m => {
     const str = rankStr(m.effectiveBaseVal, st.isRev);
     if (diff === 'easy') return { m, s: -str * 3 + Math.random() * 14 + (m.count > 1 ? 2 : 0) };
@@ -243,16 +333,31 @@ export function aiPickMove(p, diff, st) {
     if (m.cards.some(c => c.isJoker) && !m.isPureJoker) s -= (diff === 'medium' ? 16 : 30);
     if (m.isPureJoker) s -= (isLead && p.hand.length > 3 ? 28 : 20);
     if (m.isEight) s += (p.hand.length <= 4 ? 26 : 12);
-    if (m.isSingle3S && st.unseenJokers > 0) s -= 24;
+    if (m.isSingle3S && st.tablePlay?.isPureJoker && st.tablePlay?.count === 1) s += 60;
+    else if (m.isSingle3S && st.unseenJokers > 0) s -= 24;
     if (m.isQuad) s += 16;
+
+    if (style !== 'balanced') {
+      const used = new Set(m.cards.map(c => c.uid));
+      const remHand = p.hand.filter(c => !used.has(c.uid));
+      const leadKeep = isLikelyLeadKeeper(m, st.tablePlay, m.isQuad ? !st.isRev : st.isRev, played);
+      s += applyStyleDelta(style, {
+        m, str, handLen: p.hand.length, remHand, grp, nonJ, isLead, isRev: st.isRev, boss: leadKeep,
+        danger, critical, minOppCards, oppDefTycoonActive, unseenJokers: st.unseenJokers,
+        tablePlay: st.tablePlay, revPotential
+      });
+    }
     return { m, s };
   });
   scored.sort((a, b) => b.s - a.s);
   const best = scored[0];
   if (!isLead) {
     if (diff === 'easy' && Math.random() < 0.14) return null;
-    if (diff === 'hard' && best.s < -36) return null;
-    if (diff === 'medium' && best.s < -42) return null;
+    let cut = diff === 'hard' ? -36 : -42;
+    if (style === 'blitz') cut -= 18;
+    else if (style === 'control' && p.hand.length > 6 && !critical) cut += 18;
+    else if (style === 'hunter' && danger) cut -= 14;
+    if (best.s < cut) return null;
   }
   return best.m;
 }

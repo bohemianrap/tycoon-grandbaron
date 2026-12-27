@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tycoon-gb-v3';
+const CACHE_NAME = 'tycoon-gb-v4';
 const APP_SHELL = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const APP_SHELL = [
   './css/themes.css',
   './css/main.css',
   './js/config.js',
+  './js/portraits.js',
   './js/rules.js',
   './js/ai.js',
   './js/audio.js',
@@ -14,7 +15,11 @@ const APP_SHELL = [
   './js/main.js',
   './icons/icon.svg',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './assets/portraits/t1_sam.webp',
+  './assets/portraits/t2_sal.webp',
+  './assets/portraits/t3_gina.webp',
+  './assets/portraits/t11_greg.webp'
 ];
 
 self.addEventListener('install', (event) => {

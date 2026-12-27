@@ -1,6 +1,6 @@
 import {
   SAVE_KEY, LIVE_KEY, SPEED_MS,
-  migrateBgmId, getLevelInfo, pick3Puns
+  migrateBgmId, getLevelInfo, getLadderTierInfo, pick3Puns
 } from './config.js';
 import { sfx, music } from './audio.js';
 
@@ -41,13 +41,20 @@ export function loadSettings() {
     const vol = typeof p.musicVol === 'number' && !Number.isNaN(p.musicVol)
       ? Math.max(0, Math.min(1, p.musicVol))
       : 0.6;
+    const lad = { ...def.ladder, ...(p.ladder || {}) };
+    const tInfo = getLadderTierInfo(lad.tier || 1);
+    const wn = tInfo.winsNeeded || 1;
+    if ((lad.wins || 0) >= wn || (lad.losses || 0) >= wn) {
+      lad.wins = 0;
+      lad.losses = 0;
+    }
     return {
       ...def, ...p,
       bgm: migrateBgmId(p.bgm),
       musicVol: vol,
       names: Array.isArray(p.names) && p.names.length === 4 ? p.names : def.names,
       profile: prof,
-      ladder: { ...def.ladder, ...(p.ladder || {}) },
+      ladder: lad,
       ledger: led
     };
   } catch {
