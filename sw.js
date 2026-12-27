@@ -1,0 +1,85 @@
+const CACHE_NAME = 'tycoon-gb-v2';
+const APP_SHELL = [
+  './',
+  './index.html',
+  './manifest.json',
+  './css/themes.css',
+  './css/main.css',
+  './js/config.js',
+  './js/rules.js',
+  './js/ai.js',
+  './js/audio.js',
+  './js/state.js',
+  './js/ui.js',
+  './js/main.js',
+  './icons/icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys
+          .filter((key) => key.startsWith('tycoon-gb-') && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+
+  // Cache-first for same-origin app shell assets
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request)
+          .then((response) => {
+            if (response && response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+            }
+            return response;
+          })
+          .catch(() => {
+            if (request.mode === 'navigate') return caches.match('./index.html');
+            return Response.error();
+          });
+      })
+    );
+    return;
+  }
+
+  // Best-effort stale-while-revalidate for Google Fonts without failing offline
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        const netFetch = fetch(request)
+          .then((response) => {
+            if (response && response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+            }
+            return response;
+          })
+          .catch(() => cached || new Response('', { status: 204 }));
+        return cached || netFetch;
+      })
+    );
+  }
+});

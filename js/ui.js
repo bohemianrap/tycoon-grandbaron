@@ -1,0 +1,552 @@
+import {
+  SUITS, DIFF_DESC, ROLE_META, THEMES, FELT_COLORS, BGM_TRACKS,
+  LADDER_TIERS, SECRET_TIER_11, CARD_BACKS,
+  migrateBgmId, getLevelInfo, makePixelAvatar, getBackSVG
+} from './config.js';
+import { cardStr, is3S, is3D, analyzeCombo, canBeat, getLegalMoves } from './rules.js';
+import { sfx, music } from './audio.js';
+import { settings, state, persistSettings, isExpertUnlocked, schedule, hasLiveState } from './state.js';
+
+/* ==================== NULL-SAFE DOM HELPERS ==================== */
+export const $ = (id) => document.getElementById(id);
+export const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
+
+let moneyTimer = null;
+let revBannerTimer = null;
+let toastTimer = null;
+
+/* ==================== OVERLAYS, BANNERS & MODALS ==================== */
+export function showToast(msg) {
+  const el = $('mini-toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
+}
+
+export function showRevolutionBanner(onRev) {
+  const bn = $('revolution-banner'), st = $('rev-banner-strip');
+  const ti = $('rev-banner-title'), su = $('rev-banner-sub');
+  if (!bn || !st || !ti || !su) return;
+  st.style.background = onRev ? 'linear-gradient(135deg,#00e5ff,#0369a1)' : 'linear-gradient(135deg,#fde047,#b45309)';
+  st.style.color = onRev ? '#03131d' : '#140c00';
+  ti.textContent = onRev ? 'REVOLUTION!' : 'COUNTER-REVOLUTION!';
+  su.textContent = onRev ? 'RANKS REVERSED: 2 → A → K ... → 3' : 'RANKS RESTORED: 3 → 4 → ... → A → 2';
+  bn.classList.remove('show');
+  void bn.offsetWidth;
+  bn.classList.add('show');
+  clearTimeout(revBannerTimer);
+  revBannerTimer = setTimeout(() => bn.classList.remove('show'), 2000);
+}
+
+export function setRevolution(onRev) {
+  state.isRev = onRev;
+  document.body.classList.toggle('revolution', onRev);
+}
+
+export function showSpeech(pid, text) {
+  document.querySelectorAll(`.sp-${pid}`).forEach(el => {
+    el.textContent = text;
+    el.classList.add('show');
+    schedule(() => el.classList.remove('show'), 1100);
+  });
+}
+
+export function spawnMoneyWave() {
+  const layer = $('money-burst-layer');
+  if (!layer) return;
+  for (let i = 0; i < 16; i++) {
+    const isBill = i % 2 === 0;
+    const p = document.createElement('div');
+    p.className = `money-particle ${isBill ? 'money-bill' : 'money-coin'}`;
+    p.textContent = isBill ? '$' : '♛';
+    const a = Math.random() * Math.PI * 2;
+    const d = 160 + Math.random() * 240;
+    p.style.setProperty('--tx', `${Math.round(Math.cos(a) * d)}px`);
+    p.style.setProperty('--ty', `${Math.round(Math.sin(a) * d)}px`);
+    p.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 720)}deg`);
+    p.style.setProperty('--dur', `${(1.35 + Math.random() * 0.7).toFixed(2)}s`);
+    layer.appendChild(p);
+    setTimeout(() => { try { p.remove(); } catch {} }, 2200);
+  }
+}
+
+export function startMoneyFountain() {
+  stopMoneyFountain();
+  spawnMoneyWave();
+  moneyTimer = setInterval(spawnMoneyWave, 650);
+}
+
+export function stopMoneyFountain() {
+  if (moneyTimer) { clearInterval(moneyTimer); moneyTimer = null; }
+  const l = $('money-burst-layer');
+  if (l) l.innerHTML = '';
+  const c = $('standings-card');
+  if (c) c.classList.remove('victory-glow');
+}
+
+export function openModal(id) { const m = $(id); if (m) m.classList.add('open'); }
+export function closeModal(id) { const m = $(id); if (m) m.classList.remove('open'); }
+export function closeAllModals() { document.querySelectorAll('.lux-modal').forEach(m => m.classList.remove('open')); }
+
+export function checkLiveState() {
+  const rw = $('resume-wrap');
+  if (rw) rw.style.display = hasLiveState() ? 'flex' : 'none';
+}
+
+/* ==================== CARD & TABLE RENDERING ==================== */
+export function renderCard(c, o = {}) {
+  const cls = ['p-card'];
+  if (o.center) cls.push('center-card');
+  if (o.selected) cls.push('selected');
+  if (o.dimmed) cls.push('dimmed');
+  if (o.playableRim) cls.push('playable-rim');
+  if (o.hint) cls.push('hint-glow');
+  if (o.jokerSparkle) cls.push('joker-sparkle');
+  const useSp = settings.specialArt !== false;
+  const split = o.selected
+    ? (o.canAddMore
+      ? `<div class="sel-split-top" data-zone="add">+1</div><div class="sel-split-bot" data-zone="rem">-1</div>`
+      : `<div class="sel-split-bot full-height" data-zone="rem">-1</div>`)
+    : '';
+  if (c.isJoker) {
+    const ac = c.jVar === 0 ? '#ff2a85' : '#00e5ff';
+    const bg = c.jVar === 0 ? '#1d0726' : '#091129';
+    return `<div class="${cls.join(' ')}" data-uid="${c.uid}" style="background:${bg};border-color:${ac};"><div class="card-corner-idx" style="color:${ac};"><span class="rk" style="font-size:10px;">JK</span><span class="st">★</span></div><svg viewBox="0 0 80 116" width="100%" height="100%"><polygon points="40,16 66,58 40,100 14,58" fill="${ac}" opacity="0.2" stroke="${ac}" stroke-width="2"/><circle cx="40" cy="54" r="16" fill="#faf7f0" stroke="#000" stroke-width="2"/><path d="M28 50 L36 53 L30 56Z M52 50 L44 53 L50 56Z" fill="#0d0d11"/><path d="M31 61 Q40 69 49 61" fill="none" stroke="${ac}" stroke-width="3" stroke-linecap="round"/><text x="40" y="96" text-anchor="middle" fill="${ac}" font-size="11" font-weight="900">JOKER</text></svg>${split}</div>`;
+  }
+  const suit = SUITS.find(s => s.key === c.suit);
+  if (suit.color === 'red') cls.push('red');
+  const is8 = c.baseVal === 5, is2 = c.baseVal === 12, is3s = is3S(c), is3d = is3D(c);
+  if (useSp) {
+    if (is8) cls.push('sp-eight');
+    else if (is2) cls.push('sp-two');
+    else if (is3s) cls.push('sp-3s');
+    else if (is3d) cls.push('sp-3d');
+  }
+  let art = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:${o.center ? 22 : 28}px;opacity:0.88;pointer-events:none;">${suit.sym}</div>`;
+  if (useSp && is8) art = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;"><svg viewBox="0 0 64 64" width="${o.center ? 32 : 42}" height="${o.center ? 32 : 42}"><polygon points="20,4 44,4 60,20 60,44 44,60 20,60 4,44 4,20" fill="#c8102e" stroke="#fff" stroke-width="3"/><text x="32" y="37" text-anchor="middle" fill="#fff" font-size="13" font-weight="900">STOP</text></svg></div>`;
+  else if (useSp && is3s) art = `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;"><svg viewBox="0 0 64 64" width="${o.center ? 34 : 44}" height="${o.center ? 34 : 44}"><circle cx="32" cy="32" r="20" fill="none" stroke="#00b4d8" stroke-width="2.5"/><path d="M32 6 V16 M32 48 V58 M6 32 H16 M48 32 H58" stroke="#00b4d8" stroke-width="2.5"/><text x="32" y="39" text-anchor="middle" fill="#0d0d11" font-size="22">${suit.sym}</text></svg></div>`;
+  return `<div class="${cls.join(' ')}" data-uid="${c.uid}"><div class="card-corner-idx"><span class="${useSp && is2 ? 'rk sp-two-text' : 'rk'}">${c.rank}</span><span class="st">${suit.sym}</span></div>${art}${split}</div>`;
+}
+
+export function buildAIPod(p, compact) {
+  const isTurn = state.phase === 'play' && state.turnIdx === p.id && !p.finished && !p.bankrupt;
+  const rKey = p.bankrupt ? 'bankrupt' : (p.finished ? p.roundRole : state.prevRoles[p.id]);
+  const rMeta = ROLE_META[rKey] || ROLE_META.commoner;
+  const back = getBackSVG(settings.cardBack);
+  const n = p.hand.length;
+  const cardW = compact ? 16 : 24;
+  const cardH = compact ? 23 : 34;
+  const maxRowW = compact ? 86 : 176;
+  const idealStep = compact ? 8 : 13;
+  const step = n > 1 ? Math.min(idealStep, (maxRowW - cardW) / (n - 1)) : 0;
+  const ml = n > 1 ? (step - cardW).toFixed(1) : '0';
+  const av = p.px ? makePixelAvatar(p.px, compact ? 22 : 28) : '';
+  const status = p.bankrupt ? `<span class="role-badge role-bankrupt">BANKRUPT</span>`
+    : p.finished ? `<span class="role-badge role-tycoon">OUT</span>`
+    : (state.passed[p.id] ? `<span class="role-badge role-bankrupt">PASS</span>` : '');
+  return `<div class="ai-pod ${isTurn ? 'active-turn' : ''}" style="border-color:${p.color};">
+    <div class="speech-toast sp-${p.id}"></div>
+    <div style="display:flex;align-items:center;gap:5px;min-width:0;">
+      ${av}
+      <span style="font-weight:700;font-size:${compact ? 10.5 : 12.5}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;">${p.name}</span>
+      <span style="font-weight:800;font-size:12px;color:${p.color};background:rgba(0,0,0,0.6);padding:0 5px;border-radius:4px;">${n}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+      <span class="role-badge ${rMeta.cls}" style="font-size:8px;">${rMeta.label}</span>
+      <span style="font-size:10px;font-weight:700;color:var(--accent-alt);">${p.score}P</span>
+    </div>
+    ${status ? `<div style="display:flex;justify-content:center;padding-top:2px;">${status}</div>` : `
+    <div style="display:flex;justify-content:center;align-items:center;height:${compact ? 26 : 36}px;overflow:hidden;max-width:100%;">
+      ${Array.from({ length: n }).map((_, i) => `<div class="card-back-tile" style="width:${cardW}px;height:${cardH}px;margin-left:${i === 0 ? 0 : ml}px;box-shadow:-1px 0 2px rgba(0,0,0,0.65);border:1px solid rgba(255,255,255,0.22);">${back}</div>`).join('')}
+    </div>`}
+  </div>`;
+}
+
+export function layoutPlayerHand() {
+  const h = $('player-hand'), w = $('player-hand-wrap');
+  if (!h || !w) return;
+  const cs = h.querySelectorAll('.p-card'), n = cs.length;
+  if (n <= 1) { if (n === 1) cs[0].style.marginLeft = '0px'; return; }
+  const cw = window.innerWidth >= 820 ? 80 : 66;
+  const aw = Math.max(240, w.clientWidth - 16);
+  const ml = Math.round(Math.max(16, Math.min(cw - 6, (aw - cw) / (n - 1))) - cw);
+  cs.forEach((el, i) => { el.style.marginLeft = i === 0 ? '0px' : `${ml}px`; });
+}
+
+export function updateButtons() {
+  const me = state.players[0];
+  if (!me) return;
+  const isMyTurn = state.phase === 'play' && state.turnIdx === 0 && !me.finished && !me.bankrupt;
+  const must3D = state.round === 1 && state.isFirstMoveOfRound;
+  const combo = analyzeCombo(me.hand.filter(c => state.selectedUids.has(c.uid)));
+  const canPlay = isMyTurn && combo && (!must3D || combo.cards.some(is3D)) && canBeat(combo, state.tablePlay, state.isRev);
+  const pb = $('btn-play');
+  if (pb) {
+    pb.disabled = !canPlay;
+    pb.textContent = canPlay
+      ? (combo.isSingle3S && state.tablePlay?.isPureJoker && state.tablePlay?.count === 1
+        ? '3♠ REVERSAL!'
+        : combo.isQuad ? (state.isRev ? 'COUNTER-REV!' : 'REVOLUTION!')
+        : combo.isEight ? '8-STOP!'
+        : `PLAY ${combo.label}`)
+      : 'PLAY';
+  }
+  const bp = $('btn-pass'); if (bp) bp.disabled = !(isMyTurn && state.tablePlay);
+  const bh = $('btn-hint'); if (bh) bh.disabled = !isMyTurn;
+  const bc = $('btn-clear'); if (bc) bc.disabled = state.selectedUids.size === 0;
+}
+
+export function renderPlayerHand() {
+  const me = state.players[0], handEl = $('player-hand');
+  if (!me || !handEl) return;
+  const isMyTurn = state.phase === 'play' && state.turnIdx === 0 && !me.finished && !me.bankrupt;
+  const must3D = state.round === 1 && state.isFirstMoveOfRound;
+  const sorted = me.hand.slice().sort((a, b) => {
+    const sa = cardStr(a, state.isRev), sb = cardStr(b, state.isRev);
+    return sa !== sb ? (state.sortAsc ? sa - sb : sb - sa) : a.suit.localeCompare(b.suit);
+  });
+  let legal = [];
+  const playableRanks = new Set();
+  let canJ = false, can3S = false;
+  if (isMyTurn) {
+    legal = getLegalMoves(me.hand, state.tablePlay, state.isRev, must3D);
+    for (const m of legal) {
+      if (m.isPureJoker) canJ = true;
+      else if (m.isSingle3S && state.tablePlay?.isPureJoker && state.tablePlay?.count === 1) can3S = true;
+      else {
+        playableRanks.add(m.effectiveBaseVal);
+        if (m.cards.some(c => c.isJoker)) canJ = true;
+      }
+    }
+  }
+  const passOnly = isMyTurn && legal.length === 0 && !!state.tablePlay;
+  const jOn = state.tablePlay && state.tablePlay.isPureJoker && state.tablePlay.count === 1;
+  handEl.innerHTML = sorted.map(c => {
+    const sel = state.selectedUids.has(c.uid);
+    let ok = true;
+    if (isMyTurn && state.tablePlay) ok = passOnly ? false : (c.isJoker ? canJ : (jOn ? (can3S && is3S(c)) : playableRanks.has(c.baseVal)));
+    else if (isMyTurn && must3D) ok = playableRanks.has(c.baseVal) || (c.isJoker && canJ);
+    const canAddMore = sel && me.hand.some(o => !state.selectedUids.has(o.uid) && (c.isJoker ? o.isJoker : (!o.isJoker && o.baseVal === c.baseVal)));
+    return renderCard(c, {
+      selected: sel, canAddMore,
+      dimmed: isMyTurn && !ok && !sel,
+      playableRim: isMyTurn && ok && !!state.tablePlay && !sel,
+      hint: state.hintUids.has(c.uid),
+      jokerSparkle: isMyTurn && jOn && is3S(c)
+    });
+  }).join('');
+  layoutPlayerHand();
+  handEl.querySelectorAll('.p-card').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if (state.phase !== 'play') return;
+      const uid = Number(el.dataset.uid);
+      const card = me.hand.find(c => c.uid === uid);
+      if (!card) return;
+      sfx.click();
+      state.hintUids.clear();
+      const z = e.target && e.target.closest ? e.target.closest('[data-zone]') : null;
+      if (state.selectedUids.has(uid)) {
+        if (z && z.dataset.zone === 'add') {
+          const nm = me.hand.find(o => !state.selectedUids.has(o.uid) && (card.isJoker ? o.isJoker : (!o.isJoker && o.baseVal === card.baseVal)));
+          if (nm) state.selectedUids.add(nm.uid);
+        } else state.selectedUids.delete(uid);
+      } else {
+        const sc = me.hand.filter(c => state.selectedUids.has(c.uid));
+        const nonJ = sc.find(c => !c.isJoker);
+        if (sc.length > 0 && !card.isJoker && nonJ && nonJ.baseVal !== card.baseVal) state.selectedUids.clear();
+        state.selectedUids.add(uid);
+      }
+      renderPlayerHand();
+      updateButtons();
+    });
+  });
+  const bp = $('btn-pass');
+  if (bp) bp.classList.toggle('pass-pulse', passOnly);
+}
+
+export function renderTable() {
+  if (!state.players.length) return;
+  const hr = $('hud-round');
+  if (hr) hr.textContent = state.ladderTier ? `T${state.ladderTier} • R${state.round}/3` : `R${state.round}/${state.totalRounds}`;
+  const mob = $('opp-mobile-strip'); if (mob) mob.innerHTML = [1, 2, 3].map(id => buildAIPod(state.players[id], true)).join('');
+  const dl = $('desk-left'); if (dl) dl.innerHTML = buildAIPod(state.players[1], false);
+  const dt = $('desk-top'); if (dt) dt.innerHTML = buildAIPod(state.players[2], false);
+  const dr = $('desk-right'); if (dr) dr.innerHTML = buildAIPod(state.players[3], false);
+
+  const armMeta = {
+    0: { dir: 'south', arr: '▲', after: true },
+    1: { dir: 'west',  arr: '▶', after: false },
+    2: { dir: 'north', arr: '▼', after: false },
+    3: { dir: 'east',  arr: '◀', after: false }
+  };
+  let anyPlay = false;
+  for (let pid = 0; pid < 4; pid++) {
+    const arm = $(`arm-${pid}`), p = state.players[pid], play = state.trickPlays[pid], m = armMeta[pid];
+    if (!arm) continue;
+    arm.className = `cross-arm arm-${m.dir}`;
+    arm.style.setProperty('--arm-color', p.color);
+    if (play) {
+      anyPlay = true;
+      const win = state.lastPlayerId === pid && !!state.tablePlay;
+      arm.classList.add(win ? 'is-winning' : 'is-prev');
+      const cHTML = play.cards.map((c, i) => `<div style="margin-left:${i === 0 ? 0 : -26}px;">${renderCard(c, { center: true })}</div>`).join('');
+      const tag = `<div style="display:flex;align-items:center;gap:3px;${m.after ? 'margin-top:2px;' : 'margin-bottom:2px;'}"><span class="arm-tag" style="background:${p.color};color:#000;">${m.arr} ${p.name}</span>${win ? `<span class="to-beat-pill">TO BEAT</span>` : ''}</div>`;
+      arm.innerHTML = m.after
+        ? `<div class="arm-cards-wrap ${state.lastAnimatedId === pid ? `fly-${m.dir}` : ''}">${cHTML}</div>${tag}`
+        : `${tag}<div class="arm-cards-wrap ${state.lastAnimatedId === pid ? `fly-${m.dir}` : ''}">${cHTML}</div>`;
+    } else if (state.passed[pid] && state.tablePlay && !p.finished && !p.bankrupt) {
+      arm.innerHTML = `<div class="arm-pass-stamp">PASS</div>`;
+    } else {
+      arm.innerHTML = '';
+    }
+  }
+  state.lastAnimatedId = null;
+
+  const empty = $('pile-empty'), stPill = $('pile-status'), callout = $('pile-callout');
+  if (state.tablePlay) {
+    if (empty) empty.style.display = 'none';
+    if (stPill) {
+      stPill.style.opacity = '1';
+      const extra = state.tablePlay.isPureJoker && state.tablePlay.count === 1
+        ? ' (3♠ ONLY)'
+        : (state.tablePlay.isPureJoker && state.tablePlay.count === 2 ? ' (UNBEATABLE)' : '');
+      stPill.textContent = `${state.tablePlay.label} — ${state.players[state.lastPlayerId]?.name || ''}${extra}`;
+    }
+  } else {
+    if (empty) empty.style.display = anyPlay ? 'none' : 'flex';
+    if (stPill) stPill.style.opacity = '0';
+    const ap = state.players[state.turnIdx];
+    if (callout) {
+      callout.textContent = ap?.isHuman
+        ? (state.round === 1 && state.isFirstMoveOfRound ? 'YOUR LEAD (3♦)' : 'FREE LEAD')
+        : `${ap?.name || '...'} LEADS`;
+    }
+  }
+
+  const me = state.players[0];
+  const mr = ROLE_META[me.bankrupt ? 'bankrupt' : (me.finished ? me.roundRole : state.prevRoles[0])] || ROLE_META.commoner;
+  const plv = $('p-lv'); if (plv) plv.textContent = `LV ${getLevelInfo(settings.profile?.xp || 0).level}`;
+  const rb = $('p-role'); if (rb) { rb.className = `role-badge ${mr.cls}`; rb.textContent = mr.label; }
+  const pn = $('p-name'); if (pn) pn.textContent = me.name;
+  const ps = $('p-score'); if (ps) ps.textContent = `${me.score} PTS`;
+  const pf = $('p-pass-flag'); if (pf) pf.style.display = state.passed[0] ? 'inline-block' : 'none';
+  const ff = $('btn-fast-fwd');
+  if (ff) {
+    ff.style.display = (me.finished || me.bankrupt) && state.phase === 'play' ? 'inline-flex' : 'none';
+    ff.textContent = state.fastFwd ? '⏸ 1x SPEED' : '⏩ FAST FORWARD';
+  }
+
+  renderPlayerHand();
+  updateButtons();
+}
+
+/* ==================== SETTINGS, XP, LADDER & LEDGER UI ==================== */
+export function renderXPUI() {
+  const info = getLevelInfo(settings.profile?.xp || 0);
+  const tLv = $('title-xp-lv'), tTx = $('title-xp-text'), tFl = $('title-xp-fill'), pLv = $('p-lv');
+  if (tLv) tLv.textContent = `LV ${info.level}`;
+  if (tTx) tTx.textContent = `${info.currentXp} / ${info.neededXp} XP`;
+  if (tFl) tFl.style.width = `${info.pct}%`;
+  if (pLv) pLv.textContent = `LV ${info.level}`;
+}
+
+export function syncDifficultyUI() {
+  const unlocked = isExpertUnlocked();
+  const expBtn = $('btn-diff-expert'), devBtn = $('btn-dev-expert'), descEl = $('diff-desc');
+  if (!unlocked && state.difficulty === 'expert') state.difficulty = 'super';
+  if (expBtn) {
+    expBtn.textContent = unlocked ? 'Expert' : '🔒 Expert (Lv 10)';
+    expBtn.classList.toggle('diff-locked', !unlocked);
+  }
+  if (devBtn) {
+    const devOn = !!settings.profile?.devExpertUnlocked;
+    devBtn.textContent = devOn ? 'DEV: Expert ON' : 'DEV: Unlock Expert';
+    devBtn.classList.toggle('cyan', devOn);
+  }
+  document.querySelectorAll('.diff-btn').forEach(x => x.classList.toggle('gold', x.dataset.diff === state.difficulty));
+  if (descEl) descEl.textContent = DIFF_DESC[state.difficulty] || '';
+}
+
+export function renderThemeUI() {
+  const lbl = $('theme-name-label');
+  if (lbl) lbl.textContent = (THEMES.find(t => t.id === settings.theme) || THEMES[0]).name;
+  const h = THEMES.map(t => `<button type="button" class="swatch-btn ${t.id === settings.theme ? 'active' : ''}" data-tp="${t.id}"><span class="swatch-dot" style="background:linear-gradient(135deg,${t.c1} 50%,${t.c2} 50%);"></span><span>${t.name}</span></button>`).join('');
+  const tt = $('title-themes'), mt = $('modal-themes');
+  if (tt) tt.innerHTML = h;
+  if (mt) mt.innerHTML = h;
+  document.querySelectorAll('[data-tp]').forEach(b => b.addEventListener('click', () => {
+    sfx.unlock(); sfx.click();
+    settings.theme = b.dataset.tp;
+    document.body.setAttribute('data-theme', settings.theme);
+    persistSettings();
+    renderThemeUI();
+  }));
+}
+
+export function renderFeltUI() {
+  const lbl = $('felt-name-label');
+  if (lbl) lbl.textContent = (FELT_COLORS.find(f => f.id === settings.felt) || FELT_COLORS[0]).name;
+  const h = FELT_COLORS.map(f => `<button type="button" class="felt-chip ${f.id === settings.felt ? 'active' : ''}" data-fp="${f.id}"><span class="felt-swatch" style="background:radial-gradient(circle at 35% 35%,${f.mid},${f.edge});"></span><span>${f.name}</span></button>`).join('');
+  const tf = $('title-felts'), mf = $('modal-felts');
+  if (tf) tf.innerHTML = h;
+  if (mf) mf.innerHTML = h;
+  document.querySelectorAll('[data-fp]').forEach(b => b.addEventListener('click', () => {
+    sfx.unlock(); sfx.click();
+    settings.felt = b.dataset.fp;
+    document.body.setAttribute('data-felt', settings.felt);
+    persistSettings();
+    renderFeltUI();
+  }));
+}
+
+export function syncVolumeUI() {
+  const pct = Math.round((typeof settings.musicVol === 'number' ? settings.musicVol : 0.6) * 100);
+  ['title-bgm-vol', 'modal-bgm-vol'].forEach(id => { const el = $(id); if (el) el.value = String(pct); });
+  ['title-bgm-vol-pct', 'modal-bgm-vol-pct'].forEach(id => { const el = $(id); if (el) el.textContent = `${pct}%`; });
+}
+
+export function renderBGMUI() {
+  const lbl = $('bgm-name-label');
+  if (lbl) lbl.textContent = (BGM_TRACKS.find(b => b.id === settings.bgm) || BGM_TRACKS[0]).name;
+  const h = BGM_TRACKS.map(b => `<button type="button" class="lux-btn ${b.id === settings.bgm ? 'gold' : ''}" style="padding:6px 8px;font-size:10px;" data-bp-bgm="${b.id}">${b.name}</button>`).join('');
+  const tb = $('title-bgm'), mb = $('modal-bgm');
+  if (tb) tb.innerHTML = h;
+  if (mb) mb.innerHTML = h;
+  document.querySelectorAll('[data-bp-bgm]').forEach(b => b.addEventListener('click', () => {
+    sfx.unlock(); sfx.click();
+    settings.bgm = migrateBgmId(b.dataset.bpBgm);
+    music.setTrack(settings.bgm);
+    if (music.enabled && !music.running) music.start();
+    persistSettings();
+    renderBGMUI();
+  }));
+  syncVolumeUI();
+}
+
+export function renderBackUI() {
+  const lbl = $('back-name-label');
+  if (lbl) lbl.textContent = (CARD_BACKS.find(b => b.id === settings.cardBack) || CARD_BACKS[0]).name;
+  const bfn = b => `<button type="button" class="back-pick ${b.id === settings.cardBack ? 'active' : ''}" data-bp="${b.id}"><div class="card-back-tile preview">${b.svg}</div><span>${b.name}</span></button>`;
+  const tb = $('title-backs'), mb = $('modal-backs');
+  if (tb) tb.innerHTML = CARD_BACKS.map(bfn).join('');
+  if (mb) mb.innerHTML = CARD_BACKS.map(bfn).join('');
+  document.querySelectorAll('[data-bp]').forEach(b => b.addEventListener('click', () => {
+    sfx.unlock(); sfx.click();
+    settings.cardBack = b.dataset.bp;
+    persistSettings();
+    renderBackUI();
+    if (state.players.length) renderTable();
+  }));
+}
+
+export function renderLadderModal(onSelectTier) {
+  const lad = settings.ladder;
+  const cleared = Array.isArray(lad.clearedTiers) ? lad.clearedTiers : [];
+  const mainCleared = cleared.filter(t => t <= 10).length;
+  const lpl = $('ladder-progress-label'), lpf = $('ladder-prog-fill'), ll = $('ladder-list');
+  if (lpl) lpl.textContent = `${mainCleared}/10 CLEARED • 3 HANDS • WIN 3/5`;
+  if (lpf) lpf.style.width = `${Math.round((mainCleared / 10) * 100)}%`;
+  const vis = lad.tier11Unlocked ? [...LADDER_TIERS, SECRET_TIER_11] : LADDER_TIERS;
+  if (ll) ll.innerHTML = vis.map(t => {
+    const unlocked = t.tier === 11 ? !!lad.tier11Unlocked : t.tier <= (lad.highestUnlocked || 1);
+    const isCleared = cleared.includes(t.tier), isCur = lad.tier === t.tier;
+    const pips = isCur ? Array.from({ length: 5 }).map((_, i) => `<span class="ladder-pip ${i < lad.wins ? 'w' : (i < lad.wins + lad.losses ? 'l' : '')}"></span>`).join('') : '';
+    const badge = t.secret ? `<span class="role-badge role-bankrupt">SECRET</span>` : (t.finale ? `<span class="role-badge role-tycoon">FINALE</span>` : `<span class="role-badge role-commoner">${t.diff.toUpperCase()}</span>`);
+    const botsHTML = t.bots.map((bn, i) => `<div class="ladder-bot-chip">${makePixelAvatar(t.px[i], 30)}<span class="ladder-bot-name">${bn}</span></div>`).join('');
+    return `<div class="ladder-row ${t.secret ? 'secret-tier' : (isCleared ? 'cleared' : (unlocked ? 'unlocked' : ''))}" style="opacity:${unlocked ? 1 : 0.45};">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <strong style="font-size:13px;color:#fff;">Tier ${t.tier}: ${t.name}${t.tier === 11 && lad.apexCrown ? ' 👑' : ''}</strong>
+          ${badge} ${isCleared ? `<span class="role-badge role-rich">CLEARED</span>` : ''}
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${pips ? `<div style="display:flex;gap:3px;">${pips}</div>` : ''}
+          <button type="button" class="lux-btn ${t.secret ? 'danger' : (unlocked ? 'gold' : '')}" style="padding:4px 10px;font-size:10px;" data-ladder-go="${t.tier}" ${unlocked ? '' : 'disabled'}>${unlocked ? 'PLAY ▶' : 'LOCKED'}</button>
+        </div>
+      </div>
+      <div class="ladder-avatars">${botsHTML}</div>
+    </div>`;
+  }).join('');
+  if (typeof onSelectTier === 'function') {
+    document.querySelectorAll('[data-ladder-go]').forEach(btn =>
+      btn.addEventListener('click', () => onSelectTier(Number(btn.dataset.ladderGo)))
+    );
+  }
+}
+
+export function renderLedger() {
+  const l = settings.ledger;
+  const wr = l.matches ? Math.round((l.wins / l.matches) * 100) : 0;
+  const xpInfo = getLevelInfo(settings.profile?.xp || 0);
+  const lb = $('ledger-body');
+  if (!lb) return;
+  lb.innerHTML = `<div style="padding:9px 10px;margin-bottom:8px;border-radius:8px;background:rgba(212,175,55,0.12);border:1px solid rgba(212,175,55,0.38);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+      <span class="xp-lv-pill">LV ${xpInfo.level}</span>
+      <span style="font-size:11px;color:var(--accent-hi);font-weight:700;">Total XP: ${settings.profile?.xp || 0} • Peak LV ${settings.profile?.bestLevel || 1}</span>
+    </div>
+    <div class="xp-bar-track"><div class="xp-bar-fill" style="width:${xpInfo.pct}%;"></div></div>
+    <div style="font-size:10px;color:var(--muted);margin-top:4px;">${xpInfo.currentXp} / ${xpInfo.neededXp} XP to Level ${xpInfo.level + 1}</div>
+  </div>
+  <div style="padding:8px 10px;margin-bottom:8px;border-radius:7px;background:linear-gradient(135deg,rgba(11,22,40,0.88),rgba(19,38,66,0.78));border:1px solid rgba(186,230,253,0.45);display:flex;align-items:center;justify-content:space-between;">
+    <span><span style="color:#7dd3fc;margin-right:5px;">◆</span>Perfect Games (3R/5R Sweep)</span>
+    <strong style="color:#bae6fd;font-size:13px;">${l.perfectGames || 0}</strong>
+  </div>
+  <div class="grid-2" style="margin-bottom:8px;">
+    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Matches: <strong>${l.matches}</strong></div>
+    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Wins: <strong>${l.wins} (${wr}%)</strong></div>
+    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Streak: <strong>${l.curStreak}</strong> (Best ${l.bestStreak})</div>
+    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">3♠ Snipes: <strong>${l.snipes}</strong></div>
+    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">8-Stops: <strong>${l.stops8}</strong></div>
+    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Revolutions: <strong>${l.revolutions}</strong></div>
+    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Bankrupts Caused: <strong>${l.bankruptCaused}</strong></div>
+    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Bankrupts Suffered: <strong>${l.bankruptSuffered}</strong></div>
+  </div>
+  <div style="padding:8px;background:rgba(0,0,0,0.35);border-radius:6px;font-size:11px;"><strong>By Difficulty:</strong> Easy ${l.byDiff.easy.w}/${l.byDiff.easy.m} • Med ${l.byDiff.medium.w}/${l.byDiff.medium.m} • Hard ${l.byDiff.hard.w}/${l.byDiff.hard.m} • Super ${l.byDiff.super.w}/${l.byDiff.super.m} • Expert ${(l.byDiff.expert?.w || 0)}/${(l.byDiff.expert?.m || 0)}</div>`;
+}
+
+export function syncSpeedUI() {
+  document.querySelectorAll('.spd-btn').forEach(b => b.classList.toggle('gold', b.dataset.spd === settings.speed));
+}
+
+export function syncRoundsUI() {
+  const tr = [1, 3, 5].includes(Number(settings.totalRounds)) ? Number(settings.totalRounds) : 3;
+  settings.totalRounds = tr;
+  state.totalRounds = tr;
+  document.querySelectorAll('.rnd-btn').forEach(b => b.classList.toggle('gold', Number(b.dataset.rounds) === tr));
+  const sm = $('btn-start-match');
+  if (sm) sm.textContent = tr === 1 ? 'PLAY 1 ROUND ▶' : `PLAY ${tr} ROUNDS ▶`;
+}
+
+export function syncSpecialArtUI() {
+  const onArt = settings.specialArt !== false;
+  ['btn-title-special', 'btn-modal-special'].forEach(id => {
+    const el = $(id);
+    if (el) { el.textContent = onArt ? 'ON' : 'OFF'; el.classList.toggle('cyan', onArt); }
+  });
+}
+
+export function syncSfxUI() {
+  const ts = $('btn-title-sfx'), gs = $('btn-game-sfx');
+  if (ts) ts.textContent = sfx.muted ? 'SFX: OFF' : 'SFX: ON';
+  if (gs) gs.textContent = sfx.muted ? 'MUTE' : 'SFX';
+}
+
+export function syncMusicUI() {
+  const b = $('music-toggle-btn');
+  if (!b) return;
+  b.classList.toggle('music-off', !music.enabled);
+  const ic = $('music-toggle-icon'), lb = $('music-toggle-label');
+  if (ic) ic.textContent = music.enabled ? '♪' : '♪̸';
+  if (lb) lb.textContent = music.enabled ? 'ON' : 'OFF';
+}
+
+export function syncNamesUI() {
+  for (let i = 0; i < 4; i++) {
+    const t = $(`name-${i}`), m = $(`m-name-${i}`);
+    if (t) t.value = settings.names[i];
+    if (m) m.value = settings.names[i];
+  }
+}

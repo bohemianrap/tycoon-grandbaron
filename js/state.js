@@ -1,0 +1,148 @@
+import {
+  SAVE_KEY, LIVE_KEY, SPEED_MS,
+  migrateBgmId, getLevelInfo, pick3Puns
+} from './config.js';
+import { sfx, music } from './audio.js';
+
+/* ==================== PERSISTENCE & LIVE STATE ==================== */
+export function defaultSettings() {
+  const p = pick3Puns();
+  return {
+    theme: 'emerald', felt: 'emerald', bgm: 'saloon', musicVol: 0.6, cardBack: 'bullion',
+    specialArt: true, speed: 'normal', totalRounds: 3, sfxMuted: false, musicOn: true,
+    names: ['YOU', p[0], p[1], p[2]],
+    profile: { xp: 0, bestLevel: 1, devExpertUnlocked: false },
+    ladder: { tier: 1, wins: 0, losses: 0, highestUnlocked: 1, clearedTiers: [], tier11Unlocked: false, apexCrown: false },
+    ledger: {
+      matches: 0, wins: 0, curStreak: 0, bestStreak: 0, perfectGames: 0,
+      byDiff: { easy: { w: 0, m: 0 }, medium: { w: 0, m: 0 }, hard: { w: 0, m: 0 }, super: { w: 0, m: 0 }, expert: { w: 0, m: 0 } },
+      tycoon: 0, rich: 0, poor: 0, beggar: 0,
+      bankruptCaused: 0, bankruptSuffered: 0, snipes: 0, stops8: 0, revolutions: 0
+    }
+  };
+}
+
+export function loadSettings() {
+  try {
+    const def = defaultSettings();
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return def;
+    const p = JSON.parse(raw);
+    const prof = { ...def.profile, ...(p.profile || {}) };
+    prof.xp = Math.max(0, Math.floor(Number(prof.xp) || 0));
+    prof.bestLevel = Math.max(1, Math.floor(Number(prof.bestLevel) || 1), getLevelInfo(prof.xp).level);
+    prof.devExpertUnlocked = !!(prof.devExpertUnlocked || p.devUnlockExpert);
+    const led = {
+      ...def.ledger,
+      ...(p.ledger || {}),
+      byDiff: { ...def.ledger.byDiff, ...((p.ledger && p.ledger.byDiff) || {}) }
+    };
+    led.perfectGames = Math.max(0, Math.floor(Number(led.perfectGames) || 0));
+    const vol = typeof p.musicVol === 'number' && !Number.isNaN(p.musicVol)
+      ? Math.max(0, Math.min(1, p.musicVol))
+      : 0.6;
+    return {
+      ...def, ...p,
+      bgm: migrateBgmId(p.bgm),
+      musicVol: vol,
+      names: Array.isArray(p.names) && p.names.length === 4 ? p.names : def.names,
+      profile: prof,
+      ladder: { ...def.ladder, ...(p.ladder || {}) },
+      ledger: led
+    };
+  } catch {
+    return defaultSettings();
+  }
+}
+
+export const settings = loadSettings();
+
+export function persistSettings() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(settings)); } catch {}
+}
+
+sfx.muted = !!settings.sfxMuted;
+music.enabled = settings.musicOn !== false;
+music.setVolume(settings.musicVol);
+music.setTrack(settings.bgm || 'saloon');
+
+export function isExpertUnlocked() {
+  return getLevelInfo(settings.profile?.xp || 0).level >= 10 || !!settings.profile?.devExpertUnlocked;
+}
+
+export const state = {
+  difficulty: 'medium', totalRounds: 3, ladderTier: null, fastFwd: false,
+  round: 1, humanTycoonRounds: 0, isFirstMoveOfRound: true, isRev: false, sortAsc: true,
+  players: [], prevRoles: ['commoner', 'commoner', 'commoner', 'commoner'],
+  turnIdx: 0, tablePlay: null, trickPlays: [null, null, null, null], lastTrickRecord: null,
+  lastAnimatedId: null, lastPlayerId: null, passed: [false, false, false, false],
+  finishOrder: [], playedCards: [], selectedUids: new Set(), hintUids: new Set(),
+  roundBadges: [], phase: 'title', timers: []
+};
+
+export function schedule(fn, ms) {
+  const mult = state.fastFwd ? 0.16 : (SPEED_MS[settings.speed] || 1.0);
+  const id = setTimeout(() => {
+    state.timers = state.timers.filter(t => t !== id);
+    fn();
+  }, Math.max(40, Math.round(ms * mult)));
+  state.timers.push(id);
+  return id;
+}
+
+export function clearTimers() {
+  state.timers.forEach(clearTimeout);
+  state.timers = [];
+}
+
+export function unseenJokers() {
+  return Math.max(0, 2 - state.playedCards.filter(c => c.isJoker).length);
+}
+
+export function nextActive(from) {
+  for (let s = 1; s <= 4; s++) {
+    const i = (from + s) % 4;
+    if (!state.players[i].finished && !state.players[i].bankrupt) return i;
+  }
+  return -1;
+}
+
+export function saveLiveState() {
+  if (!state.players || state.players.length !== 4) return;
+  const isSaveable =
+    state.phase === 'play' ||
+    state.phase === 'exchange' ||
+    (state.phase === 'roundEnd' && state.round < state.totalRounds);
+  if (!isSaveable) {
+    if (state.phase === 'roundEnd' && state.round >= state.totalRounds) clearLiveState();
+    return;
+  }
+  try {
+    localStorage.setItem(LIVE_KEY, JSON.stringify({
+      difficulty: state.difficulty, totalRounds: state.totalRounds, ladderTier: state.ladderTier,
+      round: state.round, humanTycoonRounds: state.humanTycoonRounds || 0,
+      isFirstMoveOfRound: state.isFirstMoveOfRound, isRev: state.isRev, sortAsc: state.sortAsc,
+      players: state.players, prevRoles: state.prevRoles, turnIdx: state.turnIdx, tablePlay: state.tablePlay,
+      trickPlays: state.trickPlays, lastTrickRecord: state.lastTrickRecord, lastPlayerId: state.lastPlayerId,
+      passed: state.passed, finishOrder: state.finishOrder, playedCards: state.playedCards,
+      roundBadges: state.roundBadges, phase: state.phase
+    }));
+  } catch {}
+}
+
+export function clearLiveState() {
+  try { localStorage.removeItem(LIVE_KEY); } catch {}
+}
+
+export function hasLiveState() {
+  try { return !!localStorage.getItem(LIVE_KEY); } catch { return false; }
+}
+
+export function readLiveState() {
+  try {
+    const raw = localStorage.getItem(LIVE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}

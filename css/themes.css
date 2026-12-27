@@ -1,0 +1,51 @@
+/* ==================== 6 LUXURY PARLOUR COLOR THEMES ==================== */
+:root, body[data-theme="emerald"] {
+  --bg-core: #0d3328; --bg-edge: #051410;
+  --surface: #0b221b; --surface-alt: #14382d;
+  --accent-main: #d4af37; --accent-alt: #f5d76e; --accent-hi: #34d399;
+  --danger: #dc2626; --paper: #faf7f0; --ink: #0a1410; --muted: #9eb5ac;
+  --border-accent: #d4af37; --shadow-hard: 0 6px 18px rgba(0,0,0,0.55);
+}
+body[data-theme="noir"] {
+  --bg-core: #241d16; --bg-edge: #0d0b09;
+  --surface: #171411; --surface-alt: #28221c;
+  --accent-main: #e5a93c; --accent-alt: #f7d070; --accent-hi: #f3e8d2;
+  --danger: #b91c1c; --paper: #faf6ee; --ink: #0c0a09; --muted: #b0a493;
+  --border-accent: #e5a93c;
+}
+body[data-theme="sapphire"] {
+  --bg-core: #11264f; --bg-edge: #070f21;
+  --surface: #0c1a36; --surface-alt: #182e59;
+  --accent-main: #3b82f6; --accent-alt: #f5c542; --accent-hi: #7dd3fc;
+  --danger: #dc2626; --paper: #f8fafc; --ink: #070d1c; --muted: #9bb1d6;
+  --border-accent: #f5c542;
+}
+body[data-theme="burgundy"] {
+  --bg-core: #3b101b; --bg-edge: #14060a;
+  --surface: #240a12; --surface-alt: #3d1421;
+  --accent-main: #be123c; --accent-alt: #f5c542; --accent-hi: #fda4af;
+  --danger: #ef4444; --paper: #fff8f5; --ink: #17060b; --muted: #cca0ab;
+  --border-accent: #f5c542;
+}
+body[data-theme="ivory"] {
+  --bg-core: #2e2a24; --bg-edge: #14120f;
+  --surface: #211e1a; --surface-alt: #363029;
+  --accent-main: #c29b48; --accent-alt: #f3e5ab; --accent-hi: #ffffff;
+  --danger: #b91c1c; --paper: #fcfaf5; --ink: #14120f; --muted: #c2b8a8;
+  --border-accent: #e5d29c;
+}
+body[data-theme="copper"] {
+  --bg-core: #2b1a14; --bg-edge: #0f0a08;
+  --surface: #1b120e; --surface-alt: #302019;
+  --accent-main: #d97742; --accent-alt: #f5be7a; --accent-hi: #38bdf8;
+  --danger: #dc2626; --paper: #faf5ef; --ink: #0f0a08; --muted: #bfaa99;
+  --border-accent: #d97742;
+}
+
+/* ==================== 6 INDEPENDENT TABLE FELT COLORS ==================== */
+body[data-felt="emerald"]  { --felt-mid: #0f4d36; --felt-edge: #052116; }
+body[data-felt="crimson"]  { --felt-mid: #5c1420; --felt-edge: #26060b; }
+body[data-felt="sapphire"] { --felt-mid: #12305c; --felt-edge: #061226; }
+body[data-felt="onyx"]     { --felt-mid: #1f2530; --felt-edge: #0d1016; }
+body[data-felt="burgundy"] { --felt-mid: #47172d; --felt-edge: #1e0812; }
+body[data-felt="slate"]    { --felt-mid: #1c3b36; --felt-edge: #0b1917; }

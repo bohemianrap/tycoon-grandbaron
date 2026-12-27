@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0d3328" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Tycoon" />
+<title>TYCOON — Grand Baron Edition</title>
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="./icons/icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./css/themes.css" />
+<link rel="stylesheet" href="./css/main.css" />
+</head>
+<body class="mode-title" data-theme="emerald" data-felt="emerald">
+
+<!-- Always-Visible Music Toggle -->
+<button id="music-toggle-btn" type="button" aria-label="Toggle Background Music">
+  <span id="music-toggle-icon">♪</span> <span id="music-toggle-label">ON</span>
+</button>
+<div id="mini-toast"></div>
+
+<!-- 2-Second Revolution Overlay -->
+<div id="revolution-banner">
+  <div id="rev-banner-strip" class="rev-banner-strip">
+    <div id="rev-banner-title" class="rev-title">REVOLUTION!</div>
+    <div id="rev-banner-sub" class="rev-sub">RANKS REVERSED: 2 → A → K ... → 3</div>
+  </div>
+</div>
+
+<!-- Secret Tier 11 Reveal Interruption -->
+<div id="secret-shark-overlay">
+  <div class="shark-card">
+    <div style="font-size:11px;font-weight:800;letter-spacing:0.22em;color:#ef4444;margin-bottom:6px;">WAIT A SECOND... CHALLENGER APPROACHING</div>
+    <div id="secret-shark-portraits" style="display:flex;justify-content:center;gap:12px;margin:12px 0;"></div>
+    <h2 class="font-display" style="margin:4px 0;font-size:26px;color:#fff;">SECRET TIER 11</h2>
+    <div style="font-size:14px;font-weight:800;color:#f87171;letter-spacing:0.12em;">APEX CARD SHARKS</div>
+    <p style="font-size:12px;color:#cbd5e1;margin:10px 0 16px;line-height:1.45;">
+      You thought you ruled the estate. <strong>Great White Greg</strong>, <strong>Hammerhead Hannah</strong>, and <strong>Mako Max</strong> want your crown. <strong>3 Hands • Win 3 of 5 • Super Hard.</strong>
+    </p>
+    <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+      <button id="btn-shark-accept" type="button" class="lux-btn danger" style="padding:10px 20px;font-size:13px;">FACE THE SHARKS ▶</button>
+      <button id="btn-shark-later" type="button" class="lux-btn">LADDER</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SCREEN 1: TITLE SCREEN ==================== -->
+<main id="title-screen">
+  <div class="title-wrap">
+    <header class="title-hero">
+      <div class="title-kicker">High-Roller Estate • Exact 54-Card Rules</div>
+      <h1 class="font-display">TYCOON</h1>
+      <div class="title-sub">Grand Baron Edition</div>
+    </header>
+
+    <div class="lux-panel" style="padding:15px;display:flex;flex-direction:column;gap:13px;">
+      <!-- Persistent XP & Level Progress Card -->
+      <div id="title-xp-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="title-xp-lv" class="xp-lv-pill">LV 1</span>
+            <span class="section-label" style="font-size:10.5px;">Grand Baron Prestige</span>
+          </div>
+          <span id="title-xp-text" style="font-size:11px;font-weight:700;color:var(--accent-hi);">0 / 250 XP</span>
+        </div>
+        <div class="xp-bar-track"><div id="title-xp-fill" class="xp-bar-fill" style="width:0%;"></div></div>
+      </div>
+
+      <div id="resume-wrap" style="display:none;align-items:center;justify-content:space-between;gap:8px;padding:9px;border-radius:9px;background:rgba(52,211,153,0.14);border:1.5px solid var(--accent-hi);">
+        <span style="font-size:12px;font-weight:700;color:var(--accent-hi);">Saved Match In Progress</span>
+        <button id="btn-resume" type="button" class="lux-btn cyan">RESUME ↺</button>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+          <span class="section-label">AI Difficulty</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="diff-desc" style="font-size:11px;color:var(--muted);">Balanced holds &amp; smart 8-Stops</span>
+            <button id="btn-dev-expert" type="button" class="lux-btn" style="padding:3px 8px;font-size:9.5px;">DEV: Unlock Expert</button>
+          </div>
+        </div>
+        <div class="grid-5" id="diff-selector">
+          <button type="button" data-diff="easy" class="lux-btn diff-btn">Easy</button>
+          <button type="button" data-diff="medium" class="lux-btn diff-btn gold">Medium</button>
+          <button type="button" data-diff="hard" class="lux-btn diff-btn">Hard</button>
+          <button type="button" data-diff="super" class="lux-btn diff-btn">Super Hard</button>
+          <button type="button" data-diff="expert" id="btn-diff-expert" class="lux-btn diff-btn diff-locked">🔒 Expert (Lv 10)</button>
+        </div>
+      </div>
+
+      <div style="padding:10px;border-radius:9px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <span class="section-label">Table Roster (Custom Names)</span>
+          <button id="btn-rand-names" type="button" class="lux-btn cyan" style="padding:4px 9px;font-size:10px;">Randomize Pun Names</button>
+        </div>
+        <div class="grid-4">
+          <div><label style="font-size:10px;color:var(--muted);font-weight:700;">YOU</label><input id="name-0" class="lux-input" type="text" maxlength="16" /></div>
+          <div><label style="font-size:10px;color:#38bdf8;font-weight:700;">WEST AI</label><input id="name-1" class="lux-input" type="text" maxlength="18" /></div>
+          <div><label style="font-size:10px;color:#fde047;font-weight:700;">NORTH AI</label><input id="name-2" class="lux-input" type="text" maxlength="18" /></div>
+          <div><label style="font-size:10px;color:#f472b6;font-weight:700;">EAST AI</label><input id="name-3" class="lux-input" type="text" maxlength="18" /></div>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span class="section-label">Parlour Color Theme</span>
+          <span id="theme-name-label" style="font-size:11px;color:var(--accent-hi);font-weight:700;">Emerald Vault</span>
+        </div>
+        <div class="grid-3" id="title-themes"></div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span class="section-label">Table Felt Color</span>
+          <span id="felt-name-label" style="font-size:11px;color:var(--accent-hi);font-weight:700;">Classic Emerald</span>
+        </div>
+        <div class="grid-3" id="title-felts"></div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span class="section-label">Parlour Music (BGM)</span>
+          <span id="bgm-name-label" style="font-size:11px;color:var(--accent-hi);font-weight:700;">Old Saloon</span>
+        </div>
+        <div class="grid-4" id="title-bgm"></div>
+        <div class="vol-row">
+          <label for="title-bgm-vol">Music Vol</label>
+          <input id="title-bgm-vol" class="vol-slider" type="range" min="0" max="100" step="5" value="60" aria-label="Music Volume" />
+          <span id="title-bgm-vol-pct" class="vol-pct">60%</span>
+        </div>
+      </div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span class="section-label">Card Back Design</span>
+          <span id="back-name-label" style="font-size:11px;color:var(--accent-hi);font-weight:700;">Gold Bullion</span>
+        </div>
+        <div class="back-strip" id="title-backs"></div>
+      </div>
+
+      <div style="padding:10px;border-radius:8px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <span class="section-label" style="font-size:10px;">Match Length</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;" id="title-rounds-btns">
+          <button type="button" data-rounds="1" class="lux-btn rnd-btn" style="padding:5px 10px;font-size:10px;">1 Round</button>
+          <button type="button" data-rounds="3" class="lux-btn rnd-btn gold" style="padding:5px 10px;font-size:10px;">3 Rounds</button>
+          <button type="button" data-rounds="5" class="lux-btn rnd-btn" style="padding:5px 10px;font-size:10px;">5 Rounds</button>
+        </div>
+      </div>
+
+      <div class="grid-2" style="gap:10px;">
+        <div style="padding:10px;border-radius:8px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span class="section-label" style="font-size:10px;">Play Speed</span>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+            <button type="button" data-spd="fast" class="lux-btn spd-btn" style="padding:4px 8px;font-size:10px;">Fast</button>
+            <button type="button" data-spd="normal" class="lux-btn spd-btn gold" style="padding:4px 8px;font-size:10px;">Normal</button>
+            <button type="button" data-spd="relaxed" class="lux-btn spd-btn" style="padding:4px 8px;font-size:10px;">Relaxed</button>
+          </div>
+        </div>
+        <div style="padding:10px;border-radius:8px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span class="section-label" style="font-size:10px;">Special Card Art</span>
+          <button id="btn-title-special" type="button" class="lux-btn cyan" style="padding:4px 12px;font-size:10px;">ON</button>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.12);">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="btn-title-ladder" type="button" class="lux-btn cyan">Ladder</button>
+          <button id="btn-title-rules" type="button" class="lux-btn">? Rules</button>
+          <button id="btn-title-ledger" type="button" class="lux-btn">Ledger</button>
+          <button id="btn-title-sfx" type="button" class="lux-btn">SFX: ON</button>
+        </div>
+        <button id="btn-start-match" type="button" class="lux-btn gold" style="padding:10px 24px;font-size:15px;">PLAY 3 ROUNDS ▶</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ==================== SCREEN 2: GAME TABLE ==================== -->
+<main id="game-screen">
+  <header class="game-header">
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span id="hud-round" class="hud-pill">R1/3</span>
+      <span id="hud-rev" class="rev-pill">⚡ REV</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:4px;">
+      <button id="btn-last-trick" type="button" class="hdr-btn">LAST</button>
+      <button id="btn-open-theme" type="button" class="hdr-btn" title="Theme & Audio">🎨</button>
+      <button id="btn-open-back" type="button" class="hdr-btn">BACK</button>
+      <button id="btn-open-ledger" type="button" class="hdr-btn">★</button>
+      <button id="btn-open-rules" type="button" class="hdr-btn">?</button>
+      <button id="btn-game-sfx" type="button" class="hdr-btn">SFX</button>
+      <button id="btn-exit-menu" type="button" class="hdr-btn exit">MENU</button>
+    </div>
+  </header>
+
+  <div id="table-stage">
+    <div id="opp-mobile-strip"></div>
+    <div id="desk-top"></div>
+    <div id="arena-row">
+      <div id="desk-left"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;">
+        <div id="cross-arena">
+          <div id="arm-2" class="cross-arm arm-north"></div>
+          <div id="arm-1" class="cross-arm arm-west"></div>
+          <div id="arm-3" class="cross-arm arm-east"></div>
+          <div id="arm-0" class="cross-arm arm-south"></div>
+          <div id="pile-empty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:20;">
+            <div id="pile-callout" class="hud-pill" style="background:rgba(0,0,0,0.72);">DEALING...</div>
+          </div>
+        </div>
+        <div id="pile-status" class="pile-status" style="opacity:0;"></div>
+      </div>
+      <div id="desk-right"></div>
+    </div>
+
+    <div class="player-bar">
+      <div class="player-meta">
+        <div class="player-badge">
+          <span id="p-lv" class="xp-lv-pill" style="padding:1px 5px;font-size:9px;">LV 1</span>
+          <span id="p-role" class="role-badge role-commoner">COMMONER</span>
+          <span id="p-name" style="color:#fff;">YOU</span>
+          <span id="p-score" style="color:var(--accent-alt);">0 PTS</span>
+          <span id="p-pass-flag" style="display:none;font-size:9px;background:#dc2626;color:#fff;padding:1px 5px;border-radius:3px;">PASS</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="btn-fast-fwd" type="button" class="lux-btn cyan" style="display:none;padding:3px 9px;font-size:10px;">⏩ FAST FORWARD</button>
+          <button id="btn-edit-names" type="button" style="background:none;border:none;color:var(--muted);font-size:10px;font-weight:700;text-decoration:underline;">EDIT NAMES</button>
+        </div>
+      </div>
+      <div class="action-row">
+        <button id="btn-play" type="button" class="lux-btn gold" disabled>PLAY</button>
+        <button id="btn-pass" type="button" class="lux-btn danger" disabled>PASS</button>
+        <button id="btn-hint" type="button" class="lux-btn cyan" disabled>HINT</button>
+        <button id="btn-clear" type="button" class="lux-btn" disabled>✕</button>
+        <button id="btn-sort" type="button" class="lux-btn">↑</button>
+      </div>
+    </div>
+    <div id="player-hand-wrap"><div id="player-hand"></div></div>
+  </div>
+</main>
+
+<!-- ==================== MODALS (DIRECT CHILDREN OF BODY) ==================== -->
+<div id="modal-ladder" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:600px;">
+    <div class="modal-head">
+      <div>
+        <div id="ladder-progress-label" style="font-size:10px;font-weight:700;letter-spacing:0.16em;color:var(--accent-hi);">0/10 CLEARED • 3 HANDS • WIN 3/5</div>
+        <h3>The Grand Baron's Climb</h3>
+      </div>
+      <button id="btn-close-ladder" type="button" class="close-x">✕</button>
+    </div>
+    <div class="prog-bar"><div id="ladder-prog-fill" class="prog-fill" style="width:0%;"></div></div>
+    <div id="ladder-list" class="ladder-track"></div>
+  </div>
+</div>
+
+<div id="modal-exchange" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:600px;">
+    <div class="modal-head"><h3>Mandatory Card Exchange</h3><span style="font-size:10px;font-weight:700;color:var(--accent-hi);">NORMAL ORDER</span></div>
+    <div id="exchange-desc" style="font-size:13px;line-height:1.45;margin-bottom:10px;"></div>
+    <div id="exchange-cards" style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:92px;padding:6px 0;"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px;"><button id="btn-exchange-ok" type="button" class="lux-btn gold">CONFIRM</button></div>
+  </div>
+</div>
+
+<div id="modal-standings" class="lux-modal">
+  <div id="money-burst-layer"></div>
+  <div id="standings-card" class="lux-modal-card" style="max-width:500px;">
+    <div class="modal-head">
+      <div>
+        <div id="standings-sub" style="font-size:10px;font-weight:700;letter-spacing:0.16em;color:var(--accent-hi);">ROUND COMPLETE</div>
+        <h3 id="standings-title" style="font-size:24px;">STANDINGS</h3>
+      </div>
+      <button id="btn-close-standings" type="button" class="close-x">✕</button>
+    </div>
+    <div id="standings-list" style="display:flex;flex-direction:column;gap:7px;"></div>
+    <div id="standings-xp" style="display:none;"></div>
+    <div id="standings-badges" style="display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:10px;"></div>
+    <div style="display:flex;justify-content:center;gap:8px;margin-top:16px;">
+      <button id="btn-standings-next" type="button" class="lux-btn gold" style="padding:10px 24px;font-size:14px;">NEXT ROUND ▶</button>
+      <button id="btn-standings-menu" type="button" class="lux-btn" style="display:none;padding:10px 18px;">TITLE</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-theme" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:460px;">
+    <div class="modal-head"><h3>Theme &amp; Table Style</h3><button id="btn-close-theme" type="button" class="close-x">✕</button></div>
+    <div class="section-label" style="margin-bottom:6px;">Parlour Accent Theme</div>
+    <div class="grid-2" id="modal-themes"></div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);">
+      <div class="section-label" style="margin-bottom:6px;">Table Felt Color</div>
+      <div class="grid-2" id="modal-felts"></div>
+    </div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);">
+      <div class="section-label" style="margin-bottom:6px;">Parlour Music (BGM)</div>
+      <div class="grid-2" id="modal-bgm"></div>
+      <div class="vol-row">
+        <label for="modal-bgm-vol">Music Vol</label>
+        <input id="modal-bgm-vol" class="vol-slider" type="range" min="0" max="100" step="5" value="60" aria-label="Music Volume" />
+        <span id="modal-bgm-vol-pct" class="vol-pct">60%</span>
+      </div>
+    </div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+      <span class="section-label">Play Speed</span>
+      <div style="display:flex;gap:5px;">
+        <button type="button" data-spd="fast" class="lux-btn spd-btn" style="padding:4px 8px;font-size:10px;">Fast</button>
+        <button type="button" data-spd="normal" class="lux-btn spd-btn" style="padding:4px 8px;font-size:10px;">Normal</button>
+        <button type="button" data-spd="relaxed" class="lux-btn spd-btn" style="padding:4px 8px;font-size:10px;">Relaxed</button>
+      </div>
+    </div>
+    <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;">
+      <span class="section-label">Special Card Art</span>
+      <button id="btn-modal-special" type="button" class="lux-btn cyan" style="padding:4px 12px;font-size:11px;">ON</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-back" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:420px;">
+    <div class="modal-head"><h3>Select Card Back</h3><button id="btn-close-back" type="button" class="close-x">✕</button></div>
+    <div class="grid-3" id="modal-backs"></div>
+  </div>
+</div>
+
+<div id="modal-names" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:420px;">
+    <div class="modal-head"><h3>Edit Table Names</h3><button id="btn-close-names" type="button" class="close-x">✕</button></div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div><label style="font-size:10px;color:var(--muted);font-weight:700;">YOU</label><input id="m-name-0" class="lux-input" type="text" maxlength="16" /></div>
+      <div><label style="font-size:10px;color:#38bdf8;font-weight:700;">WEST AI</label><input id="m-name-1" class="lux-input" type="text" maxlength="18" /></div>
+      <div><label style="font-size:10px;color:#fde047;font-weight:700;">NORTH AI</label><input id="m-name-2" class="lux-input" type="text" maxlength="18" /></div>
+      <div><label style="font-size:10px;color:#f472b6;font-weight:700;">EAST AI</label><input id="m-name-3" class="lux-input" type="text" maxlength="18" /></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:14px;">
+      <button id="btn-m-rand-names" type="button" class="lux-btn cyan">Randomize</button>
+      <button id="btn-m-save-names" type="button" class="lux-btn gold">Save Names</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-last" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:440px;">
+    <div class="modal-head"><h3>Last Cleared Trick</h3><button id="btn-close-last" type="button" class="close-x">✕</button></div>
+    <div id="last-trick-body" style="font-size:13px;color:var(--muted);">No trick has cleared yet this round.</div>
+  </div>
+</div>
+
+<div id="modal-rules" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:560px;">
+    <div class="modal-head"><h3>Grand Baron Tycoon Rules</h3><button id="btn-close-rules" type="button" class="close-x">✕</button></div>
+    <div style="font-size:12.5px;line-height:1.5;color:var(--paper);">
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div style="padding:8px;background:rgba(0,0,0,0.35);border-left:3px solid var(--accent-alt);border-radius:6px;">
+          <div style="color:var(--accent-alt);font-weight:700;font-size:11px;">NORMAL ORDER</div>
+          <div style="font-size:11px;">3 &lt; 4 &lt; 5 &lt; 6 &lt; 7 &lt; 8 &lt; 9 &lt; 10 &lt; J &lt; Q &lt; K &lt; A &lt; 2 &lt; Joker</div>
+        </div>
+        <div style="padding:8px;background:rgba(0,0,0,0.35);border-left:3px solid #00e5ff;border-radius:6px;">
+          <div style="color:#00e5ff;font-weight:700;font-size:11px;">REVOLUTION ORDER</div>
+          <div style="font-size:11px;">2 &lt; A &lt; K &lt; Q &lt; J &lt; 10 &lt; 9 &lt; 8 &lt; 7 &lt; 6 &lt; 5 &lt; 4 &lt; 3 &lt; Joker</div>
+        </div>
+      </div>
+      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;">
+        <li><strong>Deck:</strong> 54 cards (52 + 2 Jokers), dealt 14/14/13/13. Round 1 lead must include <strong>3♦</strong>; Round 2+ led by <strong>Beggar</strong>.</li>
+        <li><strong>Combos:</strong> Play 1–4 of a kind only. Jokers are wild.</li>
+        <li><strong>3♠ Reversal:</strong> Beats a <strong>Single Joker ONLY</strong> and clears the table. Double Joker is unbeatable.</li>
+        <li><strong>8-Stop:</strong> Any combo of effective rank <strong>8</strong> clears the table immediately.</li>
+        <li><strong>Revolution:</strong> Any 4-of-a-kind flips rank order (Quad 8 triggers both Revolution and 8-Stop).</li>
+        <li><strong>Bankruptcy (R2+):</strong> If anyone finishes before the defending <strong>Tycoon</strong>, the Tycoon drops to <strong>Beggar (0 pts)</strong>!</li>
+        <li><strong>Scoring:</strong> ♛ Tycoon +30 • ◆ Rich +20 • ◉ Poor +10 • ▽ Beggar 0. Final standings rank by <strong>Total Score</strong>.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div id="modal-ledger" class="lux-modal">
+  <div class="lux-modal-card" style="max-width:480px;">
+    <div class="modal-head"><h3>Grand Baron Ledger</h3><button id="btn-close-ledger" type="button" class="close-x">✕</button></div>
+    <div id="ledger-body" style="font-size:12px;"></div>
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:14px;">
+      <span id="reset-confirm-msg" style="display:none;font-size:11px;color:#fca5a5;font-weight:700;">Tap again to wipe ledger &amp; XP</span>
+      <button id="btn-reset-ledger" type="button" class="lux-btn danger">Reset Ledger</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
