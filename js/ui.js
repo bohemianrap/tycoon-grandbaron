@@ -430,7 +430,8 @@ export function renderBackUI() {
   if (lbl) lbl.textContent = (CARD_BACKS.find(b => b.id === settings.cardBack) || CARD_BACKS[0]).name;
   const bfn = b => `<button type="button" class="back-pick ${b.id === settings.cardBack ? 'active' : ''}" data-bp="${b.id}"><div class="card-back-tile preview">${b.svg}</div><span>${b.name}</span></button>`;
   const tb = $('title-backs'), mb = $('modal-backs');
-  if (tb) tb.innerHTML = CARD_BACKS.map(bfn).join('');
+  const prevScroll = tb ? tb.scrollLeft : 0;
+  if (tb) { tb.innerHTML = CARD_BACKS.map(bfn).join(''); tb.scrollLeft = prevScroll; }
   if (mb) mb.innerHTML = CARD_BACKS.map(bfn).join('');
   document.querySelectorAll('[data-bp]').forEach(b => b.addEventListener('click', () => {
     sfx.unlock(); sfx.click();
