@@ -135,7 +135,7 @@ body.revolution.mode-game #game-screen {
 /* 2x2 Big Tactile Game Buttons */
 .home-grid {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 }
 .big-btn {
   position: relative;
@@ -258,8 +258,8 @@ body.revolution.mode-game #game-screen {
 }
 .rules-pill-btn:hover { color: var(--accent-alt); border-color: var(--accent-alt); background: rgba(0,0,0,0.5); }
 .build-stamp {
-  font-size: 10px; font-weight: 600; letter-spacing: 0.16em;
-  text-transform: uppercase; color: var(--muted); opacity: 0.58;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--muted); opacity: 0.78;
 }
 
 /* Sub-View Header & Panels */
@@ -349,8 +349,8 @@ body.revolution.mode-game #game-screen {
 .front-grid .front-pick, .back-grid .back-pick { max-width: none; width: 100%; }
 
 @media (max-width: 520px) {
-  .home-grid { gap: 11px; }
-  .big-btn { min-height: 116px; padding: 15px 10px 14px; border-radius: 16px; }
+  .home-grid { gap: 14px; }
+  .big-btn { min-height: 118px; padding: 15px 10px 14px; border-radius: 16px; }
   .rounds-grid { grid-template-columns: 1fr; }
   .opt-preview-bar { flex-direction: column; align-items: flex-start; }
   .opt-tab { font-size: 10px; padding: 7px 6px; letter-spacing: 0.05em; }

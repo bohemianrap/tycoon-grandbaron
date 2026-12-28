@@ -14,6 +14,7 @@ import {
 import {
   $, on, showToast, showRevolutionBanner, setRevolution, showSpeech,
   startMoneyFountain, stopMoneyFountain, openModal, closeModal, closeAllModals,
+  navInit, navReplace, navPopIf, navConsumeSuppressedPop, navSyncDepthFromState, getOpenDismissibleModals,
   checkLiveState, setTitleView, setOptionsTab, renderHomeSummaries, renderOptionsPreview,
   renderCard, renderTable, layoutPlayerHand, renderPlayerHand,
   updateButtons, renderXPUI, syncDifficultyUI, renderThemeUI, renderFeltUI,
@@ -24,14 +25,17 @@ import {
 let resetConfirmArmed = false;
 
 /* ==================== MATCH LIFECYCLE ==================== */
-function goToTitle() {
+function goToTitle(opts = {}) {
   stopMoneyFountain();
   clearTimers();
   closeAllModals();
   setRevolution(false);
   state.phase = 'title';
   document.body.className = 'mode-title';
-  setTitleView('home');
+  setTitleView('home', { skipNav: true });
+  if (!opts.fromPop && !opts.skipNavPop) {
+    navPopIf(st => st.tycoonNav === 'game' || st.tycoonNav === 'view' || st.tycoonNav === 'modal');
+  }
   renderXPUI();
   syncDifficultyUI();
   renderBackUI();
@@ -62,6 +66,7 @@ function startMatch() {
   }));
   document.body.className = 'mode-game';
   closeAllModals();
+  navReplace('game');
   startRound();
 }
 
@@ -96,6 +101,7 @@ function startLadderMatch(tierNum) {
   }));
   document.body.className = 'mode-game';
   closeAllModals();
+  navReplace('game');
   startRound();
 }
 
@@ -124,6 +130,7 @@ function resumeLiveState() {
     state.fastFwd = false;
     setRevolution(!!state.isRev);
     document.body.className = `mode-game${state.isRev ? ' revolution' : ''}`;
+    navReplace('game');
     if (state.phase === 'roundEnd' && state.round < state.totalRounds) {
       state.round++;
       startRound();
@@ -733,8 +740,8 @@ function finishRound() {
               else if (ladderOutcome.status === 'cleared') showToast(`Tier ${ladderOutcome.tier} Cleared!`);
               else if (ladderOutcome.status === 'lost') showToast(`Defeated on Tier ${ladderOutcome.tier}.`);
               renderLadderModal(startLadderMatch);
-              goToTitle();
-              openModal('modal-ladder');
+              goToTitle({ skipNavPop: true });
+              openModal('modal-ladder', { replaceNav: true });
             }
           } else {
             startMatch();
@@ -790,8 +797,9 @@ function initApp() {
     renderXPUI();
     syncDifficultyUI();
     checkLiveState();
+    navInit();
     setOptionsTab('cards');
-    setTitleView('home');
+    setTitleView('home', { skipNav: true });
     renderHomeSummaries();
     renderOptionsPreview();
     const syncedAchs = evaluateAchievements(settings);
@@ -817,10 +825,45 @@ function initApp() {
       sfx.click();
       setOptionsTab(btn.dataset.optTab);
     }));
+    window.addEventListener('popstate', (e) => {
+      if (navConsumeSuppressedPop()) return;
+      navSyncDepthFromState(e.state);
+      const sharkOv = $('secret-shark-overlay');
+      if (sharkOv && sharkOv.classList.contains('show')) {
+        sharkOv.classList.remove('show');
+        return;
+      }
+      const openDismissible = getOpenDismissibleModals();
+      if (openDismissible.length > 0) {
+        closeModal(openDismissible[openDismissible.length - 1], { fromPop: true });
+        return;
+      }
+      if (state.phase !== 'title') {
+        const stModal = $('modal-standings');
+        if (stModal && stModal.classList.contains('open')) {
+          stopMoneyFountain();
+          closeModal('modal-standings', { fromPop: true });
+          goToTitle({ fromPop: true });
+          return;
+        }
+        saveLiveState();
+        goToTitle({ fromPop: true });
+        showToast('Match saved — tap Resume anytime');
+        return;
+      }
+      const ts = $('title-screen');
+      if (ts && ts.getAttribute('data-title-view') !== 'home') {
+        setTitleView('home', { fromPop: true });
+      }
+    });
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
+      const openDismissible = getOpenDismissibleModals();
+      if (openDismissible.length > 0) {
+        closeModal(openDismissible[openDismissible.length - 1]);
+        return;
+      }
       if (state.phase !== 'title') return;
-      if (document.querySelector('.lux-modal.open')) return;
       const ts = $('title-screen');
       if (ts && ts.getAttribute('data-title-view') !== 'home') setTitleView('home');
     });
@@ -1063,7 +1106,16 @@ function initApp() {
 
   try {
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      const hadController = !!navigator.serviceWorker.controller;
+      let swReloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || swReloaded) return;
+        swReloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => { try { reg.update(); } catch {} })
+        .catch(() => {});
     }
   } catch {}
 }
