@@ -96,6 +96,82 @@ export function checkLiveState() {
   if (rw) rw.style.display = hasLiveState() ? 'flex' : 'none';
 }
 
+const DIFF_SHORT = { easy: 'Easy', medium: 'Medium', hard: 'Hard', super: 'Super', expert: 'Expert' };
+
+export function renderHomeSummaries() {
+  const playMeta = $('home-play-meta');
+  if (playMeta) {
+    const dLabel = DIFF_SHORT[state.difficulty] || 'Medium';
+    const tr = [1, 3, 5].includes(Number(settings.totalRounds)) ? Number(settings.totalRounds) : 3;
+    const rLabel = tr === 1 ? '1 Round' : `Bo${tr}`;
+    playMeta.textContent = `${dLabel} • ${rLabel}`;
+  }
+  const ladderMeta = $('home-ladder-meta');
+  if (ladderMeta) {
+    const lad = settings.ladder || {};
+    const cleared = Array.isArray(lad.clearedTiers) ? lad.clearedTiers : [];
+    const mainCleared = cleared.filter(t => t <= 10).length;
+    if (lad.apexCrown) ladderMeta.textContent = '👑 Apex Crown';
+    else if (lad.tier11Unlocked) ladderMeta.textContent = '10/10 • Secret T11';
+    else ladderMeta.textContent = `${mainCleared}/10 Cleared`;
+  }
+  const optMeta = $('home-options-meta');
+  if (optMeta) {
+    const theme = THEMES.find(t => t.id === settings.theme) || THEMES[0];
+    optMeta.textContent = theme.name;
+  }
+}
+
+export function renderOptionsPreview() {
+  const frontEl = $('opt-preview-front');
+  const backEl = $('opt-preview-back');
+  const sumEl = $('opt-preview-summary');
+  const curFront = getCardFront(settings.cardFront);
+  const curBack = CARD_BACKS.find(b => b.id === settings.cardBack) || CARD_BACKS[0];
+  const curTheme = THEMES.find(t => t.id === settings.theme) || THEMES[0];
+  const curFelt = FELT_COLORS.find(f => f.id === settings.felt) || FELT_COLORS[0];
+  const curBgm = BGM_TRACKS.find(b => b.id === settings.bgm) || BGM_TRACKS[0];
+  if (frontEl) frontEl.innerHTML = renderFrontPreview(curFront);
+  if (backEl) backEl.innerHTML = getBackSVG(curBack.id);
+  if (sumEl) {
+    sumEl.innerHTML = [
+      `Theme: ${curTheme.name}`,
+      `Felt: ${curFelt.name}`,
+      `Front: ${curFront.name}`,
+      `Back: ${curBack.name}`,
+      `♪ ${curBgm.name}`
+    ].map(t => `<span class="opt-chip">${t}</span>`).join('');
+  }
+}
+
+export function setTitleView(viewName) {
+  const valid = viewName === 'play' || viewName === 'options' ? viewName : 'home';
+  const screen = $('title-screen');
+  if (screen) {
+    screen.setAttribute('data-title-view', valid);
+    screen.scrollTop = 0;
+  }
+  ['home', 'play', 'options'].forEach(v => {
+    const el = $(`view-${v}`);
+    if (el) el.classList.toggle('active', v === valid);
+  });
+  renderHomeSummaries();
+  if (valid === 'options') renderOptionsPreview();
+}
+
+export function setOptionsTab(tabName) {
+  const valid = tabName === 'table' || tabName === 'audio' ? tabName : 'cards';
+  document.querySelectorAll('.opt-tab').forEach(btn => {
+    const isAct = btn.dataset.optTab === valid;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+  });
+  ['cards', 'table', 'audio'].forEach(t => {
+    const pane = $(`opt-pane-${t}`);
+    if (pane) pane.classList.toggle('active', t === valid);
+  });
+}
+
 /* ==================== CARD & TABLE RENDERING ==================== */
 export function renderCard(c, o = {}) {
   const cls = ['p-card'];
@@ -398,6 +474,7 @@ export function syncDifficultyUI() {
   }
   document.querySelectorAll('.diff-btn').forEach(x => x.classList.toggle('gold', x.dataset.diff === state.difficulty));
   if (descEl) descEl.textContent = DIFF_DESC[state.difficulty] || '';
+  renderHomeSummaries();
 }
 
 export function renderThemeUI() {
@@ -414,6 +491,8 @@ export function renderThemeUI() {
     persistSettings();
     renderThemeUI();
   }));
+  renderHomeSummaries();
+  renderOptionsPreview();
 }
 
 export function renderFeltUI() {
@@ -430,6 +509,7 @@ export function renderFeltUI() {
     persistSettings();
     renderFeltUI();
   }));
+  renderOptionsPreview();
 }
 
 export function syncVolumeUI() {
@@ -454,6 +534,7 @@ export function renderBGMUI() {
     renderBGMUI();
   }));
   syncVolumeUI();
+  renderOptionsPreview();
 }
 
 export function renderFrontUI() {
@@ -476,12 +557,16 @@ export function renderFrontUI() {
     renderFrontUI();
     if (state.players.length) renderTable();
   }));
+  renderOptionsPreview();
 }
 
 export function renderBackUI() {
   const curBack = CARD_BACKS.find(b => b.id === settings.cardBack) || CARD_BACKS[0];
-  const lbl = $('back-name-label');
-  if (lbl) lbl.textContent = curBack.specialEdition ? `${curBack.name} ★ T${curBack.unlockTier}` : curBack.name;
+  const backText = curBack.specialEdition ? `${curBack.name} ★ T${curBack.unlockTier}` : curBack.name;
+  ['back-name-label', 'modal-back-name-label'].forEach(id => {
+    const el = $(id);
+    if (el) el.textContent = backText;
+  });
   const devBtn = $('btn-dev-backs');
   if (devBtn) {
     const devOn = !!settings.profile?.devBacksUnlocked;
@@ -518,6 +603,7 @@ export function renderBackUI() {
     renderBackUI();
     if (state.players.length) renderTable();
   }));
+  renderOptionsPreview();
 }
 
 export function showCardBackUnlockPopup(back, onDone) {
@@ -736,6 +822,7 @@ export function syncRoundsUI() {
   document.querySelectorAll('.rnd-btn').forEach(b => b.classList.toggle('gold', Number(b.dataset.rounds) === tr));
   const sm = $('btn-start-match');
   if (sm) sm.textContent = tr === 1 ? 'PLAY 1 ROUND ▶' : `PLAY ${tr} ROUNDS ▶`;
+  renderHomeSummaries();
 }
 
 export function syncSpecialArtUI() {

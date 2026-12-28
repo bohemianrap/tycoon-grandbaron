@@ -99,7 +99,7 @@ export const AI_STYLE_META = {
 export const LADDER_ACTS = [
   { id: 1, title: 'ACT I — FOUNDATIONS', sub: 'Increasing AI Strength • Best of 1', tiers: [1, 2, 3] },
   { id: 2, title: 'ACT II — PLAYSTYLE DOJO', sub: 'Master 4 Distinct Playstyles • Best of 3', tiers: [4, 5, 6, 7] },
-  { id: 3, title: 'ACT III — GRAND BARON GAUNTLET', sub: 'Escalating Elite AI & Mixed Finale • Best of 5', tiers: [8, 9, 10] },
+  { id: 3, title: 'ACT III — THE ROYAL GAUNTLET', sub: 'Escalating Elite AI & Mixed Finale • Best of 5', tiers: [8, 9, 10] },
   { id: 4, title: 'SECRET — APEX PREDATORS', sub: '3 Mixed-Style Expert Sharks • Best of 5', tiers: [11] }
 ];
 

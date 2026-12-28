@@ -13,7 +13,8 @@ import {
 import {
   $, on, showToast, showRevolutionBanner, setRevolution, showSpeech,
   startMoneyFountain, stopMoneyFountain, openModal, closeModal, closeAllModals,
-  checkLiveState, renderCard, renderTable, layoutPlayerHand, renderPlayerHand,
+  checkLiveState, setTitleView, setOptionsTab, renderHomeSummaries, renderOptionsPreview,
+  renderCard, renderTable, layoutPlayerHand, renderPlayerHand,
   updateButtons, renderXPUI, syncDifficultyUI, renderThemeUI, renderFeltUI,
   renderBGMUI, syncVolumeUI, renderFrontUI, renderBackUI, showCardBackUnlockPopup, renderLadderModal, renderLedger,
   syncSpeedUI, syncRoundsUI, syncSpecialArtUI, syncSfxUI, syncMusicUI, syncNamesUI
@@ -29,6 +30,7 @@ function goToTitle() {
   setRevolution(false);
   state.phase = 'title';
   document.body.className = 'mode-title';
+  setTitleView('home');
   renderXPUI();
   syncDifficultyUI();
   renderBackUI();
@@ -599,8 +601,8 @@ function finishRound() {
       if (ladderOutcome) {
         if (ladderOutcome.status === 'continue') nb.textContent = `NEXT MATCH (${ladderOutcome.wins}–${ladderOutcome.losses}) ▶`;
         else if (ladderOutcome.status === 'secret_reveal') nb.textContent = 'CLAIM CROWN ▶';
-        else if (ladderOutcome.status === 'lost') nb.textContent = 'LADDER ▶';
-        else nb.textContent = 'CONTINUE LADDER ▶';
+        else if (ladderOutcome.status === 'lost') nb.textContent = 'THRONE RUN ▶';
+        else nb.textContent = 'CONTINUE RUN ▶';
       } else {
         nb.textContent = 'PLAY AGAIN ▶';
       }
@@ -683,7 +685,31 @@ function initApp() {
     renderXPUI();
     syncDifficultyUI();
     checkLiveState();
+    setOptionsTab('cards');
+    setTitleView('home');
+    renderHomeSummaries();
+    renderOptionsPreview();
   } catch (e) { console.error('UI render init error:', e); }
+
+  try {
+    on('btn-nav-play', 'click', () => { sfx.unlock(); sfx.click(); setTitleView('play'); });
+    on('btn-nav-options', 'click', () => { sfx.unlock(); sfx.click(); setTitleView('options'); });
+    on('btn-play-back', 'click', () => { sfx.unlock(); sfx.click(); setTitleView('home'); });
+    on('btn-play-back-foot', 'click', () => { sfx.unlock(); sfx.click(); setTitleView('home'); });
+    on('btn-options-back', 'click', () => { sfx.unlock(); sfx.click(); setTitleView('home'); });
+    document.querySelectorAll('.opt-tab').forEach(btn => btn.addEventListener('click', () => {
+      sfx.unlock();
+      sfx.click();
+      setOptionsTab(btn.dataset.optTab);
+    }));
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (state.phase !== 'title') return;
+      if (document.querySelector('.lux-modal.open')) return;
+      const ts = $('title-screen');
+      if (ts && ts.getAttribute('data-title-view') !== 'home') setTitleView('home');
+    });
+  } catch (e) { console.error('Navigation init error:', e); }
 
   try {
     document.querySelectorAll('.diff-btn').forEach(b => b.addEventListener('click', () => {
@@ -822,7 +848,7 @@ function initApp() {
   } catch (e) { console.error('Gameplay controls init error:', e); }
 
   try {
-    on('btn-title-ladder', 'click', () => { renderLadderModal(startLadderMatch); openModal('modal-ladder'); });
+    on('btn-title-ladder', 'click', () => { sfx.unlock(); sfx.click(); renderLadderModal(startLadderMatch); openModal('modal-ladder'); });
     on('btn-close-ladder', 'click', () => closeModal('modal-ladder'));
     on('btn-shark-accept', 'click', () => { const ov = $('secret-shark-overlay'); if (ov) ov.classList.remove('show'); startLadderMatch(11); });
     on('btn-shark-later', 'click', () => {

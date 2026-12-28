@@ -1,7 +1,7 @@
 {
-  "name": "TYCOON — Grand Baron Edition",
-  "short_name": "Tycoon GB",
-  "description": "Offline-first, ad-free 4-player Tycoon (Daifugō) card game with exact 54-card rules.",
+  "name": "TYCOON ROYALE",
+  "short_name": "Tycoon Royale",
+  "description": "Offline-first, ad-free 4-player Tycoon Royale (Daifugō) card game with exact 54-card rules.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
