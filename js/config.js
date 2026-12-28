@@ -66,26 +66,200 @@ export const PUN_NAMES = [
   'Syndicate Sal','High-Yield Hank','Croupier Cooper','Two-Pair Tony','Diamond Dan'
 ];
 
-/* XP & LEVELING CONSTANTS */
-export const XP_BASE_BY_PLACE = [120, 35, -30, -95];
+/* XP, LEVELING, PRESTIGE & ACHIEVEMENT CONSTANTS */
+export const XP_BASE_BY_PLACE = [120, 80, 40, 20];
 export const XP_DIFF_MULT = { easy: 0.75, medium: 1.0, hard: 1.4, super: 2.0, expert: 2.6 };
 export const XP_ROUND_MULT = { 1: 0.5, 3: 1.0, 5: 1.4 };
+export const XP_PLAY_BONUS = {
+  snipe: 20,
+  revolution: 15,
+  stop8: 5,
+  stop8MaxCount: 4,
+  bankrupt: 30,
+  comeback: 35
+};
+export const MAX_LEVEL = 30;
+export const PRESTIGE_STEP_XP = 2000;
+
+export const RANK_TITLES = [
+  { minLevel: 1,  title: 'Commoner',        icon: '♣', color: '#94a3b8' },
+  { minLevel: 5,  title: 'Parlour Regular', icon: '♦', color: '#38bdf8' },
+  { minLevel: 10, title: 'Parlour Ace',     icon: '♠', color: '#34d399' },
+  { minLevel: 15, title: 'Card Shark',      icon: '⚡', color: '#a78bfa' },
+  { minLevel: 20, title: 'Estate Tycoon',   icon: '◆', color: '#fbbf24' },
+  { minLevel: 25, title: 'Grand Baron',     icon: '♛', color: '#f59e0b' },
+  { minLevel: 30, title: 'Sovereign',       icon: '👑', color: '#fde047' }
+];
+
+export function getRankTitle(level) {
+  let out = RANK_TITLES[0];
+  for (const r of RANK_TITLES) {
+    if (level >= r.minLevel) out = r;
+  }
+  return out;
+}
 
 export function xpForLevel(lv) {
-  return Math.round((250 * Math.pow(Math.max(1, lv), 1.45)) / 10) * 10;
+  const n = Math.max(1, Math.floor(lv));
+  return Math.round((150 + (n - 1) * 55) / 10) * 10;
 }
 
 export function getLevelInfo(totalXp) {
   let rem = Math.max(0, Math.floor(Number(totalXp) || 0));
   let level = 1;
-  let neededXp = xpForLevel(level);
-  while (rem >= neededXp && level < 999) {
-    rem -= neededXp;
+  while (level < MAX_LEVEL) {
+    const req = xpForLevel(level);
+    if (rem < req) {
+      const pct = req > 0 ? Math.min(100, Math.round((rem / req) * 100)) : 0;
+      const rank = getRankTitle(level);
+      return {
+        level, isMax: false, prestige: 0,
+        currentXp: rem, neededXp: req, pct,
+        rank, badgeLabel: `LV ${level}`
+      };
+    }
+    rem -= req;
     level++;
-    neededXp = xpForLevel(level);
   }
-  const pct = neededXp > 0 ? Math.min(100, Math.round((rem / neededXp) * 100)) : 0;
-  return { level, currentXp: rem, neededXp, pct };
+  const prestige = Math.floor(rem / PRESTIGE_STEP_XP);
+  const currentXp = rem % PRESTIGE_STEP_XP;
+  const pct = Math.min(100, Math.round((currentXp / PRESTIGE_STEP_XP) * 100));
+  const rank = getRankTitle(MAX_LEVEL);
+  const badgeLabel = prestige > 0 ? `LV ${MAX_LEVEL} ★${prestige}` : `LV ${MAX_LEVEL} MAX`;
+  return {
+    level: MAX_LEVEL, isMax: true, prestige,
+    currentXp, neededXp: PRESTIGE_STEP_XP, pct,
+    rank, badgeLabel
+  };
+}
+
+/* COLLECTIBLE ACHIEVEMENTS & EQUIPPABLE BADGES */
+export const ACHIEVEMENTS = [
+  {
+    id: 'first_win', name: 'First Crown', icon: '♛', rarity: 'bronze', xp: 200,
+    desc: 'Win your first match.',
+    progress: (s) => [Math.min(1, s.ledger.wins || 0), 1]
+  },
+  {
+    id: 'silver_lining', name: 'Silver Lining', icon: '🥈', rarity: 'bronze', xp: 350,
+    desc: 'Finish 1st or 2nd in 10 matches.',
+    progress: (s) => [Math.min(10, s.ledger.top2 || 0), 10]
+  },
+  {
+    id: 'hot_streak_3', name: 'Hot Hand', icon: '🔥', rarity: 'silver', xp: 350,
+    desc: 'Reach a 3-match win streak (2nd protects streak!).',
+    progress: (s) => [Math.min(3, s.ledger.bestStreak || 0), 3]
+  },
+  {
+    id: 'hot_streak_5', name: 'Untouchable', icon: '☄', rarity: 'gold', xp: 700,
+    desc: 'Reach a 5-match win streak.',
+    progress: (s) => [Math.min(5, s.ledger.bestStreak || 0), 5]
+  },
+  {
+    id: 'snipe_1', name: 'Jester Slayer', icon: '♠', rarity: 'bronze', xp: 250,
+    desc: 'Snipe a Single Joker with the 3♠.',
+    progress: (s) => [Math.min(1, s.ledger.snipes || 0), 1]
+  },
+  {
+    id: 'snipe_10', name: 'Ace Marksman', icon: '🎯', rarity: 'gold', xp: 600,
+    desc: 'Land 10 lifetime 3♠ Joker Snipes.',
+    progress: (s) => [Math.min(10, s.ledger.snipes || 0), 10]
+  },
+  {
+    id: 'rev_1', name: 'Rebel Spark', icon: '⟲', rarity: 'bronze', xp: 200,
+    desc: 'Trigger your first Revolution with a 4-of-a-kind.',
+    progress: (s) => [Math.min(1, s.ledger.revolutions || 0), 1]
+  },
+  {
+    id: 'rev_15', name: 'Grand Revolutionary', icon: '⚡', rarity: 'gold', xp: 550,
+    desc: 'Trigger 15 lifetime Revolutions.',
+    progress: (s) => [Math.min(15, s.ledger.revolutions || 0), 15]
+  },
+  {
+    id: 'stops_25', name: 'Tempo Breaker', icon: '✋', rarity: 'silver', xp: 350,
+    desc: 'Clear the pile with 25 lifetime 8-Stops.',
+    progress: (s) => [Math.min(25, s.ledger.stops8 || 0), 25]
+  },
+  {
+    id: 'bankrupt_1', name: 'Hostile Takeover', icon: '💥', rarity: 'silver', xp: 300,
+    desc: 'Force a defending Tycoon into Bankruptcy.',
+    progress: (s) => [Math.min(1, s.ledger.bankruptCaused || 0), 1]
+  },
+  {
+    id: 'bankrupt_10', name: 'Vault Wrecker', icon: '🏛', rarity: 'gold', xp: 750,
+    desc: 'Cause 10 lifetime Tycoon Bankruptcies.',
+    progress: (s) => [Math.min(10, s.ledger.bankruptCaused || 0), 10]
+  },
+  {
+    id: 'comeback_1', name: 'Rags to Riches', icon: '🦅', rarity: 'gold', xp: 450,
+    desc: 'Climb from Beggar to Tycoon in the very next round.',
+    progress: (s) => [Math.min(1, s.ledger.comebacks || 0), 1]
+  },
+  {
+    id: 'perfect_1', name: 'Flawless Diamond', icon: '◆', rarity: 'diamond', xp: 650,
+    desc: 'Sweep Tycoon in every round of a 3R or 5R match.',
+    progress: (s) => [Math.min(1, s.ledger.perfectGames || 0), 1]
+  },
+  {
+    id: 'giant_killer', name: 'Giant Killer', icon: '⚔', rarity: 'silver', xp: 500,
+    desc: 'Win a match against Super Hard or Expert AI.',
+    progress: (s) => {
+      const w = (s.ledger.byDiff?.super?.w || 0) + (s.ledger.byDiff?.expert?.w || 0);
+      return [Math.min(1, w), 1];
+    }
+  },
+  {
+    id: 'ladder_act2', name: 'Dojo Master', icon: '🥋', rarity: 'gold', xp: 800,
+    desc: 'Clear all 7 tiers of Throne Run Acts I & II.',
+    progress: (s) => {
+      const cl = Array.isArray(s.ladder?.clearedTiers) ? s.ladder.clearedTiers : [];
+      const n = [1, 2, 3, 4, 5, 6, 7].filter(t => cl.includes(t)).length;
+      return [n, 7];
+    }
+  },
+  {
+    id: 'ladder_crown', name: 'Parlour Sovereign', icon: '👑', rarity: 'diamond', xp: 1200,
+    desc: 'Clear Throne Run Tier 10: Grand Parlour Finale.',
+    progress: (s) => {
+      const cl = Array.isArray(s.ladder?.clearedTiers) ? s.ladder.clearedTiers : [];
+      return [cl.includes(10) ? 1 : 0, 1];
+    }
+  },
+  {
+    id: 'apex_shark', name: 'Apex Predator', icon: '🦈', rarity: 'apex', xp: 1800,
+    desc: 'Conquer Secret Tier 11: Apex Card Sharks.',
+    progress: (s) => {
+      const cl = Array.isArray(s.ladder?.clearedTiers) ? s.ladder.clearedTiers : [];
+      return [(cl.includes(11) || s.ladder?.apexCrown) ? 1 : 0, 1];
+    }
+  },
+  {
+    id: 'veteran_50', name: 'Estate Veteran', icon: '🎖', rarity: 'gold', xp: 600,
+    desc: 'Complete 50 matches in any mode.',
+    progress: (s) => [Math.min(50, s.ledger.matches || 0), 50]
+  }
+];
+
+export function getAchievementById(id) {
+  return ACHIEVEMENTS.find(a => a.id === id) || null;
+}
+
+export function evaluateAchievements(settingsObj) {
+  const unlockedSet = new Set(Array.isArray(settingsObj.profile?.achievements) ? settingsObj.profile.achievements : []);
+  const newlyUnlocked = [];
+  for (const ach of ACHIEVEMENTS) {
+    if (unlockedSet.has(ach.id)) continue;
+    const [cur, target] = ach.progress(settingsObj);
+    if (cur >= target) {
+      unlockedSet.add(ach.id);
+      newlyUnlocked.push(ach);
+    }
+  }
+  if (newlyUnlocked.length > 0) {
+    if (!settingsObj.profile) settingsObj.profile = {};
+    settingsObj.profile.achievements = Array.from(unlockedSet);
+  }
+  return newlyUnlocked;
 }
 
 export const AI_STYLE_META = {
