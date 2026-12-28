@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tycoon-gb-v7';
+const CACHE_NAME = 'tycoon-gb-v8';
 const APP_SHELL = [
   './',
   './index.html',

@@ -1,8 +1,12 @@
 import {
   SAVE_KEY, LIVE_KEY, SPEED_MS, CARD_BACKS,
-  migrateBgmId, getLevelInfo, getLadderTierInfo, pick3Puns
+  migrateBgmId, getLevelInfo, getLadderTierInfo, getAchievementById, pick3Puns
 } from './config.js';
 import { sfx, music } from './audio.js';
+
+export function emptyMatchBonuses() {
+  return { snipes: 0, revolutions: 0, stops8: 0, bankrupts: 0, comebacks: 0 };
+}
 
 /* ==================== PERSISTENCE & LIVE STATE ==================== */
 export function defaultSettings() {
@@ -11,13 +15,16 @@ export function defaultSettings() {
     theme: 'emerald', felt: 'emerald', bgm: 'saloon', musicVol: 0.6, cardBack: 'bullion', cardFront: 'classic',
     specialArt: true, speed: 'normal', totalRounds: 3, sfxMuted: false, musicOn: true,
     names: ['YOU', p[0], p[1], p[2]],
-    profile: { xp: 0, bestLevel: 1, devExpertUnlocked: false, devBacksUnlocked: false },
+    profile: {
+      xp: 0, bestLevel: 1, devExpertUnlocked: false, devBacksUnlocked: false,
+      achievements: [], equippedBadge: null
+    },
     ladder: { tier: 1, wins: 0, losses: 0, highestUnlocked: 1, clearedTiers: [], tier11Unlocked: false, apexCrown: false },
     ledger: {
-      matches: 0, wins: 0, curStreak: 0, bestStreak: 0, perfectGames: 0,
+      matches: 0, wins: 0, secondPlace: 0, top2: 0, curStreak: 0, bestStreak: 0, perfectGames: 0,
       byDiff: { easy: { w: 0, m: 0 }, medium: { w: 0, m: 0 }, hard: { w: 0, m: 0 }, super: { w: 0, m: 0 }, expert: { w: 0, m: 0 } },
       tycoon: 0, rich: 0, poor: 0, beggar: 0,
-      bankruptCaused: 0, bankruptSuffered: 0, snipes: 0, stops8: 0, revolutions: 0
+      bankruptCaused: 0, bankruptSuffered: 0, snipes: 0, stops8: 0, revolutions: 0, comebacks: 0
     }
   };
 }
@@ -33,12 +40,21 @@ export function loadSettings() {
     prof.bestLevel = Math.max(1, Math.floor(Number(prof.bestLevel) || 1), getLevelInfo(prof.xp).level);
     prof.devExpertUnlocked = !!(prof.devExpertUnlocked || p.devUnlockExpert);
     prof.devBacksUnlocked = !!prof.devBacksUnlocked;
+    prof.achievements = Array.isArray(prof.achievements)
+      ? Array.from(new Set(prof.achievements.filter(id => typeof id === 'string' && !!getAchievementById(id))))
+      : [];
+    prof.equippedBadge = (typeof prof.equippedBadge === 'string' && prof.achievements.includes(prof.equippedBadge))
+      ? prof.equippedBadge
+      : null;
     const led = {
       ...def.ledger,
       ...(p.ledger || {}),
       byDiff: { ...def.ledger.byDiff, ...((p.ledger && p.ledger.byDiff) || {}) }
     };
     led.perfectGames = Math.max(0, Math.floor(Number(led.perfectGames) || 0));
+    led.secondPlace = Math.max(0, Math.floor(Number(led.secondPlace) || 0));
+    led.top2 = Math.max((led.wins || 0) + led.secondPlace, Math.floor(Number(led.top2) || 0));
+    led.comebacks = Math.max(0, Math.floor(Number(led.comebacks) || 0));
     const vol = typeof p.musicVol === 'number' && !Number.isNaN(p.musicVol)
       ? Math.max(0, Math.min(1, p.musicVol))
       : 0.6;
@@ -91,9 +107,18 @@ export function isCardBackUnlocked(backOrId) {
   return false;
 }
 
+export function getEquippedBadge() {
+  const id = settings.profile?.equippedBadge;
+  if (!id) return null;
+  const unlocked = Array.isArray(settings.profile?.achievements) ? settings.profile.achievements : [];
+  if (!unlocked.includes(id)) return null;
+  return getAchievementById(id);
+}
+
 export const state = {
   difficulty: 'medium', totalRounds: 3, ladderTier: null, fastFwd: false,
-  round: 1, humanTycoonRounds: 0, isFirstMoveOfRound: true, isRev: false, sortAsc: true,
+  round: 1, humanTycoonRounds: 0, matchBonuses: emptyMatchBonuses(),
+  isFirstMoveOfRound: true, isRev: false, sortAsc: true,
   players: [], prevRoles: ['commoner', 'commoner', 'commoner', 'commoner'],
   turnIdx: 0, tablePlay: null, trickPlays: [null, null, null, null], lastTrickRecord: null,
   lastAnimatedId: null, lastPlayerId: null, passed: [false, false, false, false],
@@ -142,6 +167,7 @@ export function saveLiveState() {
     localStorage.setItem(LIVE_KEY, JSON.stringify({
       difficulty: state.difficulty, totalRounds: state.totalRounds, ladderTier: state.ladderTier,
       round: state.round, humanTycoonRounds: state.humanTycoonRounds || 0,
+      matchBonuses: state.matchBonuses || emptyMatchBonuses(),
       isFirstMoveOfRound: state.isFirstMoveOfRound, isRev: state.isRev, sortAsc: state.sortAsc,
       players: state.players, prevRoles: state.prevRoles, turnIdx: state.turnIdx, tablePlay: state.tablePlay,
       trickPlays: state.trickPlays, lastTrickRecord: state.lastTrickRecord, lastPlayerId: state.lastPlayerId,

@@ -666,3 +666,164 @@ body.revolution .rev-pill { display: inline-flex; }
   border: 1.5px solid #000; font-size: 12px; font-weight: 800; pointer-events: none;
 }
 #mini-toast.show { display: block; }
+
+/* ==================== PRESTIGE, RUNNER-UP, ACHIEVEMENTS & BADGES ==================== */
+.xp-lv-pill.max-prestige {
+  background: linear-gradient(135deg, #fde047, #f59e0b, #38bdf8);
+  color: #090d14;
+  border-color: #fef08a;
+  box-shadow: 0 0 12px rgba(253,224,71,0.45);
+}
+.xp-bar-fill.prestige {
+  background: linear-gradient(90deg, #f59e0b, #fde047, #38bdf8, #c084fc);
+}
+.level-up-banner.prestige {
+  background: linear-gradient(135deg, #38bdf8, #c084fc, #fde047);
+  color: #090d14;
+  box-shadow: 0 0 18px rgba(192,132,252,0.55);
+}
+
+.role-runnerup {
+  background: linear-gradient(135deg, #e2e8f0, #94a3b8);
+  color: #0f172a;
+  border: 1px solid #f8fafc;
+}
+.runner-up-callout {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  padding: 6px 9px; border-radius: 7px;
+  background: linear-gradient(135deg, rgba(148,163,184,0.22), rgba(15,23,42,0.72));
+  border: 1px solid rgba(203,213,225,0.5);
+  font-size: 11px; color: #e2e8f0;
+}
+.streak-shield-pill {
+  padding: 2px 7px; border-radius: 9999px;
+  background: rgba(56,189,248,0.2); border: 1px solid #38bdf8;
+  color: #bae6fd; font-size: 9.5px; font-weight: 800; letter-spacing: 0.06em;
+}
+
+.xp-bonus-chips {
+  display: flex; flex-wrap: wrap; gap: 5px;
+}
+.xp-bonus-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 7px; border-radius: 9999px;
+  background: rgba(52,211,153,0.14); border: 1px solid rgba(52,211,153,0.4);
+  color: #d1fae5; font-size: 10px; font-weight: 700;
+}
+.xp-bonus-chip strong { color: #34d399; font-weight: 900; }
+
+.title-badge-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 9999px;
+  background: rgba(0,0,0,0.48); border: 1px solid rgba(255,255,255,0.24);
+  color: var(--paper); font-family: inherit; font-size: 10px; font-weight: 700;
+  cursor: pointer; transition: transform 0.12s ease, border-color 0.15s ease;
+}
+.title-badge-btn:hover { border-color: var(--accent-alt); transform: translateY(-1px); }
+.title-badge-btn.equipped { background: rgba(212,175,55,0.18); border-color: var(--accent-alt); color: #fef08a; }
+
+.hud-badge-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 6px; border-radius: 4px;
+  background: rgba(212,175,55,0.18); border: 1px solid rgba(212,175,55,0.55);
+  color: #fef08a; font-size: 9px; font-weight: 800; letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+/* Rarity Accents */
+.rarity-bronze  { --badge-accent: #cd7f32; --badge-bg: rgba(205,127,50,0.16); }
+.rarity-silver  { --badge-accent: #cbd5e1; --badge-bg: rgba(203,213,225,0.16); }
+.rarity-gold    { --badge-accent: #facc15; --badge-bg: rgba(250,204,21,0.18); }
+.rarity-diamond { --badge-accent: #38bdf8; --badge-bg: rgba(56,189,248,0.20); }
+.rarity-apex    { --badge-accent: #f43f5e; --badge-bg: rgba(244,63,94,0.22); }
+
+.title-badge-btn.equipped,
+.hud-badge-pill {
+  border-color: var(--badge-accent, var(--accent-alt));
+  background: var(--badge-bg, rgba(212,175,55,0.18));
+}
+
+.ach-unlock-banner {
+  margin-top: 10px; padding: 9px 11px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: linear-gradient(135deg, var(--badge-bg, rgba(250,204,21,0.18)), rgba(10,12,16,0.9));
+  border: 1.5px solid var(--badge-accent, #facc15);
+  box-shadow: 0 0 16px rgba(0,0,0,0.45);
+}
+.ach-unlock-icon {
+  width: 38px; height: 38px; border-radius: 9px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 19px;
+  background: rgba(0,0,0,0.55); border: 1.5px solid var(--badge-accent, #facc15);
+}
+.ach-xp-pill {
+  display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 9999px;
+  background: rgba(52,211,153,0.18); border: 1px solid rgba(52,211,153,0.55);
+  color: #6ee7b7; font-size: 9.5px; font-weight: 900; white-space: nowrap;
+}
+.ach-xp-pill.claimed {
+  background: rgba(250,204,21,0.16); border-color: rgba(250,204,21,0.45); color: #fef08a;
+}
+
+/* Ledger Tabs & Badge Gallery */
+.ledger-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;
+}
+.ledger-tab {
+  padding: 7px 10px; border-radius: 8px;
+  background: rgba(0,0,0,0.38); border: 1.5px solid rgba(255,255,255,0.15);
+  color: var(--muted); font-family: inherit; font-size: 11px; font-weight: 800;
+  letter-spacing: 0.04em; cursor: pointer; transition: all 0.14s ease;
+}
+.ledger-tab.active {
+  background: linear-gradient(135deg, rgba(212,175,55,0.22), rgba(0,0,0,0.55));
+  border-color: var(--accent-alt); color: #fff;
+}
+.equipped-badge-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; margin-bottom: 10px; border-radius: 9px;
+  background: linear-gradient(135deg, var(--badge-bg, rgba(212,175,55,0.14)), rgba(0,0,0,0.5));
+  border: 1.5px solid var(--badge-accent, rgba(255,255,255,0.18));
+}
+.equipped-badge-bar.empty {
+  background: rgba(0,0,0,0.34); border-color: rgba(255,255,255,0.12);
+}
+.badge-gallery {
+  display: grid; grid-template-columns: 1fr; gap: 7px;
+  max-height: 48vh; overflow-y: auto; padding-right: 2px;
+}
+@media (min-width: 520px) {
+  .badge-gallery { grid-template-columns: 1fr 1fr; }
+}
+.badge-card {
+  padding: 8px 9px; border-radius: 9px;
+  background: rgba(0,0,0,0.44);
+  border: 1.5px solid rgba(255,255,255,0.12);
+}
+.badge-card.unlocked {
+  background: linear-gradient(135deg, var(--badge-bg, rgba(250,204,21,0.14)), rgba(0,0,0,0.52));
+  border-color: var(--badge-accent, var(--accent-alt));
+}
+.badge-card.equipped {
+  box-shadow: 0 0 14px rgba(56,189,248,0.28);
+}
+.badge-card.locked { opacity: 0.72; }
+.badge-icon-box {
+  width: 32px; height: 32px; border-radius: 7px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  background: rgba(0,0,0,0.52); border: 1.5px solid var(--badge-accent, rgba(255,255,255,0.2));
+}
+.badge-card.locked .badge-icon-box { border-color: rgba(255,255,255,0.16); font-size: 13px; }
+.badge-prog-track {
+  flex: 1; height: 5px; border-radius: 99px;
+  background: rgba(255,255,255,0.12); overflow: hidden;
+}
+.badge-prog-fill {
+  height: 100%; background: linear-gradient(90deg, var(--accent-main), var(--accent-hi));
+}
+.badge-prog-fill.done { background: #34d399; }
+.badge-prog-label {
+  font-size: 10px; font-weight: 800; color: var(--muted); white-space: nowrap;
+}
+
