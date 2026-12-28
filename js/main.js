@@ -15,7 +15,7 @@ import {
   startMoneyFountain, stopMoneyFountain, openModal, closeModal, closeAllModals,
   checkLiveState, renderCard, renderTable, layoutPlayerHand, renderPlayerHand,
   updateButtons, renderXPUI, syncDifficultyUI, renderThemeUI, renderFeltUI,
-  renderBGMUI, syncVolumeUI, renderFrontUI, renderBackUI, renderLadderModal, renderLedger,
+  renderBGMUI, syncVolumeUI, renderFrontUI, renderBackUI, showCardBackUnlockPopup, renderLadderModal, renderLedger,
   syncSpeedUI, syncRoundsUI, syncSpecialArtUI, syncSfxUI, syncMusicUI, syncNamesUI
 } from './ui.js';
 
@@ -531,7 +531,6 @@ function finishRound() {
       </div>` : '';
 
       let ladderBannerHTML = '';
-      let backUnlockHTML = '';
       if (ladderOutcome) {
         const lo = ladderOutcome;
         const isWinEnd = lo.status === 'cleared' || lo.status === 'secret_reveal' || lo.status === 'apex_crown';
@@ -553,27 +552,10 @@ function finishRound() {
           <div style="font-size:12px;font-weight:900;letter-spacing:0.08em;">${headline}</div>
           ${pipsHTML}
         </div>`;
-
-        if (lo.newlyUnlockedBack) {
-          const ub = lo.newlyUnlockedBack;
-          const isApexBack = ub.unlockTier === 11;
-          const alreadyEquipped = settings.cardBack === ub.id;
-          backUnlockHTML = `<div class="back-unlock-banner ${isApexBack ? 'apex' : ''}">
-            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-              <div class="back-unlock-card">${ub.svg}</div>
-              <div style="min-width:0;text-align:left;">
-                <div style="font-size:10px;font-weight:900;letter-spacing:0.12em;color:${isApexBack ? '#fca5a5' : '#fef08a'};">★ NEW CARD BACK UNLOCKED!</div>
-                <div style="font-size:14px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ub.name}</div>
-                <div style="font-size:10px;color:var(--muted);">Tier ${ub.unlockTier} ${isApexBack ? 'Apex Trophy' : 'Special Edition'}</div>
-              </div>
-            </div>
-            <button id="btn-equip-unlocked-back" type="button" class="lux-btn ${alreadyEquipped ? 'cyan' : 'gold'}" style="padding:6px 12px;font-size:11px;flex-shrink:0;" ${alreadyEquipped ? 'disabled' : ''}>${alreadyEquipped ? '✓ EQUIPPED' : 'EQUIP'}</button>
-          </div>`;
-        }
       }
 
       sXp.style.display = 'block';
-      sXp.innerHTML = `${ladderBannerHTML}${backUnlockHTML}${perfectBannerHTML}<div class="standings-xp-box">
+      sXp.innerHTML = `${ladderBannerHTML}${perfectBannerHTML}<div class="standings-xp-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:7px;">
             <span class="xp-lv-pill">LV ${xpSummary.after.level}</span>
@@ -589,24 +571,6 @@ function finishRound() {
         ${lvUp ? `<div class="level-up-banner">★ LEVEL UP! REACHED LEVEL ${xpSummary.after.level} ★</div>` : ''}
         ${lvDn ? `<div style="text-align:center;font-size:11px;font-weight:800;color:#f87171;">DEMOTED TO LEVEL ${xpSummary.after.level}</div>` : ''}
       </div>`;
-      if (ladderOutcome && ladderOutcome.newlyUnlockedBack) {
-        const ub = ladderOutcome.newlyUnlockedBack;
-        const eqBtn = $('btn-equip-unlocked-back');
-        if (eqBtn) {
-          eqBtn.addEventListener('click', () => {
-            sfx.unlock(); sfx.click();
-            settings.cardBack = ub.id;
-            persistSettings();
-            renderBackUI();
-            if (state.players.length) renderTable();
-            eqBtn.textContent = '✓ EQUIPPED';
-            eqBtn.classList.remove('gold');
-            eqBtn.classList.add('cyan');
-            eqBtn.disabled = true;
-            showToast(`Equipped ${ub.name}!`);
-          });
-        }
-      }
       setTimeout(() => {
         const fill = $('standings-xp-fill');
         if (fill) fill.style.width = `${xpSummary.after.pct}%`;
@@ -617,6 +581,17 @@ function finishRound() {
       sXp.innerHTML = '';
     }
   }
+
+  let pendingUnlockBack = (isFinal && ladderOutcome && ladderOutcome.newlyUnlockedBack) ? ladderOutcome.newlyUnlockedBack : null;
+  const withUnlockPopup = (nextFn) => {
+    if (pendingUnlockBack) {
+      const ub = pendingUnlockBack;
+      pendingUnlockBack = null;
+      showCardBackUnlockPopup(ub, nextFn);
+    } else {
+      nextFn();
+    }
+  };
 
   const nb = $('btn-standings-next'), mb = $('btn-standings-menu'), cb = $('btn-close-standings');
   if (nb) {
@@ -635,39 +610,48 @@ function finishRound() {
     nb.onclick = () => {
       stopMoneyFountain();
       closeModal('modal-standings');
-      if (isFinal) {
-        if (ladderOutcome) {
-          if (ladderOutcome.status === 'continue') {
-            startLadderMatch(state.ladderTier);
-          } else if (ladderOutcome.status === 'secret_reveal') {
-            goToTitle();
-            const sp = $('secret-shark-portraits');
-            if (sp) sp.innerHTML = SECRET_TIER_11.px.map(px => makePixelAvatar(px, 68)).join('');
-            const ov = $('secret-shark-overlay');
-            if (ov) { ov.classList.remove('show'); void ov.offsetWidth; ov.classList.add('show'); }
+      withUnlockPopup(() => {
+        if (isFinal) {
+          if (ladderOutcome) {
+            if (ladderOutcome.status === 'continue') {
+              startLadderMatch(state.ladderTier);
+            } else if (ladderOutcome.status === 'secret_reveal') {
+              goToTitle();
+              const sp = $('secret-shark-portraits');
+              if (sp) sp.innerHTML = SECRET_TIER_11.px.map(px => makePixelAvatar(px, 68)).join('');
+              const ov = $('secret-shark-overlay');
+              if (ov) { ov.classList.remove('show'); void ov.offsetWidth; ov.classList.add('show'); }
+            } else {
+              if (ladderOutcome.status === 'apex_crown') showToast('TRUE APEX SHARK!');
+              else if (ladderOutcome.status === 'cleared') showToast(`Tier ${ladderOutcome.tier} Cleared!`);
+              else if (ladderOutcome.status === 'lost') showToast(`Defeated on Tier ${ladderOutcome.tier}.`);
+              renderLadderModal(startLadderMatch);
+              goToTitle();
+              openModal('modal-ladder');
+            }
           } else {
-            if (ladderOutcome.status === 'apex_crown') showToast('TRUE APEX SHARK!');
-            else if (ladderOutcome.status === 'cleared') showToast(`Tier ${ladderOutcome.tier} Cleared!`);
-            else if (ladderOutcome.status === 'lost') showToast(`Defeated on Tier ${ladderOutcome.tier}.`);
-            renderLadderModal(startLadderMatch);
-            goToTitle();
-            openModal('modal-ladder');
+            startMatch();
           }
         } else {
-          startMatch();
+          state.round++;
+          startRound();
         }
-      } else {
-        state.round++;
-        startRound();
-      }
+      });
     };
   }
-  if (mb) { mb.style.display = isFinal ? 'inline-flex' : 'none'; mb.onclick = goToTitle; }
+  if (mb) {
+    mb.style.display = isFinal ? 'inline-flex' : 'none';
+    mb.onclick = () => {
+      stopMoneyFountain();
+      closeModal('modal-standings');
+      withUnlockPopup(goToTitle);
+    };
+  }
   if (cb) cb.onclick = () => {
     stopMoneyFountain();
     closeModal('modal-standings');
     if (!isFinal) { state.round++; startRound(); }
-    else goToTitle();
+    else withUnlockPopup(goToTitle);
   };
   openModal('modal-standings');
   if (isFinal && ranked[0].isHuman) {

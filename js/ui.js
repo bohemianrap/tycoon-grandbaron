@@ -488,44 +488,87 @@ export function renderBackUI() {
     devBtn.textContent = devOn ? 'DEV: All Backs ON ✓' : 'DEV: Unlock All Backs';
     devBtn.classList.toggle('cyan', devOn);
   }
+  const unlockedBacks = CARD_BACKS.filter(b => isCardBackUnlocked(b));
   const bfn = b => {
-    const unlocked = isCardBackUnlocked(b);
     const isSE = !!b.specialEdition;
     const isApex = b.unlockTier === 11;
     const cls = [
       'back-pick',
       b.id === settings.cardBack ? 'active' : '',
       isSE ? 'se-back' : '',
-      isApex ? 'apex' : '',
-      !unlocked ? 'locked' : ''
+      isApex ? 'apex' : ''
     ].filter(Boolean).join(' ');
     const badge = isSE
-      ? (unlocked
-        ? `<span class="back-se-pill ${isApex ? 'apex' : ''}">★ T${b.unlockTier}</span>`
-        : `<span class="back-lock-pill">🔒 T${b.unlockTier}</span>`)
+      ? `<span class="back-se-pill ${isApex ? 'apex' : ''}">★ T${b.unlockTier}</span>`
       : '';
     const sub = isSE ? `<span class="back-sub">${isApex ? 'APEX' : 'SPECIAL'}</span>` : '';
     return `<button type="button" class="${cls}" data-bp="${b.id}"><div class="card-back-tile preview">${b.svg}${badge}</div><span>${b.name}</span>${sub}</button>`;
   };
   const tb = $('title-backs'), mb = $('modal-backs');
   const prevScroll = tb ? tb.scrollLeft : 0;
-  const html = CARD_BACKS.map(bfn).join('');
+  const html = unlockedBacks.map(bfn).join('');
   if (tb) { tb.innerHTML = html; tb.scrollLeft = prevScroll; }
   if (mb) mb.innerHTML = html;
   document.querySelectorAll('[data-bp]').forEach(b => b.addEventListener('click', () => {
     sfx.unlock(); sfx.click();
     const chosen = CARD_BACKS.find(x => x.id === b.dataset.bp);
-    if (!chosen) return;
-    if (!isCardBackUnlocked(chosen)) {
-      const tInfo = getLadderTierInfo(chosen.unlockTier);
-      showToast(`Clear Ladder Tier ${chosen.unlockTier} (${tInfo.name}) to unlock!`, 2400);
-      return;
-    }
+    if (!chosen || !isCardBackUnlocked(chosen)) return;
     settings.cardBack = chosen.id;
     persistSettings();
     renderBackUI();
     if (state.players.length) renderTable();
   }));
+}
+
+export function showCardBackUnlockPopup(back, onDone) {
+  const modal = $('modal-back-unlock');
+  if (!modal || !back) {
+    if (typeof onDone === 'function') onDone();
+    return;
+  }
+  const isApex = back.unlockTier === 11;
+  const card = $('back-unlock-modal-card');
+  const kicker = $('back-unlock-kicker');
+  const title = $('back-unlock-title');
+  const sub = $('back-unlock-sub');
+  const preview = $('back-unlock-preview');
+  const eqBtn = $('btn-back-unlock-equip');
+  const okBtn = $('btn-back-unlock-continue');
+  const closeBtn = $('btn-close-back-unlock');
+
+  if (card) card.classList.toggle('apex', isApex);
+  if (kicker) kicker.textContent = isApex ? '★ APEX TROPHY UNLOCKED ★' : `★ TIER ${back.unlockTier} SPECIAL EDITION ★`;
+  if (title) title.textContent = `${back.name} Card Back Unlocked!`;
+  if (sub) sub.textContent = 'Now available in your Card Back Design collection.';
+  if (preview) preview.innerHTML = back.svg;
+
+  const finish = () => {
+    closeModal('modal-back-unlock');
+    if (typeof onDone === 'function') onDone();
+  };
+
+  if (eqBtn) {
+    const already = settings.cardBack === back.id;
+    eqBtn.textContent = already ? '✓ EQUIPPED' : 'EQUIP NOW';
+    eqBtn.classList.toggle('gold', !already);
+    eqBtn.classList.toggle('cyan', already);
+    eqBtn.disabled = already;
+    eqBtn.onclick = () => {
+      sfx.unlock(); sfx.click();
+      settings.cardBack = back.id;
+      persistSettings();
+      renderBackUI();
+      if (state.players.length) renderTable();
+      eqBtn.textContent = '✓ EQUIPPED';
+      eqBtn.classList.remove('gold');
+      eqBtn.classList.add('cyan');
+      eqBtn.disabled = true;
+      showToast(`Equipped ${back.name}!`);
+    };
+  }
+  if (okBtn) okBtn.onclick = () => { sfx.unlock(); sfx.click(); finish(); };
+  if (closeBtn) closeBtn.onclick = () => { sfx.unlock(); sfx.click(); finish(); };
+  openModal('modal-back-unlock');
 }
 
 export function renderLadderModal(onSelectTier) {
@@ -591,20 +634,17 @@ export function renderLadderModal(onSelectTier) {
 
       const rewardBack = getTierCardBack(t.tier);
       let rewardHTML = '';
-      if (rewardBack) {
-        const rewardUnlocked = isCardBackUnlocked(rewardBack);
+      if (rewardBack && isCardBackUnlocked(rewardBack)) {
         const isEquipped = settings.cardBack === rewardBack.id;
-        const pillHTML = rewardUnlocked
-          ? (isEquipped
-            ? `<span class="ladder-reward-pill equipped">★ EQUIPPED</span>`
-            : `<button type="button" class="ladder-reward-pill unlocked" data-ladder-equip="${rewardBack.id}">✓ EQUIP</button>`)
-          : `<span class="ladder-reward-pill locked">🔒 REWARD</span>`;
-        rewardHTML = `<div class="ladder-reward-row ${rewardUnlocked ? 'unlocked' : 'locked'} ${t.secret ? 'apex' : ''}">
+        const pillHTML = isEquipped
+          ? `<span class="ladder-reward-pill equipped">★ EQUIPPED</span>`
+          : `<button type="button" class="ladder-reward-pill unlocked" data-ladder-equip="${rewardBack.id}">✓ EQUIP</button>`;
+        rewardHTML = `<div class="ladder-reward-row unlocked ${t.secret ? 'apex' : ''}">
           <div class="ladder-reward-left">
             <div class="ladder-reward-card">${rewardBack.svg}</div>
             <div style="min-width:0;">
               <div class="ladder-reward-name">${rewardBack.name}</div>
-              <div class="ladder-reward-sub">${t.secret ? 'Apex Trophy Card Back' : 'Tier Clear Card Back'}</div>
+              <div class="ladder-reward-sub">${t.secret ? 'Apex Trophy Card Back' : 'Unlocked Card Back'}</div>
             </div>
           </div>
           ${pillHTML}
