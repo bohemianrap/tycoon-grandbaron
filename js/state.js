@@ -1,5 +1,5 @@
 import {
-  SAVE_KEY, LIVE_KEY, SPEED_MS,
+  SAVE_KEY, LIVE_KEY, SPEED_MS, CARD_BACKS,
   migrateBgmId, getLevelInfo, getLadderTierInfo, pick3Puns
 } from './config.js';
 import { sfx, music } from './audio.js';
@@ -11,7 +11,7 @@ export function defaultSettings() {
     theme: 'emerald', felt: 'emerald', bgm: 'saloon', musicVol: 0.6, cardBack: 'bullion', cardFront: 'classic',
     specialArt: true, speed: 'normal', totalRounds: 3, sfxMuted: false, musicOn: true,
     names: ['YOU', p[0], p[1], p[2]],
-    profile: { xp: 0, bestLevel: 1, devExpertUnlocked: false },
+    profile: { xp: 0, bestLevel: 1, devExpertUnlocked: false, devBacksUnlocked: false },
     ladder: { tier: 1, wins: 0, losses: 0, highestUnlocked: 1, clearedTiers: [], tier11Unlocked: false, apexCrown: false },
     ledger: {
       matches: 0, wins: 0, curStreak: 0, bestStreak: 0, perfectGames: 0,
@@ -32,6 +32,7 @@ export function loadSettings() {
     prof.xp = Math.max(0, Math.floor(Number(prof.xp) || 0));
     prof.bestLevel = Math.max(1, Math.floor(Number(prof.bestLevel) || 1), getLevelInfo(prof.xp).level);
     prof.devExpertUnlocked = !!(prof.devExpertUnlocked || p.devUnlockExpert);
+    prof.devBacksUnlocked = !!prof.devBacksUnlocked;
     const led = {
       ...def.ledger,
       ...(p.ledger || {}),
@@ -75,6 +76,19 @@ music.setTrack(settings.bgm || 'saloon');
 
 export function isExpertUnlocked() {
   return getLevelInfo(settings.profile?.xp || 0).level >= 10 || !!settings.profile?.devExpertUnlocked;
+}
+
+export function isCardBackUnlocked(backOrId) {
+  const back = typeof backOrId === 'string'
+    ? CARD_BACKS.find(b => b.id === backOrId)
+    : backOrId;
+  if (!back || !back.unlockTier) return true;
+  if (settings.profile?.devBacksUnlocked) return true;
+  const lad = settings.ladder || {};
+  const cleared = Array.isArray(lad.clearedTiers) ? lad.clearedTiers : [];
+  if (cleared.includes(back.unlockTier)) return true;
+  if (back.unlockTier === 11 && lad.apexCrown) return true;
+  return false;
 }
 
 export const state = {

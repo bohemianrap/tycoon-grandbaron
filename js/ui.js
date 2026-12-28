@@ -1,12 +1,12 @@
 import {
   SUITS, DIFF_DESC, ROLE_META, THEMES, FELT_COLORS, BGM_TRACKS,
   LADDER_TIERS, SECRET_TIER_11, LADDER_ACTS, AI_STYLE_META, CARD_BACKS,
-  migrateBgmId, getLevelInfo, getLadderTierInfo, makePixelAvatar, getBackSVG
+  migrateBgmId, getLevelInfo, getLadderTierInfo, makePixelAvatar, getBackSVG, getTierCardBack
 } from './config.js';
 import { cardStr, is3S, is3D, analyzeCombo, canBeat, getLegalMoves } from './rules.js';
 import { sfx, music } from './audio.js';
 import { CARD_FRONTS, getCardFront, renderFrontPreview } from './cardFronts.js';
-import { settings, state, persistSettings, isExpertUnlocked, schedule, hasLiveState } from './state.js';
+import { settings, state, persistSettings, isExpertUnlocked, isCardBackUnlocked, schedule, hasLiveState } from './state.js';
 
 /* ==================== NULL-SAFE DOM HELPERS ==================== */
 export const $ = (id) => document.getElementById(id);
@@ -17,13 +17,13 @@ let revBannerTimer = null;
 let toastTimer = null;
 
 /* ==================== OVERLAYS, BANNERS & MODALS ==================== */
-export function showToast(msg) {
+export function showToast(msg, ms = 1400) {
   const el = $('mini-toast');
   if (!el) return;
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
 export function showRevolutionBanner(onRev) {
@@ -479,16 +479,49 @@ export function renderFrontUI() {
 }
 
 export function renderBackUI() {
+  const curBack = CARD_BACKS.find(b => b.id === settings.cardBack) || CARD_BACKS[0];
   const lbl = $('back-name-label');
-  if (lbl) lbl.textContent = (CARD_BACKS.find(b => b.id === settings.cardBack) || CARD_BACKS[0]).name;
-  const bfn = b => `<button type="button" class="back-pick ${b.id === settings.cardBack ? 'active' : ''}" data-bp="${b.id}"><div class="card-back-tile preview">${b.svg}</div><span>${b.name}</span></button>`;
+  if (lbl) lbl.textContent = curBack.specialEdition ? `${curBack.name} ★ T${curBack.unlockTier}` : curBack.name;
+  const devBtn = $('btn-dev-backs');
+  if (devBtn) {
+    const devOn = !!settings.profile?.devBacksUnlocked;
+    devBtn.textContent = devOn ? 'DEV: All Backs ON ✓' : 'DEV: Unlock All Backs';
+    devBtn.classList.toggle('cyan', devOn);
+  }
+  const bfn = b => {
+    const unlocked = isCardBackUnlocked(b);
+    const isSE = !!b.specialEdition;
+    const isApex = b.unlockTier === 11;
+    const cls = [
+      'back-pick',
+      b.id === settings.cardBack ? 'active' : '',
+      isSE ? 'se-back' : '',
+      isApex ? 'apex' : '',
+      !unlocked ? 'locked' : ''
+    ].filter(Boolean).join(' ');
+    const badge = isSE
+      ? (unlocked
+        ? `<span class="back-se-pill ${isApex ? 'apex' : ''}">★ T${b.unlockTier}</span>`
+        : `<span class="back-lock-pill">🔒 T${b.unlockTier}</span>`)
+      : '';
+    const sub = isSE ? `<span class="back-sub">${isApex ? 'APEX' : 'SPECIAL'}</span>` : '';
+    return `<button type="button" class="${cls}" data-bp="${b.id}"><div class="card-back-tile preview">${b.svg}${badge}</div><span>${b.name}</span>${sub}</button>`;
+  };
   const tb = $('title-backs'), mb = $('modal-backs');
   const prevScroll = tb ? tb.scrollLeft : 0;
-  if (tb) { tb.innerHTML = CARD_BACKS.map(bfn).join(''); tb.scrollLeft = prevScroll; }
-  if (mb) mb.innerHTML = CARD_BACKS.map(bfn).join('');
+  const html = CARD_BACKS.map(bfn).join('');
+  if (tb) { tb.innerHTML = html; tb.scrollLeft = prevScroll; }
+  if (mb) mb.innerHTML = html;
   document.querySelectorAll('[data-bp]').forEach(b => b.addEventListener('click', () => {
     sfx.unlock(); sfx.click();
-    settings.cardBack = b.dataset.bp;
+    const chosen = CARD_BACKS.find(x => x.id === b.dataset.bp);
+    if (!chosen) return;
+    if (!isCardBackUnlocked(chosen)) {
+      const tInfo = getLadderTierInfo(chosen.unlockTier);
+      showToast(`Clear Ladder Tier ${chosen.unlockTier} (${tInfo.name}) to unlock!`, 2400);
+      return;
+    }
+    settings.cardBack = chosen.id;
     persistSettings();
     renderBackUI();
     if (state.players.length) renderTable();
@@ -556,6 +589,28 @@ export function renderLadderModal(onSelectTier) {
         </div>`;
       }).join('');
 
+      const rewardBack = getTierCardBack(t.tier);
+      let rewardHTML = '';
+      if (rewardBack) {
+        const rewardUnlocked = isCardBackUnlocked(rewardBack);
+        const isEquipped = settings.cardBack === rewardBack.id;
+        const pillHTML = rewardUnlocked
+          ? (isEquipped
+            ? `<span class="ladder-reward-pill equipped">★ EQUIPPED</span>`
+            : `<button type="button" class="ladder-reward-pill unlocked" data-ladder-equip="${rewardBack.id}">✓ EQUIP</button>`)
+          : `<span class="ladder-reward-pill locked">🔒 REWARD</span>`;
+        rewardHTML = `<div class="ladder-reward-row ${rewardUnlocked ? 'unlocked' : 'locked'} ${t.secret ? 'apex' : ''}">
+          <div class="ladder-reward-left">
+            <div class="ladder-reward-card">${rewardBack.svg}</div>
+            <div style="min-width:0;">
+              <div class="ladder-reward-name">${rewardBack.name}</div>
+              <div class="ladder-reward-sub">${t.secret ? 'Apex Trophy Card Back' : 'Tier Clear Card Back'}</div>
+            </div>
+          </div>
+          ${pillHTML}
+        </div>`;
+      }
+
       return `<div class="ladder-row ${t.secret ? 'secret-tier' : (isCleared ? 'cleared' : (unlocked ? 'unlocked' : ''))}" style="opacity:${unlocked ? 1 : 0.45};">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
@@ -572,6 +627,7 @@ export function renderLadderModal(onSelectTier) {
         </div>
         ${t.blurb ? `<div class="ladder-blurb">${t.blurb}</div>` : ''}
         <div class="ladder-avatars">${botsHTML}</div>
+        ${rewardHTML}
       </div>`;
     }).join('');
 
@@ -583,6 +639,19 @@ export function renderLadderModal(onSelectTier) {
       btn.addEventListener('click', () => onSelectTier(Number(btn.dataset.ladderGo)))
     );
   }
+  document.querySelectorAll('[data-ladder-equip]').forEach(btn =>
+    btn.addEventListener('click', () => {
+      sfx.unlock(); sfx.click();
+      const back = CARD_BACKS.find(x => x.id === btn.dataset.ladderEquip);
+      if (!back || !isCardBackUnlocked(back)) return;
+      settings.cardBack = back.id;
+      persistSettings();
+      renderBackUI();
+      if (state.players.length) renderTable();
+      renderLadderModal(onSelectTier);
+      showToast(`Equipped ${back.name}!`);
+    })
+  );
 }
 
 export function renderLedger() {

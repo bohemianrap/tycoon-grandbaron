@@ -1,12 +1,12 @@
 import {
   SEAT_COLORS, ROLE_META, XP_BASE_BY_PLACE, XP_DIFF_MULT, XP_ROUND_MULT,
-  SECRET_TIER_11, getLevelInfo, getLadderTierInfo, makePixelAvatar, pick3Puns
+  SECRET_TIER_11, getLevelInfo, getLadderTierInfo, getTierCardBack, makePixelAvatar, pick3Puns
 } from './config.js';
 import { createDeck, shuffle, cardStr, is3D, analyzeCombo, canBeat } from './rules.js';
 import { aiPickMove, popSmartWorst } from './ai.js';
 import { sfx, music } from './audio.js';
 import {
-  defaultSettings, settings, persistSettings, isExpertUnlocked,
+  defaultSettings, settings, persistSettings, isExpertUnlocked, isCardBackUnlocked,
   state, schedule, clearTimers, unseenJokers, nextActive,
   saveLiveState, clearLiveState, readLiveState
 } from './state.js';
@@ -31,6 +31,7 @@ function goToTitle() {
   document.body.className = 'mode-title';
   renderXPUI();
   syncDifficultyUI();
+  renderBackUI();
   checkLiveState();
 }
 
@@ -440,20 +441,22 @@ function finishRound() {
 
       if (curW >= winsNeeded) {
         const wt = state.ladderTier;
+        const wasAlreadyCleared = lad.clearedTiers.includes(wt) || (wt === 11 && !!lad.apexCrown);
+        const newlyUnlockedBack = !wasAlreadyCleared ? getTierCardBack(wt) : null;
         lad.wins = 0;
         lad.losses = 0;
         if (!lad.clearedTiers.includes(wt)) lad.clearedTiers.push(wt);
         if (wt < 10) {
           lad.highestUnlocked = Math.max(lad.highestUnlocked || 1, wt + 1);
-          ladderOutcome = { status: 'cleared', tier: wt, name: tierInfo.name, wins: curW, losses: curL, winsNeeded, bestOf };
+          ladderOutcome = { status: 'cleared', tier: wt, name: tierInfo.name, wins: curW, losses: curL, winsNeeded, bestOf, newlyUnlockedBack };
         } else if (wt === 10 && !lad.tier11Unlocked) {
           lad.tier11Unlocked = true;
-          ladderOutcome = { status: 'secret_reveal', tier: wt, name: tierInfo.name, wins: curW, losses: curL, winsNeeded, bestOf };
+          ladderOutcome = { status: 'secret_reveal', tier: wt, name: tierInfo.name, wins: curW, losses: curL, winsNeeded, bestOf, newlyUnlockedBack };
         } else if (wt === 11) {
           lad.apexCrown = true;
-          ladderOutcome = { status: 'apex_crown', tier: wt, name: tierInfo.name, wins: curW, losses: curL, winsNeeded, bestOf };
+          ladderOutcome = { status: 'apex_crown', tier: wt, name: tierInfo.name, wins: curW, losses: curL, winsNeeded, bestOf, newlyUnlockedBack };
         } else {
-          ladderOutcome = { status: 'cleared', tier: wt, name: tierInfo.name, wins: curW, losses: curL, winsNeeded, bestOf };
+          ladderOutcome = { status: 'cleared', tier: wt, name: tierInfo.name, wins: curW, losses: curL, winsNeeded, bestOf, newlyUnlockedBack };
         }
       } else if (curL >= winsNeeded) {
         lad.wins = 0;
@@ -472,6 +475,7 @@ function finishRound() {
   persistSettings();
   renderXPUI();
   syncDifficultyUI();
+  renderBackUI();
 
   const sSub = $('standings-sub'), sTitle = $('standings-title'), sList = $('standings-list'), sXp = $('standings-xp');
   if (sSub) {
@@ -527,6 +531,7 @@ function finishRound() {
       </div>` : '';
 
       let ladderBannerHTML = '';
+      let backUnlockHTML = '';
       if (ladderOutcome) {
         const lo = ladderOutcome;
         const isWinEnd = lo.status === 'cleared' || lo.status === 'secret_reveal' || lo.status === 'apex_crown';
@@ -548,10 +553,27 @@ function finishRound() {
           <div style="font-size:12px;font-weight:900;letter-spacing:0.08em;">${headline}</div>
           ${pipsHTML}
         </div>`;
+
+        if (lo.newlyUnlockedBack) {
+          const ub = lo.newlyUnlockedBack;
+          const isApexBack = ub.unlockTier === 11;
+          const alreadyEquipped = settings.cardBack === ub.id;
+          backUnlockHTML = `<div class="back-unlock-banner ${isApexBack ? 'apex' : ''}">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+              <div class="back-unlock-card">${ub.svg}</div>
+              <div style="min-width:0;text-align:left;">
+                <div style="font-size:10px;font-weight:900;letter-spacing:0.12em;color:${isApexBack ? '#fca5a5' : '#fef08a'};">★ NEW CARD BACK UNLOCKED!</div>
+                <div style="font-size:14px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ub.name}</div>
+                <div style="font-size:10px;color:var(--muted);">Tier ${ub.unlockTier} ${isApexBack ? 'Apex Trophy' : 'Special Edition'}</div>
+              </div>
+            </div>
+            <button id="btn-equip-unlocked-back" type="button" class="lux-btn ${alreadyEquipped ? 'cyan' : 'gold'}" style="padding:6px 12px;font-size:11px;flex-shrink:0;" ${alreadyEquipped ? 'disabled' : ''}>${alreadyEquipped ? '✓ EQUIPPED' : 'EQUIP'}</button>
+          </div>`;
+        }
       }
 
       sXp.style.display = 'block';
-      sXp.innerHTML = `${ladderBannerHTML}${perfectBannerHTML}<div class="standings-xp-box">
+      sXp.innerHTML = `${ladderBannerHTML}${backUnlockHTML}${perfectBannerHTML}<div class="standings-xp-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;gap:7px;">
             <span class="xp-lv-pill">LV ${xpSummary.after.level}</span>
@@ -567,6 +589,24 @@ function finishRound() {
         ${lvUp ? `<div class="level-up-banner">★ LEVEL UP! REACHED LEVEL ${xpSummary.after.level} ★</div>` : ''}
         ${lvDn ? `<div style="text-align:center;font-size:11px;font-weight:800;color:#f87171;">DEMOTED TO LEVEL ${xpSummary.after.level}</div>` : ''}
       </div>`;
+      if (ladderOutcome && ladderOutcome.newlyUnlockedBack) {
+        const ub = ladderOutcome.newlyUnlockedBack;
+        const eqBtn = $('btn-equip-unlocked-back');
+        if (eqBtn) {
+          eqBtn.addEventListener('click', () => {
+            sfx.unlock(); sfx.click();
+            settings.cardBack = ub.id;
+            persistSettings();
+            renderBackUI();
+            if (state.players.length) renderTable();
+            eqBtn.textContent = '✓ EQUIPPED';
+            eqBtn.classList.remove('gold');
+            eqBtn.classList.add('cyan');
+            eqBtn.disabled = true;
+            showToast(`Equipped ${ub.name}!`);
+          });
+        }
+      }
       setTimeout(() => {
         const fill = $('standings-xp-fill');
         if (fill) fill.style.width = `${xpSummary.after.pct}%`;
@@ -679,6 +719,18 @@ function initApp() {
       persistSettings();
       syncDifficultyUI();
       showToast(settings.profile.devExpertUnlocked ? 'DEV: Expert AI Unlocked!' : 'DEV: Expert AI Locked');
+    });
+    on('btn-dev-backs', 'click', () => {
+      sfx.unlock();
+      sfx.click();
+      settings.profile.devBacksUnlocked = !settings.profile.devBacksUnlocked;
+      if (!settings.profile.devBacksUnlocked && !isCardBackUnlocked(settings.cardBack)) {
+        settings.cardBack = 'bullion';
+      }
+      persistSettings();
+      renderBackUI();
+      if (state.players.length) renderTable();
+      showToast(settings.profile.devBacksUnlocked ? 'DEV: All 11 Special Backs Unlocked!' : 'DEV: Special Backs Reset to Progress', 2000);
     });
   } catch (e) { console.error('Difficulty init error:', e); }
 
@@ -831,7 +883,12 @@ function initApp() {
         return;
       }
       settings.ledger = defaultSettings().ledger;
-      settings.profile = { xp: 0, bestLevel: 1, devExpertUnlocked: settings.profile?.devExpertUnlocked || false };
+      settings.profile = {
+        xp: 0,
+        bestLevel: 1,
+        devExpertUnlocked: settings.profile?.devExpertUnlocked || false,
+        devBacksUnlocked: settings.profile?.devBacksUnlocked || false
+      };
       persistSettings();
       resetConfirmArmed = false;
       if (rm) rm.style.display = 'none';
