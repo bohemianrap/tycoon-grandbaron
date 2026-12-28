@@ -62,77 +62,70 @@
           <span class="hero-suits">♠ ♥ ♣ ♦</span>
           <span class="hero-rule"></span>
         </div>
-        <h1 class="font-display">TYCOON ROYALE</h1>
-        <div class="title-sub">Exact 54-Card Parlour Rules</div>
+        <h1 class="font-display hero-lockup">
+          <span class="hero-word-top">TYCOON</span>
+          <span class="hero-word-bot"><span class="hero-sub-rule"></span>ROYALE<span class="hero-sub-rule"></span></span>
+        </h1>
       </header>
 
       <div id="resume-wrap" class="resume-banner" style="display:none;">
-        <div style="min-width:0;">
-          <div style="font-size:10px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:var(--accent-hi);">Saved Match In Progress</div>
-          <div style="font-size:12px;color:var(--paper);opacity:0.9;">Pick up right where you left off</div>
-        </div>
-        <button id="btn-resume" type="button" class="lux-btn cyan">RESUME ↺</button>
+        <span class="resume-label">Saved Match In Progress</span>
+        <button id="btn-resume" type="button" class="lux-btn cyan" style="padding:8px 16px;font-size:12px;">RESUME ↺</button>
       </div>
 
-      <nav class="home-menu" aria-label="Main Menu">
-        <button id="btn-nav-play" type="button" class="home-card primary">
-          <span class="home-card-icon" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
-              <rect x="4" y="5" width="13" height="18" rx="2.5" stroke="currentColor" stroke-width="1.8" transform="rotate(-8 10.5 14)"/>
-              <rect x="11" y="5" width="13" height="18" rx="2.5" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" transform="rotate(7 17.5 14)"/>
-              <path d="M17.5 11.2 L19.6 14 L17.5 16.8 L15.4 14 Z" fill="currentColor"/>
+      <nav class="home-grid" aria-label="Main Menu">
+        <button id="btn-nav-play" type="button" class="big-btn play">
+          <span class="big-btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
+              <rect x="4" y="6" width="15" height="21" rx="3" stroke="currentColor" stroke-width="2.1" transform="rotate(-10 11.5 16.5)"/>
+              <rect x="13" y="5" width="15" height="21" rx="3" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.1" transform="rotate(8 20.5 15.5)"/>
+              <path d="M20.5 12 L23.4 15.5 L20.5 19 L17.6 15.5 Z" fill="currentColor"/>
             </svg>
           </span>
-          <span class="home-card-body">
-            <span class="home-card-title font-display">Parlour Match</span>
-            <span class="home-card-desc">Choose difficulty, best of X &amp; custom names</span>
-          </span>
-          <span class="home-card-aside">
-            <span id="home-play-meta" class="home-meta-pill">Medium • Bo3</span>
-            <span class="home-chev" aria-hidden="true">›</span>
-          </span>
+          <span class="big-btn-label font-display">PLAY</span>
+          <span id="home-play-meta" class="big-btn-tag">Medium • Bo3</span>
         </button>
 
-        <button id="btn-title-ladder" type="button" class="home-card ladder">
-          <span class="home-card-icon" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
-              <path d="M5 20 L7.5 9.5 L14 14 L20.5 9.5 L23 20 Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-              <path d="M6 23 H22" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              <circle cx="14" cy="7" r="1.6" fill="currentColor"/>
+        <button id="btn-title-ladder" type="button" class="big-btn throne">
+          <span class="big-btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
+              <path d="M5 23 L8 10.5 L16 16 L24 10.5 L27 23 Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+              <path d="M6.5 26.5 H25.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+              <circle cx="16" cy="7.5" r="2" fill="currentColor"/>
+              <circle cx="7.5" cy="9" r="1.4" fill="currentColor"/>
+              <circle cx="24.5" cy="9" r="1.4" fill="currentColor"/>
             </svg>
           </span>
-          <span class="home-card-body">
-            <span class="home-card-title font-display">Throne Run</span>
-            <span class="home-card-desc">10-tier royal gauntlet &amp; unlockable card backs</span>
-          </span>
-          <span class="home-card-aside">
-            <span id="home-ladder-meta" class="home-meta-pill">0/10 Cleared</span>
-            <span class="home-chev" aria-hidden="true">›</span>
-          </span>
+          <span class="big-btn-label font-display">THRONE RUN</span>
+          <span id="home-ladder-meta" class="big-btn-tag">0/10 Cleared</span>
         </button>
 
-        <button id="btn-nav-options" type="button" class="home-card options">
-          <span class="home-card-icon" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
-              <circle cx="14" cy="14" r="4.2" stroke="currentColor" stroke-width="1.8"/>
-              <path d="M14 4.2 V7 M14 21 V23.8 M4.2 14 H7 M21 14 H23.8 M7.1 7.1 L9.1 9.1 M18.9 18.9 L20.9 20.9 M20.9 7.1 L18.9 9.1 M9.1 18.9 L7.1 20.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <button id="btn-nav-options" type="button" class="big-btn parlour">
+          <span class="big-btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="30" height="30" fill="none">
+              <circle cx="16" cy="16" r="4.8" stroke="currentColor" stroke-width="2.1"/>
+              <path d="M16 4.5 V8 M16 24 V27.5 M4.5 16 H8 M24 16 H27.5 M7.9 7.9 L10.3 10.3 M21.7 21.7 L24.1 24.1 M24.1 7.9 L21.7 10.3 M10.3 21.7 L7.9 24.1" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
             </svg>
           </span>
-          <span class="home-card-body">
-            <span class="home-card-title font-display">Options &amp; Style</span>
-            <span class="home-card-desc">Card backs, fronts, table felt, themes &amp; music</span>
+          <span class="big-btn-label font-display">OPTIONS</span>
+          <span id="home-options-meta" class="big-btn-tag">Emerald Vault</span>
+        </button>
+
+        <button id="btn-title-ledger" type="button" class="big-btn parlour">
+          <span class="big-btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="30" height="30" fill="none">
+              <path d="M16 5.5 L19.2 12.1 L26.5 13.1 L21.2 18.2 L22.5 25.5 L16 22 L9.5 25.5 L10.8 18.2 L5.5 13.1 L12.8 12.1 Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+            </svg>
           </span>
-          <span class="home-card-aside">
-            <span id="home-options-meta" class="home-meta-pill">Emerald Vault</span>
-            <span class="home-chev" aria-hidden="true">›</span>
-          </span>
+          <span class="big-btn-label font-display">LEDGER</span>
+          <span class="big-btn-tag">Stats &amp; Badges</span>
         </button>
       </nav>
 
-      <!-- Compact Prestige & Secondary Utility Strip -->
-      <div class="home-footer-stack">
-        <div id="title-xp-card">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <!-- Slim, unobtrusive Prestige & Rules footer -->
+      <footer class="home-bottom-bar">
+        <div id="title-xp-card" class="xp-slim">
+          <div class="xp-slim-row">
             <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
               <span id="title-xp-lv" class="xp-lv-pill">LV 1</span>
               <span id="title-xp-rank" class="section-label" style="font-size:10.5px;">♣ Commoner</span>
@@ -143,11 +136,9 @@
           <div class="xp-bar-track"><div id="title-xp-fill" class="xp-bar-fill" style="width:0%;"></div></div>
         </div>
 
-        <div class="home-util-row">
-          <button id="btn-title-ledger" type="button" class="lux-btn home-util-btn">★ Ledger</button>
-          <button id="btn-title-rules" type="button" class="lux-btn home-util-btn">? Rules</button>
-        </div>
-      </div>
+        <button id="btn-title-rules" type="button" class="rules-pill-btn">? How to Play</button>
+        <div id="build-stamp" class="build-stamp">Build #11</div>
+      </footer>
     </div>
   </section>
 
