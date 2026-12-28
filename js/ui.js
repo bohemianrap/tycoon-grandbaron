@@ -1,12 +1,12 @@
 import {
   SUITS, DIFF_DESC, ROLE_META, THEMES, FELT_COLORS, BGM_TRACKS,
-  LADDER_TIERS, SECRET_TIER_11, LADDER_ACTS, AI_STYLE_META, CARD_BACKS,
-  migrateBgmId, getLevelInfo, getLadderTierInfo, makePixelAvatar, getBackSVG, getTierCardBack
+  LADDER_TIERS, SECRET_TIER_11, LADDER_ACTS, AI_STYLE_META, CARD_BACKS, ACHIEVEMENTS,
+  migrateBgmId, getLevelInfo, getLadderTierInfo, makePixelAvatar, getBackSVG, getTierCardBack, getAchievementById
 } from './config.js';
 import { cardStr, is3S, is3D, analyzeCombo, canBeat, getLegalMoves } from './rules.js';
 import { sfx, music } from './audio.js';
 import { CARD_FRONTS, getCardFront, renderFrontPreview } from './cardFronts.js';
-import { settings, state, persistSettings, isExpertUnlocked, isCardBackUnlocked, schedule, hasLiveState } from './state.js';
+import { settings, state, persistSettings, isExpertUnlocked, isCardBackUnlocked, getEquippedBadge, schedule, hasLiveState } from './state.js';
 
 /* ==================== NULL-SAFE DOM HELPERS ==================== */
 export const $ = (id) => document.getElementById(id);
@@ -358,7 +358,25 @@ export function renderTable() {
 
   const me = state.players[0];
   const mr = ROLE_META[me.bankrupt ? 'bankrupt' : (me.finished ? me.roundRole : state.prevRoles[0])] || ROLE_META.commoner;
-  const plv = $('p-lv'); if (plv) plv.textContent = `LV ${getLevelInfo(settings.profile?.xp || 0).level}`;
+  const lvInfo = getLevelInfo(settings.profile?.xp || 0);
+  const plv = $('p-lv');
+  if (plv) {
+    plv.textContent = lvInfo.badgeLabel;
+    plv.classList.toggle('max-prestige', lvInfo.isMax);
+  }
+  const pBadge = $('p-badge');
+  const eqBadge = getEquippedBadge();
+  if (pBadge) {
+    if (eqBadge) {
+      pBadge.style.display = 'inline-flex';
+      pBadge.className = `hud-badge-pill rarity-${eqBadge.rarity}`;
+      pBadge.textContent = `${eqBadge.icon} ${eqBadge.name}`;
+      pBadge.title = `${eqBadge.name}: ${eqBadge.desc}`;
+    } else {
+      pBadge.style.display = 'none';
+      pBadge.textContent = '';
+    }
+  }
   const rb = $('p-role'); if (rb) { rb.className = `role-badge ${mr.cls}`; rb.textContent = mr.label; }
   const pn = $('p-name'); if (pn) pn.textContent = me.name;
   const ps = $('p-score'); if (ps) ps.textContent = `${me.score} PTS`;
@@ -376,11 +394,52 @@ export function renderTable() {
 /* ==================== SETTINGS, XP, LADDER & LEDGER UI ==================== */
 export function renderXPUI() {
   const info = getLevelInfo(settings.profile?.xp || 0);
-  const tLv = $('title-xp-lv'), tTx = $('title-xp-text'), tFl = $('title-xp-fill'), pLv = $('p-lv');
-  if (tLv) tLv.textContent = `LV ${info.level}`;
-  if (tTx) tTx.textContent = `${info.currentXp} / ${info.neededXp} XP`;
-  if (tFl) tFl.style.width = `${info.pct}%`;
-  if (pLv) pLv.textContent = `LV ${info.level}`;
+  const eqBadge = getEquippedBadge();
+  const unlockedCount = Array.isArray(settings.profile?.achievements) ? settings.profile.achievements.length : 0;
+  const tLv = $('title-xp-lv'), tRank = $('title-xp-rank'), tBadge = $('title-xp-badge-btn');
+  const tTx = $('title-xp-text'), tFl = $('title-xp-fill'), pLv = $('p-lv'), pBadge = $('p-badge');
+  if (tLv) {
+    tLv.textContent = info.badgeLabel;
+    tLv.classList.toggle('max-prestige', info.isMax);
+  }
+  if (tRank) {
+    tRank.textContent = `${info.rank.icon} ${info.rank.title}`;
+    tRank.style.color = info.rank.color;
+  }
+  if (tBadge) {
+    if (eqBadge) {
+      tBadge.className = `title-badge-btn equipped rarity-${eqBadge.rarity}`;
+      tBadge.textContent = `${eqBadge.icon} ${eqBadge.name}`;
+      tBadge.title = `Equipped Badge (${unlockedCount}/${ACHIEVEMENTS.length} unlocked) — Click to manage`;
+    } else {
+      tBadge.className = 'title-badge-btn';
+      tBadge.textContent = `🏅 Badges ${unlockedCount}/${ACHIEVEMENTS.length}`;
+      tBadge.title = 'View & Equip Achievements & Badges';
+    }
+  }
+  if (tTx) {
+    tTx.textContent = info.isMax
+      ? `${info.currentXp} / ${info.neededXp} XP to ★${info.prestige + 1}`
+      : `${info.currentXp} / ${info.neededXp} XP`;
+  }
+  if (tFl) {
+    tFl.style.width = `${info.pct}%`;
+    tFl.classList.toggle('prestige', info.isMax);
+  }
+  if (pLv) {
+    pLv.textContent = info.badgeLabel;
+    pLv.classList.toggle('max-prestige', info.isMax);
+  }
+  if (pBadge) {
+    if (eqBadge) {
+      pBadge.style.display = 'inline-flex';
+      pBadge.className = `hud-badge-pill rarity-${eqBadge.rarity}`;
+      pBadge.textContent = `${eqBadge.icon} ${eqBadge.name}`;
+    } else {
+      pBadge.style.display = 'none';
+      pBadge.textContent = '';
+    }
+  }
 }
 
 export function syncDifficultyUI() {
@@ -694,35 +753,144 @@ export function renderLadderModal(onSelectTier) {
   );
 }
 
-export function renderLedger() {
+let activeLedgerTab = 'stats';
+
+export function renderLedger(tab) {
+  if (tab === 'stats' || tab === 'badges') activeLedgerTab = tab;
   const l = settings.ledger;
   const wr = l.matches ? Math.round((l.wins / l.matches) * 100) : 0;
+  const top2Count = Math.max((l.wins || 0) + (l.secondPlace || 0), l.top2 || 0);
+  const top2Rate = l.matches ? Math.round((top2Count / l.matches) * 100) : 0;
   const xpInfo = getLevelInfo(settings.profile?.xp || 0);
+  const unlockedIds = new Set(Array.isArray(settings.profile?.achievements) ? settings.profile.achievements : []);
+  const eqBadge = getEquippedBadge();
   const lb = $('ledger-body');
   if (!lb) return;
-  lb.innerHTML = `<div style="padding:9px 10px;margin-bottom:8px;border-radius:8px;background:rgba(212,175,55,0.12);border:1px solid rgba(212,175,55,0.38);">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-      <span class="xp-lv-pill">LV ${xpInfo.level}</span>
-      <span style="font-size:11px;color:var(--accent-hi);font-weight:700;">Total XP: ${settings.profile?.xp || 0} • Peak LV ${settings.profile?.bestLevel || 1}</span>
+
+  const tabsHTML = `<div class="ledger-tabs">
+    <button type="button" class="ledger-tab ${activeLedgerTab === 'stats' ? 'active' : ''}" data-ledger-tab="stats">📊 Stats &amp; Prestige</button>
+    <button type="button" class="ledger-tab ${activeLedgerTab === 'badges' ? 'active' : ''}" data-ledger-tab="badges">🏅 Achievements &amp; Badges (${unlockedIds.size}/${ACHIEVEMENTS.length})</button>
+  </div>`;
+
+  const nextText = xpInfo.isMax
+    ? `${xpInfo.currentXp} / ${xpInfo.neededXp} XP to Prestige ★${xpInfo.prestige + 1}`
+    : `${xpInfo.currentXp} / ${xpInfo.neededXp} XP to Level ${xpInfo.level + 1}`;
+  const peakText = xpInfo.isMax
+    ? `Total XP: ${(settings.profile?.xp || 0).toLocaleString()} • Prestige ★${xpInfo.prestige}`
+    : `Total XP: ${(settings.profile?.xp || 0).toLocaleString()} • Peak LV ${settings.profile?.bestLevel || 1}`;
+
+  let contentHTML = '';
+  if (activeLedgerTab === 'stats') {
+    contentHTML = `<div style="padding:9px 10px;margin-bottom:8px;border-radius:8px;background:rgba(212,175,55,0.12);border:1px solid rgba(212,175,55,0.38);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="xp-lv-pill ${xpInfo.isMax ? 'max-prestige' : ''}">${xpInfo.badgeLabel}</span>
+          <span style="font-size:11px;font-weight:800;color:${xpInfo.rank.color};">${xpInfo.rank.icon} ${xpInfo.rank.title}</span>
+          ${eqBadge ? `<span class="hud-badge-pill rarity-${eqBadge.rarity}">${eqBadge.icon} ${eqBadge.name}</span>` : ''}
+        </div>
+        <span style="font-size:10.5px;color:var(--accent-hi);font-weight:700;">${peakText}</span>
+      </div>
+      <div class="xp-bar-track"><div class="xp-bar-fill ${xpInfo.isMax ? 'prestige' : ''}" style="width:${xpInfo.pct}%;"></div></div>
+      <div style="font-size:10px;color:var(--muted);margin-top:4px;">${nextText}</div>
     </div>
-    <div class="xp-bar-track"><div class="xp-bar-fill" style="width:${xpInfo.pct}%;"></div></div>
-    <div style="font-size:10px;color:var(--muted);margin-top:4px;">${xpInfo.currentXp} / ${xpInfo.neededXp} XP to Level ${xpInfo.level + 1}</div>
-  </div>
-  <div style="padding:8px 10px;margin-bottom:8px;border-radius:7px;background:linear-gradient(135deg,rgba(11,22,40,0.88),rgba(19,38,66,0.78));border:1px solid rgba(186,230,253,0.45);display:flex;align-items:center;justify-content:space-between;">
-    <span><span style="color:#7dd3fc;margin-right:5px;">◆</span>Perfect Games (3R/5R Sweep)</span>
-    <strong style="color:#bae6fd;font-size:13px;">${l.perfectGames || 0}</strong>
-  </div>
-  <div class="grid-2" style="margin-bottom:8px;">
-    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Matches: <strong>${l.matches}</strong></div>
-    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Wins: <strong>${l.wins} (${wr}%)</strong></div>
-    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Streak: <strong>${l.curStreak}</strong> (Best ${l.bestStreak})</div>
-    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">3♠ Snipes: <strong>${l.snipes}</strong></div>
-    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">8-Stops: <strong>${l.stops8}</strong></div>
-    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Revolutions: <strong>${l.revolutions}</strong></div>
-    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Bankrupts Caused: <strong>${l.bankruptCaused}</strong></div>
-    <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Bankrupts Suffered: <strong>${l.bankruptSuffered}</strong></div>
-  </div>
-  <div style="padding:8px;background:rgba(0,0,0,0.35);border-radius:6px;font-size:11px;"><strong>By Difficulty:</strong> Easy ${l.byDiff.easy.w}/${l.byDiff.easy.m} • Med ${l.byDiff.medium.w}/${l.byDiff.medium.m} • Hard ${l.byDiff.hard.w}/${l.byDiff.hard.m} • Super ${l.byDiff.super.w}/${l.byDiff.super.m} • Expert ${(l.byDiff.expert?.w || 0)}/${(l.byDiff.expert?.m || 0)}</div>`;
+    <div style="padding:8px 10px;margin-bottom:8px;border-radius:7px;background:linear-gradient(135deg,rgba(11,22,40,0.88),rgba(19,38,66,0.78));border:1px solid rgba(186,230,253,0.45);display:flex;align-items:center;justify-content:space-between;">
+      <span><span style="color:#7dd3fc;margin-right:5px;">◆</span>Perfect Games (3R/5R Sweep)</span>
+      <strong style="color:#bae6fd;font-size:13px;">${l.perfectGames || 0}</strong>
+    </div>
+    <div class="grid-2" style="margin-bottom:8px;">
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Matches: <strong>${l.matches}</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Wins (1st): <strong>${l.wins} (${wr}%)</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Top-2 Rate: <strong>${top2Count} (${top2Rate}%)</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">2nd Places: <strong>${l.secondPlace || 0}</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Streak: <strong>${l.curStreak}</strong> <span style="color:var(--muted);font-size:10px;">(Best ${l.bestStreak} • 2nd holds)</span></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Beggar→Tycoon: <strong>${l.comebacks || 0}</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">3♠ Snipes: <strong>${l.snipes}</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">8-Stops: <strong>${l.stops8}</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Revolutions: <strong>${l.revolutions}</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Bankrupts Caused: <strong>${l.bankruptCaused}</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Bankrupts Suffered: <strong>${l.bankruptSuffered}</strong></div>
+      <div style="padding:7px;background:rgba(0,0,0,0.35);border-radius:6px;">Badges Unlocked: <strong>${unlockedIds.size} / ${ACHIEVEMENTS.length}</strong></div>
+    </div>
+    <div style="padding:8px;background:rgba(0,0,0,0.35);border-radius:6px;font-size:11px;"><strong>By Difficulty:</strong> Easy ${l.byDiff.easy.w}/${l.byDiff.easy.m} • Med ${l.byDiff.medium.w}/${l.byDiff.medium.m} • Hard ${l.byDiff.hard.w}/${l.byDiff.hard.m} • Super ${l.byDiff.super.w}/${l.byDiff.super.m} • Expert ${(l.byDiff.expert?.w || 0)}/${(l.byDiff.expert?.m || 0)}</div>`;
+  } else {
+    const equippedBar = eqBadge
+      ? `<div class="equipped-badge-bar rarity-${eqBadge.rarity}">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <span class="badge-icon-box rarity-${eqBadge.rarity}">${eqBadge.icon}</span>
+            <div style="min-width:0;">
+              <div style="font-size:9.5px;font-weight:800;letter-spacing:0.12em;color:var(--accent-hi);">EQUIPPED PLAYER BADGE</div>
+              <div style="font-size:13px;font-weight:800;color:#fff;">${eqBadge.name}</div>
+            </div>
+          </div>
+          <button type="button" id="btn-unequip-badge" class="lux-btn" style="padding:4px 10px;font-size:10px;">UNEQUIP</button>
+        </div>`
+      : `<div class="equipped-badge-bar empty">
+          <span style="font-size:11px;color:var(--muted);">Unlock achievements for big XP bumps &amp; equip any earned badge to display next to your name.</span>
+        </div>`;
+
+    const cardsHTML = ACHIEVEMENTS.map(ach => {
+      const unlocked = unlockedIds.has(ach.id);
+      const isEq = eqBadge && eqBadge.id === ach.id;
+      const [cur, target] = ach.progress(settings);
+      const progPct = target > 0 ? Math.min(100, Math.round((cur / target) * 100)) : 0;
+      const actionHTML = unlocked
+        ? `<button type="button" class="lux-btn ${isEq ? 'cyan' : 'gold'} btn-ledger-equip" data-badge-id="${ach.id}" style="padding:3px 9px;font-size:9.5px;" ${isEq ? 'disabled' : ''}>${isEq ? '✓ EQUIPPED' : 'EQUIP'}</button>`
+        : `<span class="badge-prog-label">${cur} / ${target}</span>`;
+      return `<div class="badge-card rarity-${ach.rarity} ${unlocked ? 'unlocked' : 'locked'} ${isEq ? 'equipped' : ''}">
+        <div style="display:flex;align-items:flex-start;gap:8px;">
+          <div class="badge-icon-box rarity-${ach.rarity}">${unlocked ? ach.icon : '🔒'}</div>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
+              <strong style="font-size:12px;color:${unlocked ? '#fff' : 'var(--muted)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ach.name}</strong>
+              <span class="ach-xp-pill ${unlocked ? 'claimed' : ''}">+${ach.xp} XP</span>
+            </div>
+            <div style="font-size:10px;color:var(--muted);line-height:1.35;margin-top:2px;">${ach.desc}</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;">
+              <div class="badge-prog-track"><div class="badge-prog-fill ${unlocked ? 'done' : ''}" style="width:${unlocked ? 100 : progPct}%;"></div></div>
+              ${actionHTML}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+
+    contentHTML = `${equippedBar}<div class="badge-gallery">${cardsHTML}</div>`;
+  }
+
+  lb.innerHTML = tabsHTML + contentHTML;
+
+  lb.querySelectorAll('[data-ledger-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sfx.unlock(); sfx.click();
+      renderLedger(btn.dataset.ledgerTab);
+    });
+  });
+  const unEqBtn = $('btn-unequip-badge');
+  if (unEqBtn) {
+    unEqBtn.addEventListener('click', () => {
+      sfx.unlock(); sfx.click();
+      settings.profile.equippedBadge = null;
+      persistSettings();
+      renderXPUI();
+      if (state.players.length) renderTable();
+      renderLedger('badges');
+      showToast('Badge unequipped');
+    });
+  }
+  lb.querySelectorAll('.btn-ledger-equip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sfx.unlock(); sfx.click();
+      const bid = btn.dataset.badgeId;
+      const ach = getAchievementById(bid);
+      if (!ach || !unlockedIds.has(bid)) return;
+      settings.profile.equippedBadge = bid;
+      persistSettings();
+      renderXPUI();
+      if (state.players.length) renderTable();
+      renderLedger('badges');
+      showToast(`Equipped Badge: ${ach.icon} ${ach.name}!`);
+    });
+  });
 }
 
 export function syncSpeedUI() {

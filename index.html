@@ -64,11 +64,12 @@
       <!-- Persistent XP & Level Progress Card -->
       <div id="title-xp-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:8px;">
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
             <span id="title-xp-lv" class="xp-lv-pill">LV 1</span>
-            <span class="section-label" style="font-size:10.5px;">Grand Baron Prestige</span>
+            <span id="title-xp-rank" class="section-label" style="font-size:10.5px;">♣ Commoner</span>
+            <button id="title-xp-badge-btn" type="button" class="title-badge-btn" title="View &amp; Equip Achievements &amp; Badges">🏅 Badges 0/18</button>
           </div>
-          <span id="title-xp-text" style="font-size:11px;font-weight:700;color:var(--accent-hi);">0 / 250 XP</span>
+          <span id="title-xp-text" style="font-size:11px;font-weight:700;color:var(--accent-hi);">0 / 150 XP</span>
         </div>
         <div class="xp-bar-track"><div id="title-xp-fill" class="xp-bar-fill" style="width:0%;"></div></div>
       </div>
@@ -235,6 +236,7 @@
       <div class="player-meta">
         <div class="player-badge">
           <span id="p-lv" class="xp-lv-pill" style="padding:1px 5px;font-size:9px;">LV 1</span>
+          <span id="p-badge" class="hud-badge-pill" style="display:none;"></span>
           <span id="p-role" class="role-badge role-commoner">COMMONER</span>
           <span id="p-name" style="color:#fff;">YOU</span>
           <span id="p-score" style="color:var(--accent-alt);">0 PTS</span>
@@ -418,11 +420,11 @@
 </div>
 
 <div id="modal-ledger" class="lux-modal">
-  <div class="lux-modal-card" style="max-width:480px;">
-    <div class="modal-head"><h3>Grand Baron Ledger</h3><button id="btn-close-ledger" type="button" class="close-x">✕</button></div>
+  <div class="lux-modal-card" style="max-width:540px;">
+    <div class="modal-head"><h3>Grand Baron Ledger &amp; Badges</h3><button id="btn-close-ledger" type="button" class="close-x">✕</button></div>
     <div id="ledger-body" style="font-size:12px;"></div>
     <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:14px;">
-      <span id="reset-confirm-msg" style="display:none;font-size:11px;color:#fca5a5;font-weight:700;">Tap again to wipe ledger &amp; XP</span>
+      <span id="reset-confirm-msg" style="display:none;font-size:11px;color:#fca5a5;font-weight:700;">Tap again to wipe ledger, XP &amp; badges</span>
       <button id="btn-reset-ledger" type="button" class="lux-btn danger">Reset Ledger</button>
     </div>
   </div>
