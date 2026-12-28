@@ -87,9 +87,87 @@ export function stopMoneyFountain() {
   if (c) c.classList.remove('victory-glow');
 }
 
-export function openModal(id) { const m = $(id); if (m) m.classList.add('open'); }
-export function closeModal(id) { const m = $(id); if (m) m.classList.remove('open'); }
-export function closeAllModals() { document.querySelectorAll('.lux-modal').forEach(m => m.classList.remove('open')); }
+const DISMISSIBLE_MODALS = new Set([
+  'modal-ladder', 'modal-rules', 'modal-ledger',
+  'modal-theme', 'modal-back', 'modal-names', 'modal-last'
+]);
+let navDepth = 0;
+let suppressNextPop = 0;
+
+export function navInit() {
+  try {
+    navDepth = 0;
+    history.replaceState({ tycoonNav: 'home', depth: 0 }, '');
+  } catch {}
+}
+
+export function navPush(kind, meta = {}) {
+  try {
+    navDepth++;
+    history.pushState({ tycoonNav: kind, depth: navDepth, ...meta }, '');
+  } catch {}
+}
+
+export function navReplace(kind, meta = {}) {
+  try {
+    if (navDepth === 0) navPush(kind, meta);
+    else history.replaceState({ tycoonNav: kind, depth: navDepth, ...meta }, '');
+  } catch {}
+}
+
+export function navPopIf(predicate) {
+  try {
+    const st = history.state;
+    if (st && navDepth > 0 && predicate(st)) {
+      navDepth = Math.max(0, navDepth - 1);
+      suppressNextPop++;
+      history.back();
+    }
+  } catch {}
+}
+
+export function navConsumeSuppressedPop() {
+  if (suppressNextPop > 0) {
+    suppressNextPop--;
+    return true;
+  }
+  return false;
+}
+
+export function navSyncDepthFromState(st) {
+  navDepth = (st && typeof st.depth === 'number') ? Math.max(0, st.depth) : 0;
+}
+
+export function getOpenDismissibleModals() {
+  return Array.from(document.querySelectorAll('.lux-modal.open'))
+    .map(el => el.id)
+    .filter(id => DISMISSIBLE_MODALS.has(id));
+}
+
+export function openModal(id, opts = {}) {
+  const m = $(id);
+  if (!m) return;
+  const wasOpen = m.classList.contains('open');
+  m.classList.add('open');
+  if (!wasOpen && !opts.skipNav && DISMISSIBLE_MODALS.has(id)) {
+    if (opts.replaceNav) navReplace('modal', { modalId: id });
+    else navPush('modal', { modalId: id });
+  }
+}
+
+export function closeModal(id, opts = {}) {
+  const m = $(id);
+  if (!m) return;
+  const wasOpen = m.classList.contains('open');
+  m.classList.remove('open');
+  if (wasOpen && !opts.fromPop && !opts.skipNav && DISMISSIBLE_MODALS.has(id)) {
+    navPopIf(st => st.tycoonNav === 'modal' && st.modalId === id);
+  }
+}
+
+export function closeAllModals() {
+  document.querySelectorAll('.lux-modal').forEach(m => m.classList.remove('open'));
+}
 
 export function checkLiveState() {
   const rw = $('resume-wrap');
@@ -144,9 +222,10 @@ export function renderOptionsPreview() {
   }
 }
 
-export function setTitleView(viewName) {
+export function setTitleView(viewName, opts = {}) {
   const valid = viewName === 'play' || viewName === 'options' ? viewName : 'home';
   const screen = $('title-screen');
+  const prev = screen ? (screen.getAttribute('data-title-view') || 'home') : 'home';
   if (screen) {
     screen.setAttribute('data-title-view', valid);
     screen.scrollTop = 0;
@@ -155,6 +234,11 @@ export function setTitleView(viewName) {
     const el = $(`view-${v}`);
     if (el) el.classList.toggle('active', v === valid);
   });
+  if (!opts.fromPop && !opts.skipNav && prev !== valid) {
+    if (valid === 'home') navPopIf(st => st.tycoonNav === 'view');
+    else if (prev === 'home') navPush('view', { view: valid });
+    else navReplace('view', { view: valid });
+  }
   renderHomeSummaries();
   if (valid === 'options') renderOptionsPreview();
 }

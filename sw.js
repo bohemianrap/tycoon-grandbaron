@@ -1,10 +1,10 @@
-const CACHE_NAME = 'tycoon-gb-v11';
+const CACHE_NAME = 'tycoon-gb-v12';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './css/themes.css',
-  './css/main.css',
+  './css/themes.css?v=12',
+  './css/main.css?v=12',
   './js/config.js',
   './js/portraits.js',
   './js/cardFronts.js',
@@ -13,7 +13,7 @@ const APP_SHELL = [
   './js/audio.js',
   './js/state.js',
   './js/ui.js',
-  './js/main.js',
+  './js/main.js?v=12',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -76,14 +76,42 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function isCodeAsset(request, url) {
+  if (request.mode === 'navigate') return true;
+  const p = url.pathname;
+  return p.endsWith('/') || p.endsWith('.html') || p.endsWith('.css') || p.endsWith('.js') || p.endsWith('.json');
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
 
-  // Cache-first for same-origin app shell assets
   if (url.origin === self.location.origin) {
+    // Network-first for HTML/CSS/JS/manifest so deployments never mix old CSS with new HTML
+    if (isCodeAsset(request, url)) {
+      event.respondWith(
+        fetch(request, { cache: 'no-cache' })
+          .then((response) => {
+            if (response && response.ok) {
+              const copy = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+            }
+            return response;
+          })
+          .catch(() =>
+            caches.match(request, { ignoreSearch: true }).then((cached) => {
+              if (cached) return cached;
+              if (request.mode === 'navigate') return caches.match('./index.html');
+              return Response.error();
+            })
+          )
+      );
+      return;
+    }
+
+    // Cache-first for static image/icon assets
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;
@@ -95,10 +123,7 @@ self.addEventListener('fetch', (event) => {
             }
             return response;
           })
-          .catch(() => {
-            if (request.mode === 'navigate') return caches.match('./index.html');
-            return Response.error();
-          });
+          .catch(() => Response.error());
       })
     );
     return;
