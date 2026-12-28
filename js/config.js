@@ -210,7 +210,7 @@ export const ACHIEVEMENTS = [
   },
   {
     id: 'ladder_act2', name: 'Dojo Master', icon: '🥋', rarity: 'gold', xp: 800,
-    desc: 'Clear all 7 tiers of Ladder Acts I & II.',
+    desc: 'Clear all 7 tiers of Throne Run Acts I & II.',
     progress: (s) => {
       const cl = Array.isArray(s.ladder?.clearedTiers) ? s.ladder.clearedTiers : [];
       const n = [1, 2, 3, 4, 5, 6, 7].filter(t => cl.includes(t)).length;
@@ -219,7 +219,7 @@ export const ACHIEVEMENTS = [
   },
   {
     id: 'ladder_crown', name: 'Parlour Sovereign', icon: '👑', rarity: 'diamond', xp: 1200,
-    desc: 'Clear Ladder Tier 10: Grand Parlour Finale.',
+    desc: 'Clear Throne Run Tier 10: Grand Parlour Finale.',
     progress: (s) => {
       const cl = Array.isArray(s.ladder?.clearedTiers) ? s.ladder.clearedTiers : [];
       return [cl.includes(10) ? 1 : 0, 1];
@@ -273,7 +273,7 @@ export const AI_STYLE_META = {
 export const LADDER_ACTS = [
   { id: 1, title: 'ACT I — FOUNDATIONS', sub: 'Increasing AI Strength • Best of 1', tiers: [1, 2, 3] },
   { id: 2, title: 'ACT II — PLAYSTYLE DOJO', sub: 'Master 4 Distinct Playstyles • Best of 3', tiers: [4, 5, 6, 7] },
-  { id: 3, title: 'ACT III — GRAND BARON GAUNTLET', sub: 'Escalating Elite AI & Mixed Finale • Best of 5', tiers: [8, 9, 10] },
+  { id: 3, title: 'ACT III — THE ROYAL GAUNTLET', sub: 'Escalating Elite AI & Mixed Finale • Best of 5', tiers: [8, 9, 10] },
   { id: 4, title: 'SECRET — APEX PREDATORS', sub: '3 Mixed-Style Expert Sharks • Best of 5', tiers: [11] }
 ];
 
