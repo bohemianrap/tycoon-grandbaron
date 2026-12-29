@@ -6,8 +6,9 @@ import {
 import { createDeck, shuffle, cardStr, is3D, analyzeCombo, canBeat } from './rules.js';
 import { aiPickMove, popSmartWorst } from './ai.js';
 import { sfx, music } from './audio.js';
+import { randomizeAvatar, renderPlayerAvatar } from './avatar.js';
 import {
-  defaultSettings, settings, persistSettings, isExpertUnlocked, isCardBackUnlocked,
+  defaultSettings, settings, persistSettings, isExpertUnlocked, isCardBackUnlocked, getPlayerAvatar,
   emptyMatchBonuses, state, schedule, clearTimers, unseenJokers, nextActive,
   saveLiveState, clearLiveState, readLiveState
 } from './state.js';
@@ -15,7 +16,8 @@ import {
   $, on, showToast, showRevolutionBanner, setRevolution, showSpeech,
   startMoneyFountain, stopMoneyFountain, openModal, closeModal, closeAllModals,
   navInit, navReplace, navPopIf, navConsumeSuppressedPop, navSyncDepthFromState, getOpenDismissibleModals,
-  checkLiveState, setTitleView, setOptionsTab, renderHomeSummaries, renderOptionsPreview,
+  checkLiveState, setTitleView, setOptionsTab, renderHomeSummaries, renderOptionsPreview, renderPlayerAvatarSlots,
+  renderCharacterStudioUI, setCharacterStudioCat,
   renderCard, renderTable, layoutPlayerHand, renderPlayerHand,
   updateButtons, renderXPUI, syncDifficultyUI, renderThemeUI, renderFeltUI,
   renderBGMUI, syncVolumeUI, renderFrontUI, renderBackUI, showCardBackUnlockPopup, renderLadderModal, renderLedger,
@@ -544,9 +546,14 @@ function finishRound() {
     const rowBg = (isFinal && i === 1 && r.isHuman)
       ? 'linear-gradient(135deg, rgba(148,163,184,0.18), rgba(0,0,0,0.46))'
       : 'rgba(0,0,0,0.42)';
+    const pl = state.players[r.id];
+    const avHtml = r.isHuman
+      ? `<span class="standings-avatar-wrap">${renderPlayerAvatar(getPlayerAvatar(), 28, { role: r.bankrupt ? 'bankrupt' : r.role })}</span>`
+      : (pl && pl.px ? `<span class="standings-avatar-wrap">${makePixelAvatar(pl.px, 28)}</span>` : '');
     return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:9px;background:${rowBg};border:1.5px solid ${rowBorder};">
       <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;">
         <span style="font-size:15px;font-weight:800;">${medals[i]}</span>
+        ${avHtml}
         <span style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.name}</span>
         <span class="role-badge ${m.cls}">${m.label}</span>
         ${isFinal && i === 0 ? `<span class="role-badge role-tycoon">CHAMPION</span>` : ''}
@@ -795,13 +802,15 @@ function initApp() {
     syncMusicUI();
     syncNamesUI();
     renderXPUI();
+    renderPlayerAvatarSlots();
     syncDifficultyUI();
     checkLiveState();
     navInit();
-    setOptionsTab('cards');
+    setOptionsTab('character');
     setTitleView('home', { skipNav: true });
     renderHomeSummaries();
     renderOptionsPreview();
+    renderCharacterStudioUI();
     const syncedAchs = evaluateAchievements(settings);
     if (syncedAchs.length > 0) {
       const bonus = syncedAchs.reduce((s, a) => s + a.xp, 0);
@@ -815,8 +824,18 @@ function initApp() {
   } catch (e) { console.error('UI render init error:', e); }
 
   try {
+    const openCharacterStudio = () => {
+      sfx.unlock();
+      sfx.click();
+      setOptionsTab('character');
+      setTitleView('options');
+    };
     on('btn-nav-play', 'click', () => { sfx.unlock(); sfx.click(); setTitleView('play'); });
-    on('btn-nav-options', 'click', () => { sfx.unlock(); sfx.click(); setTitleView('options'); });
+    on('btn-nav-character', 'click', openCharacterStudio);
+    on('btn-nav-options', 'click', () => { sfx.unlock(); sfx.click(); setOptionsTab('cards'); setTitleView('options'); });
+    on('btn-home-avatar', 'click', openCharacterStudio);
+    on('btn-play-customize', 'click', openCharacterStudio);
+    on('play-avatar-preview', 'click', openCharacterStudio);
     on('btn-play-back', 'click', () => { sfx.unlock(); sfx.click(); setTitleView('home'); });
     on('btn-play-back-foot', 'click', () => { sfx.unlock(); sfx.click(); setTitleView('home'); });
     on('btn-options-back', 'click', () => { sfx.unlock(); sfx.click(); setTitleView('home'); });
@@ -825,6 +844,41 @@ function initApp() {
       sfx.click();
       setOptionsTab(btn.dataset.optTab);
     }));
+    document.querySelectorAll('.char-cat-btn').forEach(btn => btn.addEventListener('click', () => {
+      sfx.unlock();
+      sfx.click();
+      setCharacterStudioCat(btn.dataset.charCat);
+    }));
+    const doCharRand = (keepMode) => {
+      sfx.unlock();
+      sfx.click();
+      const lvInfo = getLevelInfo(settings.profile?.xp || 0);
+      settings.profile.avatar = randomizeAvatar(getPlayerAvatar(), settings, lvInfo, keepMode);
+      persistSettings();
+      renderCharacterStudioUI();
+      renderPlayerAvatarSlots();
+      renderOptionsPreview();
+      if (state.players.length) renderTable();
+    };
+    on('btn-char-rand', 'click', () => doCharRand(true));
+    on('btn-char-rand-all', 'click', () => doCharRand(false));
+    on('btn-dev-avatar', 'click', () => {
+      sfx.unlock();
+      sfx.click();
+      settings.profile.devAvatarUnlocked = !settings.profile.devAvatarUnlocked;
+      getPlayerAvatar();
+      persistSettings();
+      renderCharacterStudioUI();
+      renderPlayerAvatarSlots();
+      renderOptionsPreview();
+      if (state.players.length) renderTable();
+      showToast(settings.profile.devAvatarUnlocked ? 'DEV: All Wardrobe Cosmetics Unlocked!' : 'DEV: Wardrobe Reset to Progress', 2000);
+    });
+    on('name-0', 'input', (e) => {
+      const v = (e.target.value || '').trim();
+      const cName = $('char-stage-name');
+      if (cName) cName.textContent = v || 'YOU';
+    });
     window.addEventListener('popstate', (e) => {
       if (navConsumeSuppressedPop()) return;
       navSyncDepthFromState(e.state);
@@ -1057,13 +1111,18 @@ function initApp() {
         bestLevel: 1,
         devExpertUnlocked: settings.profile?.devExpertUnlocked || false,
         devBacksUnlocked: settings.profile?.devBacksUnlocked || false,
+        devAvatarUnlocked: settings.profile?.devAvatarUnlocked || false,
         achievements: [],
-        equippedBadge: null
+        equippedBadge: null,
+        avatar: settings.profile?.avatar
       };
+      getPlayerAvatar();
       persistSettings();
       resetConfirmArmed = false;
       if (rm) rm.style.display = 'none';
       renderXPUI();
+      renderPlayerAvatarSlots();
+      renderCharacterStudioUI();
       syncDifficultyUI();
       if (state.players.length) renderTable();
       renderLedger('stats');

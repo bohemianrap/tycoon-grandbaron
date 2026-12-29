@@ -6,7 +6,11 @@ import {
 import { cardStr, is3S, is3D, analyzeCombo, canBeat, getLegalMoves } from './rules.js';
 import { sfx, music } from './audio.js';
 import { CARD_FRONTS, getCardFront, renderFrontPreview } from './cardFronts.js';
-import { settings, state, persistSettings, isExpertUnlocked, isCardBackUnlocked, getEquippedBadge, schedule, hasLiveState } from './state.js';
+import {
+  AVATAR_MODES, PLAYER_CHARACTERS, EXPRESSIONS, OUTFIT_PALETTES, BACKGROUNDS, FRAMES,
+  isAvatarItemUnlocked, getCharacterById, getAvatarSummaryLabel, renderPlayerAvatar
+} from './avatar.js';
+import { settings, state, persistSettings, isExpertUnlocked, isCardBackUnlocked, getEquippedBadge, getPlayerAvatar, schedule, hasLiveState } from './state.js';
 
 /* ==================== NULL-SAFE DOM HELPERS ==================== */
 export const $ = (id) => document.getElementById(id);
@@ -200,19 +204,46 @@ export function renderHomeSummaries() {
   }
 }
 
+export function renderPlayerAvatarSlots() {
+  const av = getPlayerAvatar();
+  const homeAv = $('btn-home-avatar');
+  if (homeAv) homeAv.innerHTML = renderPlayerAvatar(av, 44);
+  const homeCharAv = $('home-char-btn-avatar');
+  if (homeCharAv) homeCharAv.innerHTML = renderPlayerAvatar(av, 52);
+  const homeCharMeta = $('home-char-meta');
+  if (homeCharMeta) homeCharMeta.textContent = `${getAvatarSummaryLabel(av)} • ${PLAYER_CHARACTERS.length} Cast`;
+  const playAv = $('play-avatar-preview');
+  if (playAv) playAv.innerHTML = renderPlayerAvatar(av, 38);
+  const optAv = $('opt-preview-avatar');
+  if (optAv) optAv.innerHTML = renderPlayerAvatar(av, 58);
+  const pAv = $('p-avatar');
+  if (pAv) {
+    const me = state.players[0];
+    const roleKey = me ? (me.bankrupt ? 'bankrupt' : (me.finished ? me.roundRole : state.prevRoles[0])) : 'commoner';
+    const liveExpr = roleKey === 'bankrupt' ? 'sweat' : (state.isRev ? 'fierce' : null);
+    pAv.innerHTML = renderPlayerAvatar(av, 34, { role: roleKey, overrideExpr: liveExpr });
+    pAv.classList.toggle('role-tycoon-glow', roleKey === 'tycoon');
+    pAv.classList.toggle('role-bankrupt-glow', roleKey === 'bankrupt');
+  }
+}
+
 export function renderOptionsPreview() {
+  const avEl = $('opt-preview-avatar');
   const frontEl = $('opt-preview-front');
   const backEl = $('opt-preview-back');
   const sumEl = $('opt-preview-summary');
+  const av = getPlayerAvatar();
   const curFront = getCardFront(settings.cardFront);
   const curBack = CARD_BACKS.find(b => b.id === settings.cardBack) || CARD_BACKS[0];
   const curTheme = THEMES.find(t => t.id === settings.theme) || THEMES[0];
   const curFelt = FELT_COLORS.find(f => f.id === settings.felt) || FELT_COLORS[0];
   const curBgm = BGM_TRACKS.find(b => b.id === settings.bgm) || BGM_TRACKS[0];
+  if (avEl) avEl.innerHTML = renderPlayerAvatar(av, 58);
   if (frontEl) frontEl.innerHTML = renderFrontPreview(curFront);
   if (backEl) backEl.innerHTML = getBackSVG(curBack.id);
   if (sumEl) {
     sumEl.innerHTML = [
+      `Avatar: ${getAvatarSummaryLabel(av)}`,
       `Theme: ${curTheme.name}`,
       `Felt: ${curFelt.name}`,
       `Front: ${curFront.name}`,
@@ -240,20 +271,25 @@ export function setTitleView(viewName, opts = {}) {
     else navReplace('view', { view: valid });
   }
   renderHomeSummaries();
-  if (valid === 'options') renderOptionsPreview();
+  renderPlayerAvatarSlots();
+  if (valid === 'options') {
+    renderOptionsPreview();
+    renderCharacterStudioUI();
+  }
 }
 
 export function setOptionsTab(tabName) {
-  const valid = tabName === 'table' || tabName === 'audio' ? tabName : 'cards';
+  const valid = ['character', 'cards', 'table', 'audio'].includes(tabName) ? tabName : 'character';
   document.querySelectorAll('.opt-tab').forEach(btn => {
     const isAct = btn.dataset.optTab === valid;
     btn.classList.toggle('active', isAct);
     btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
   });
-  ['cards', 'table', 'audio'].forEach(t => {
+  ['character', 'cards', 'table', 'audio'].forEach(t => {
     const pane = $(`opt-pane-${t}`);
     if (pane) pane.classList.toggle('active', t === valid);
   });
+  if (valid === 'character') renderCharacterStudioUI();
 }
 
 /* ==================== CARD & TABLE RENDERING ==================== */
@@ -547,6 +583,7 @@ export function renderTable() {
     ff.textContent = state.fastFwd ? '⏸ 1x SPEED' : '⏩ FAST FORWARD';
   }
 
+  renderPlayerAvatarSlots();
   renderPlayerHand();
   updateButtons();
 }
@@ -1106,4 +1143,156 @@ export function syncNamesUI() {
     if (t) t.value = settings.names[i];
     if (m) m.value = settings.names[i];
   }
+  const cName = $('char-stage-name');
+  if (cName) cName.textContent = settings.names[0] || 'YOU';
 }
+
+/* ==================== CHARACTER STUDIO UI ==================== */
+let activeCharCat = 'cast';
+
+export function setCharacterStudioCat(cat) {
+  activeCharCat = ['cast', 'outfit', 'scene'].includes(cat) ? cat : 'cast';
+  document.querySelectorAll('.char-cat-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.charCat === activeCharCat);
+  });
+  renderCharacterStudioUI();
+}
+
+export function renderCharacterStudioUI() {
+  const stage = $('char-stage-portrait');
+  const nameEl = $('char-stage-name');
+  const subEl = $('char-stage-sub');
+  const modeBar = $('char-mode-bar');
+  const controls = $('char-studio-controls');
+  const devBtn = $('btn-dev-avatar');
+  if (!stage || !controls) return;
+
+  const av = getPlayerAvatar();
+  const lvInfo = getLevelInfo(settings.profile?.xp || 0);
+  const curChar = getCharacterById(av.charId);
+
+  stage.innerHTML = renderPlayerAvatar(av, 98);
+  if (nameEl) nameEl.textContent = settings.names[0] || 'YOU';
+  if (subEl) subEl.textContent = getAvatarSummaryLabel(av);
+  if (devBtn) {
+    const onDev = !!settings.profile?.devAvatarUnlocked;
+    devBtn.textContent = onDev ? 'DEV: All Cast Unlocked ✓' : 'DEV: Unlock Cast';
+    devBtn.classList.toggle('cyan', onDev);
+  }
+
+  if (modeBar) {
+    modeBar.innerHTML = AVATAR_MODES.map(m => {
+      const cnt = PLAYER_CHARACTERS.filter(c => c.mode === m.id).length;
+      return `
+        <button type="button" class="char-mode-btn ${av.mode === m.id ? 'active' : ''}" data-av-mode="${m.id}">
+          <span>${m.icon}</span><span>${m.label} (${cnt})</span>
+        </button>
+      `;
+    }).join('');
+    modeBar.querySelectorAll('[data-av-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sfx.unlock(); sfx.click();
+        const curAv = getPlayerAvatar();
+        const nextMode = btn.dataset.avMode;
+        if (nextMode === curAv.mode) return;
+        const ts = $('title-screen');
+        const scrollY = ts ? ts.scrollTop : 0;
+        const curLv = getLevelInfo(settings.profile?.xp || 0);
+        const modeChars = PLAYER_CHARACTERS.filter(c => c.mode === nextMode);
+        const firstUnlocked = modeChars.find(c => isAvatarItemUnlocked(c, settings, curLv)) || modeChars[0];
+        curAv.mode = nextMode;
+        if (firstUnlocked) curAv.charId = firstUnlocked.id;
+        persistSettings();
+        renderCharacterStudioUI();
+        renderPlayerAvatarSlots();
+        renderOptionsPreview();
+        if (state.players.length) renderTable();
+        if (ts) ts.scrollTop = scrollY;
+      });
+    });
+  }
+
+  const applyField = (field, val) => {
+    sfx.unlock(); sfx.click();
+    const curAv = getPlayerAvatar();
+    const ts = $('title-screen');
+    const scrollY = ts ? ts.scrollTop : 0;
+    curAv[field] = val;
+    if (field === 'charId') {
+      const picked = getCharacterById(val);
+      curAv.mode = picked.mode;
+      if (!picked.outfitSwap) curAv.outfitColor = 'orig';
+    }
+    persistSettings();
+    renderCharacterStudioUI();
+    renderPlayerAvatarSlots();
+    renderOptionsPreview();
+    if (state.players.length) renderTable();
+    if (ts) ts.scrollTop = scrollY;
+  };
+
+  const makeTileSection = (title, field, items, previewMutator, tileSize = 56) => {
+    const curItem = items.find(x => x.id === av[field]) || items[0];
+    const sec = document.createElement('div');
+    sec.className = 'setup-block';
+    sec.innerHTML = `
+      <div class="char-section-head">
+        <span class="section-label">${title}</span>
+        <span class="char-section-val">${curItem ? curItem.name : ''}</span>
+      </div>
+      <div class="char-tile-grid"></div>
+    `;
+    const grid = sec.querySelector('.char-tile-grid');
+    items.forEach(item => {
+      const unlocked = isAvatarItemUnlocked(item, settings, lvInfo);
+      const isAct = av[field] === item.id;
+      const previewAv = previewMutator ? previewMutator(av, item) : { ...av, [field]: item.id };
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `char-tile ${isAct ? 'active' : ''} ${unlocked ? '' : 'locked'}`;
+      btn.title = unlocked ? item.name : `${item.name} — Unlock: ${item.unlock.label}`;
+      btn.innerHTML = `
+        ${renderPlayerAvatar(previewAv, tileSize)}
+        <span class="char-tile-label">${item.name}</span>
+        ${unlocked ? '' : `<span class="char-lock-tag">🔒</span>`}
+      `;
+      btn.addEventListener('click', () => {
+        if (!unlocked) {
+          sfx.unlock(); sfx.click();
+          showToast(`🔒 ${item.name}: ${item.unlock.label}`, 2000);
+          return;
+        }
+        applyField(field, item.id);
+      });
+      grid.appendChild(btn);
+    });
+    return sec;
+  };
+
+  controls.innerHTML = '';
+  if (activeCharCat === 'cast') {
+    const modeMeta = AVATAR_MODES.find(m => m.id === av.mode) || AVATAR_MODES[0];
+    const castList = PLAYER_CHARACTERS.filter(c => c.mode === av.mode);
+    controls.appendChild(makeTileSection(
+      `${modeMeta.label} Cast (${castList.length})`,
+      'charId',
+      castList,
+      (cur, item) => ({ ...cur, charId: item.id, mode: item.mode, outfitColor: item.outfitSwap ? cur.outfitColor : 'orig' }),
+      58
+    ));
+    controls.appendChild(makeTileSection('Default Expression (Reactive In-Game)', 'expr', EXPRESSIONS, null, 52));
+  } else if (activeCharCat === 'outfit') {
+    if (!curChar.outfitSwap) {
+      const note = document.createElement('div');
+      note.className = 'setup-block';
+      note.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:6px 2px;">${curChar.name} wears a signature locked outfit. Switch characters to browse Outfit Color swaps!</div>`;
+      controls.appendChild(note);
+    } else {
+      controls.appendChild(makeTileSection('Outfit Color (Faces & Hair Stay Original)', 'outfitColor', OUTFIT_PALETTES, null, 56));
+    }
+  } else if (activeCharCat === 'scene') {
+    controls.appendChild(makeTileSection('90s Pixel Background (8 Styles)', 'bg', BACKGROUNDS, null, 52));
+    controls.appendChild(makeTileSection('Character Frames (12 — Levels & Bosses)', 'frame', FRAMES, null, 52));
+  }
+}
+

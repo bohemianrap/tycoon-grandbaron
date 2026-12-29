@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/themes.css?v=12" />
-<link rel="stylesheet" href="./css/main.css?v=12" />
+<link rel="stylesheet" href="./css/themes.css?v=13" />
+<link rel="stylesheet" href="./css/main.css?v=13" />
 </head>
 <body class="mode-title" data-theme="emerald" data-felt="emerald">
 
@@ -100,6 +100,15 @@
           <span id="home-ladder-meta" class="big-btn-tag">0/10 Cleared</span>
         </button>
 
+        <button id="btn-nav-character" type="button" class="big-btn character-wide">
+          <span id="home-char-btn-avatar" class="char-wide-avatar" aria-hidden="true"></span>
+          <span class="char-wide-body">
+            <span class="big-btn-label font-display">CHARACTER</span>
+            <span id="home-char-meta" class="big-btn-tag">Card Ace • 28 Cast &amp; Frames</span>
+          </span>
+          <span class="char-wide-pill">STUDIO ›</span>
+        </button>
+
         <button id="btn-nav-options" type="button" class="big-btn parlour">
           <span class="big-btn-icon" aria-hidden="true">
             <svg viewBox="0 0 32 32" width="30" height="30" fill="none">
@@ -137,7 +146,7 @@
         </div>
 
         <button id="btn-title-rules" type="button" class="rules-pill-btn">? How to Play</button>
-        <div id="build-stamp" class="build-stamp">Build #12</div>
+        <div id="build-stamp" class="build-stamp">Build #13</div>
       </footer>
     </div>
   </section>
@@ -195,10 +204,16 @@
         <div class="setup-block roster-block">
           <div class="setup-block-head">
             <span class="section-label">Table Roster &amp; Name Generator</span>
-            <button id="btn-rand-names" type="button" class="lux-btn cyan" style="padding:5px 10px;font-size:10px;">🎲 Randomize Names</button>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button id="btn-play-customize" type="button" class="lux-btn" style="padding:5px 10px;font-size:10px;">✦ Character</button>
+              <button id="btn-rand-names" type="button" class="lux-btn cyan" style="padding:5px 10px;font-size:10px;">🎲 Randomize Names</button>
+            </div>
           </div>
           <div class="grid-4">
-            <div><label for="name-0" style="font-size:10px;color:var(--muted);font-weight:700;">YOU</label><input id="name-0" class="lux-input" type="text" maxlength="16" /></div>
+            <div class="play-you-slot">
+              <div id="play-avatar-preview" class="play-avatar-preview"></div>
+              <div style="flex:1;min-width:0;"><label for="name-0" style="font-size:10px;color:var(--muted);font-weight:700;">YOU</label><input id="name-0" class="lux-input" type="text" maxlength="16" /></div>
+            </div>
             <div><label for="name-1" style="font-size:10px;color:#38bdf8;font-weight:700;">WEST AI</label><input id="name-1" class="lux-input" type="text" maxlength="18" /></div>
             <div><label for="name-2" style="font-size:10px;color:#fde047;font-weight:700;">NORTH AI</label><input id="name-2" class="lux-input" type="text" maxlength="18" /></div>
             <div><label for="name-3" style="font-size:10px;color:#f472b6;font-weight:700;">EAST AI</label><input id="name-3" class="lux-input" type="text" maxlength="18" /></div>
@@ -213,39 +228,68 @@
     </div>
   </section>
 
-  <!-- VIEW 3: OPTIONS & STYLE (CARD BACKS, FRONTS, FELT, THEME, MUSIC, SPEED) -->
+  <!-- VIEW 3: OPTIONS & STYLE (CHARACTER, CARD BACKS, FRONTS, FELT, THEME, MUSIC, SPEED) -->
   <section id="view-options" class="title-view" aria-label="Options and Style">
     <div class="subview-wrap" style="max-width:780px;">
       <header class="subview-header">
         <button id="btn-options-back" type="button" class="lux-btn subview-back-btn">← Home</button>
         <div class="subview-titles">
           <h2 class="font-display">Options &amp; Style</h2>
-          <span>Personalize cards, felt, parlour theme &amp; audio</span>
+          <span>Customize your character, cards, parlour theme &amp; audio</span>
         </div>
       </header>
 
       <!-- Live Parlour Preview Banner -->
       <div id="opt-live-preview" class="opt-preview-bar">
         <div class="opt-preview-cards">
+          <div id="opt-preview-avatar" class="opt-preview-avatar" title="Your Character"></div>
           <div id="opt-preview-front" class="card-front-tile preview"></div>
           <div id="opt-preview-back" class="card-back-tile preview"></div>
         </div>
         <div class="opt-preview-meta">
           <div class="section-label" style="font-size:9.5px;margin-bottom:3px;">Active Parlour Setup</div>
           <div id="opt-preview-summary" class="opt-preview-summary"></div>
-          <div style="font-size:10.5px;color:var(--muted);margin-top:3px;">You can also switch themes, cards &amp; music anytime mid-match.</div>
+          <div style="font-size:10.5px;color:var(--muted);margin-top:3px;">Your custom character appears at the table, on Home, and in Standings.</div>
         </div>
       </div>
 
       <div class="lux-panel subview-panel">
-        <div class="opt-tabs" role="tablist" aria-label="Options Categories">
-          <button type="button" role="tab" aria-selected="true" class="opt-tab active" data-opt-tab="cards">Card Deck</button>
+        <div class="opt-tabs opt-tabs-4" role="tablist" aria-label="Options Categories">
+          <button type="button" role="tab" aria-selected="true" class="opt-tab active" data-opt-tab="character">Character</button>
+          <button type="button" role="tab" aria-selected="false" class="opt-tab" data-opt-tab="cards">Card Deck</button>
           <button type="button" role="tab" aria-selected="false" class="opt-tab" data-opt-tab="table">Theme &amp; Felt</button>
           <button type="button" role="tab" aria-selected="false" class="opt-tab" data-opt-tab="audio">Music &amp; Play</button>
         </div>
 
+        <!-- TAB 0: CHARACTER STUDIO (DRESS-UP CHARACTER MAKER) -->
+        <div id="opt-pane-character" class="opt-pane active" role="tabpanel">
+          <div class="char-studio-hero">
+            <div id="char-stage-portrait" class="char-stage-portrait"></div>
+            <div class="char-stage-info">
+              <div class="section-label" style="font-size:9.5px;">Character Studio</div>
+              <div id="char-stage-name" class="font-display char-stage-name">YOU</div>
+              <div id="char-stage-sub" class="char-stage-sub">Card Ace</div>
+              <div class="char-stage-actions">
+                <button id="btn-char-rand" type="button" class="lux-btn cyan" style="padding:5px 11px;font-size:10.5px;">🎲 Randomize</button>
+                <button id="btn-char-rand-all" type="button" class="lux-btn" style="padding:5px 11px;font-size:10.5px;">✨ Surprise All</button>
+                <button id="btn-dev-avatar" type="button" class="lux-btn" style="padding:5px 9px;font-size:9.5px;">DEV: Unlock Cast</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="char-mode-row" id="char-mode-bar" role="group" aria-label="Character Category"></div>
+
+          <div class="char-cat-tabs" id="char-cat-tabs" role="tablist" aria-label="Character Sections">
+            <button type="button" class="char-cat-btn active" data-char-cat="cast">Cast &amp; Mood</button>
+            <button type="button" class="char-cat-btn" data-char-cat="outfit">Outfit Color</button>
+            <button type="button" class="char-cat-btn" data-char-cat="scene">Scene &amp; Frame</button>
+          </div>
+
+          <div id="char-studio-controls" class="char-studio-controls"></div>
+        </div>
+
         <!-- TAB 1: CARD FRONTS, BACKS & SPECIAL ART -->
-        <div id="opt-pane-cards" class="opt-pane active" role="tabpanel">
+        <div id="opt-pane-cards" class="opt-pane" role="tabpanel">
           <div class="setup-block">
             <div class="setup-block-head">
               <span class="section-label">Card Front Design</span>
@@ -376,6 +420,7 @@
     <div class="player-bar">
       <div class="player-meta">
         <div class="player-badge">
+          <span id="p-avatar" class="p-avatar-slot"></span>
           <span id="p-lv" class="xp-lv-pill" style="padding:1px 5px;font-size:9px;">LV 1</span>
           <span id="p-badge" class="hud-badge-pill" style="display:none;"></span>
           <span id="p-role" class="role-badge role-commoner">COMMONER</span>
@@ -574,6 +619,6 @@
   </div>
 </div>
 
-<script type="module" src="./js/main.js?v=12"></script>
+<script type="module" src="./js/main.js?v=13"></script>
 </body>
 </html>

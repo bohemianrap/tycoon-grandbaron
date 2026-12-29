@@ -2,6 +2,7 @@ import {
   SAVE_KEY, LIVE_KEY, SPEED_MS, CARD_BACKS,
   migrateBgmId, getLevelInfo, getLadderTierInfo, getAchievementById, pick3Puns
 } from './config.js';
+import { defaultAvatar, sanitizeAvatar } from './avatar.js';
 import { sfx, music } from './audio.js';
 
 export function emptyMatchBonuses() {
@@ -16,8 +17,9 @@ export function defaultSettings() {
     specialArt: true, speed: 'normal', totalRounds: 3, sfxMuted: false, musicOn: true,
     names: ['YOU', p[0], p[1], p[2]],
     profile: {
-      xp: 0, bestLevel: 1, devExpertUnlocked: false, devBacksUnlocked: false,
-      achievements: [], equippedBadge: null
+      xp: 0, bestLevel: 1, devExpertUnlocked: false, devBacksUnlocked: false, devAvatarUnlocked: false,
+      achievements: [], equippedBadge: null,
+      avatar: defaultAvatar()
     },
     ladder: { tier: 1, wins: 0, losses: 0, highestUnlocked: 1, clearedTiers: [], tier11Unlocked: false, apexCrown: false },
     ledger: {
@@ -40,12 +42,14 @@ export function loadSettings() {
     prof.bestLevel = Math.max(1, Math.floor(Number(prof.bestLevel) || 1), getLevelInfo(prof.xp).level);
     prof.devExpertUnlocked = !!(prof.devExpertUnlocked || p.devUnlockExpert);
     prof.devBacksUnlocked = !!prof.devBacksUnlocked;
+    prof.devAvatarUnlocked = !!prof.devAvatarUnlocked;
     prof.achievements = Array.isArray(prof.achievements)
       ? Array.from(new Set(prof.achievements.filter(id => typeof id === 'string' && !!getAchievementById(id))))
       : [];
     prof.equippedBadge = (typeof prof.equippedBadge === 'string' && prof.achievements.includes(prof.equippedBadge))
       ? prof.equippedBadge
       : null;
+    prof.avatar = sanitizeAvatar(prof.avatar);
     const led = {
       ...def.ledger,
       ...(p.ledger || {}),
@@ -113,6 +117,18 @@ export function getEquippedBadge() {
   const unlocked = Array.isArray(settings.profile?.achievements) ? settings.profile.achievements : [];
   if (!unlocked.includes(id)) return null;
   return getAchievementById(id);
+}
+
+export function getPlayerAvatar() {
+  if (!settings.profile) settings.profile = defaultSettings().profile;
+  const lvInfo = getLevelInfo(settings.profile?.xp || 0);
+  const clean = sanitizeAvatar(settings.profile.avatar, settings, lvInfo);
+  if (!settings.profile.avatar || typeof settings.profile.avatar !== 'object') {
+    settings.profile.avatar = clean;
+  } else {
+    Object.assign(settings.profile.avatar, clean);
+  }
+  return settings.profile.avatar;
 }
 
 export const state = {
