@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/themes.css?v=13" />
-<link rel="stylesheet" href="./css/main.css?v=13" />
+<link rel="stylesheet" href="./css/themes.css?v=14" />
+<link rel="stylesheet" href="./css/main.css?v=14" />
 </head>
 <body class="mode-title" data-theme="emerald" data-felt="emerald">
 
@@ -146,7 +146,7 @@
         </div>
 
         <button id="btn-title-rules" type="button" class="rules-pill-btn">? How to Play</button>
-        <div id="build-stamp" class="build-stamp">Build #13</div>
+        <div id="build-stamp" class="build-stamp">Build #14</div>
       </footer>
     </div>
   </section>
@@ -266,9 +266,16 @@
           <div class="char-studio-hero">
             <div id="char-stage-portrait" class="char-stage-portrait"></div>
             <div class="char-stage-info">
-              <div class="section-label" style="font-size:9.5px;">Character Studio</div>
+              <div class="char-stage-head">
+                <div class="section-label" style="font-size:9.5px;">Character Studio</div>
+                <span id="char-dirty-badge" class="char-dirty-badge" style="display:none;">Unsaved</span>
+              </div>
               <div id="char-stage-name" class="font-display char-stage-name">YOU</div>
               <div id="char-stage-sub" class="char-stage-sub">Card Ace</div>
+              <div class="char-save-bar">
+                <button id="btn-char-save" type="button" class="lux-btn gold char-save-btn" disabled>✓ Saved</button>
+                <button id="btn-char-revert" type="button" class="lux-btn char-revert-btn" disabled>↺ Revert</button>
+              </div>
               <div class="char-stage-actions">
                 <button id="btn-char-rand" type="button" class="lux-btn cyan" style="padding:5px 11px;font-size:10.5px;">🎲 Randomize</button>
                 <button id="btn-char-rand-all" type="button" class="lux-btn" style="padding:5px 11px;font-size:10.5px;">✨ Surprise All</button>
@@ -619,6 +626,6 @@
   </div>
 </div>
 
-<script type="module" src="./js/main.js?v=13"></script>
+<script type="module" src="./js/main.js?v=14"></script>
 </body>
 </html>

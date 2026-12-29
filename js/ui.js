@@ -8,7 +8,7 @@ import { sfx, music } from './audio.js';
 import { CARD_FRONTS, getCardFront, renderFrontPreview } from './cardFronts.js';
 import {
   AVATAR_MODES, PLAYER_CHARACTERS, EXPRESSIONS, OUTFIT_PALETTES, BACKGROUNDS, FRAMES,
-  isAvatarItemUnlocked, getCharacterById, getAvatarSummaryLabel, renderPlayerAvatar
+  isAvatarItemUnlocked, getCharacterById, getAvatarSummaryLabel, sanitizeAvatar, randomizeAvatar, renderPlayerAvatar
 } from './avatar.js';
 import { settings, state, persistSettings, isExpertUnlocked, isCardBackUnlocked, getEquippedBadge, getPlayerAvatar, schedule, hasLiveState } from './state.js';
 
@@ -273,6 +273,7 @@ export function setTitleView(viewName, opts = {}) {
   renderHomeSummaries();
   renderPlayerAvatarSlots();
   if (valid === 'options') {
+    if (prev !== 'options' || !studioDraft) initCharacterStudioDraft();
     renderOptionsPreview();
     renderCharacterStudioUI();
   }
@@ -1149,6 +1150,67 @@ export function syncNamesUI() {
 
 /* ==================== CHARACTER STUDIO UI ==================== */
 let activeCharCat = 'cast';
+let studioDraft = null;
+let studioBrowseMode = 'man';
+
+const AVATAR_FIELDS = ['charId', 'mode', 'expr', 'outfitColor', 'bg', 'frame'];
+
+function ensureStudioDraft() {
+  const saved = getPlayerAvatar();
+  if (!studioDraft) {
+    studioDraft = { ...saved };
+    studioBrowseMode = studioDraft.mode;
+  }
+  return studioDraft;
+}
+
+function isStudioDirty() {
+  if (!studioDraft) return false;
+  const saved = getPlayerAvatar();
+  return AVATAR_FIELDS.some(k => studioDraft[k] !== saved[k]);
+}
+
+export function initCharacterStudioDraft() {
+  const saved = getPlayerAvatar();
+  studioDraft = { ...saved };
+  studioBrowseMode = studioDraft.mode;
+}
+
+export function syncStudioDraftUnlocks() {
+  if (!studioDraft) return;
+  const lvInfo = getLevelInfo(settings.profile?.xp || 0);
+  studioDraft = sanitizeAvatar(studioDraft, settings, lvInfo);
+}
+
+export function saveCharacterStudioDraft() {
+  const lvInfo = getLevelInfo(settings.profile?.xp || 0);
+  const clean = sanitizeAvatar(ensureStudioDraft(), settings, lvInfo);
+  if (!settings.profile) settings.profile = {};
+  settings.profile.avatar = clean;
+  studioDraft = { ...clean };
+  studioBrowseMode = clean.mode;
+  persistSettings();
+  renderCharacterStudioUI();
+  renderPlayerAvatarSlots();
+  renderOptionsPreview();
+  if (state.players.length) renderTable();
+  showToast('✓ Character saved!');
+}
+
+export function revertCharacterStudioDraft() {
+  initCharacterStudioDraft();
+  renderCharacterStudioUI();
+  showToast('Reverted to saved character');
+}
+
+export function randomizeCharacterStudioDraft(keepMode = true) {
+  const lvInfo = getLevelInfo(settings.profile?.xp || 0);
+  const base = { ...ensureStudioDraft() };
+  if (keepMode) base.mode = studioBrowseMode;
+  studioDraft = randomizeAvatar(base, settings, lvInfo, keepMode);
+  studioBrowseMode = studioDraft.mode;
+  renderCharacterStudioUI();
+}
 
 export function setCharacterStudioCat(cat) {
   activeCharCat = ['cast', 'outfit', 'scene'].includes(cat) ? cat : 'cast';
@@ -1165,15 +1227,27 @@ export function renderCharacterStudioUI() {
   const modeBar = $('char-mode-bar');
   const controls = $('char-studio-controls');
   const devBtn = $('btn-dev-avatar');
+  const saveBtn = $('btn-char-save');
+  const revertBtn = $('btn-char-revert');
+  const dirtyBadge = $('char-dirty-badge');
   if (!stage || !controls) return;
 
-  const av = getPlayerAvatar();
+  const av = ensureStudioDraft();
   const lvInfo = getLevelInfo(settings.profile?.xp || 0);
   const curChar = getCharacterById(av.charId);
+  const dirty = isStudioDirty();
 
   stage.innerHTML = renderPlayerAvatar(av, 98);
   if (nameEl) nameEl.textContent = settings.names[0] || 'YOU';
   if (subEl) subEl.textContent = getAvatarSummaryLabel(av);
+  if (dirtyBadge) dirtyBadge.style.display = dirty ? 'inline-flex' : 'none';
+  if (saveBtn) {
+    saveBtn.disabled = !dirty;
+    saveBtn.textContent = dirty ? '💾 Save Character' : '✓ Saved';
+  }
+  if (revertBtn) {
+    revertBtn.disabled = !dirty;
+  }
   if (devBtn) {
     const onDev = !!settings.profile?.devAvatarUnlocked;
     devBtn.textContent = onDev ? 'DEV: All Cast Unlocked ✓' : 'DEV: Unlock Cast';
@@ -1183,8 +1257,10 @@ export function renderCharacterStudioUI() {
   if (modeBar) {
     modeBar.innerHTML = AVATAR_MODES.map(m => {
       const cnt = PLAYER_CHARACTERS.filter(c => c.mode === m.id).length;
+      const isBrowse = studioBrowseMode === m.id;
+      const hasDraft = av.mode === m.id;
       return `
-        <button type="button" class="char-mode-btn ${av.mode === m.id ? 'active' : ''}" data-av-mode="${m.id}">
+        <button type="button" class="char-mode-btn ${isBrowse ? 'active' : ''} ${hasDraft ? 'has-draft' : ''}" data-av-mode="${m.id}">
           <span>${m.icon}</span><span>${m.label} (${cnt})</span>
         </button>
       `;
@@ -1192,53 +1268,41 @@ export function renderCharacterStudioUI() {
     modeBar.querySelectorAll('[data-av-mode]').forEach(btn => {
       btn.addEventListener('click', () => {
         sfx.unlock(); sfx.click();
-        const curAv = getPlayerAvatar();
         const nextMode = btn.dataset.avMode;
-        if (nextMode === curAv.mode) return;
+        if (nextMode === studioBrowseMode) return;
         const ts = $('title-screen');
         const scrollY = ts ? ts.scrollTop : 0;
-        const curLv = getLevelInfo(settings.profile?.xp || 0);
-        const modeChars = PLAYER_CHARACTERS.filter(c => c.mode === nextMode);
-        const firstUnlocked = modeChars.find(c => isAvatarItemUnlocked(c, settings, curLv)) || modeChars[0];
-        curAv.mode = nextMode;
-        if (firstUnlocked) curAv.charId = firstUnlocked.id;
-        persistSettings();
+        studioBrowseMode = nextMode;
         renderCharacterStudioUI();
-        renderPlayerAvatarSlots();
-        renderOptionsPreview();
-        if (state.players.length) renderTable();
         if (ts) ts.scrollTop = scrollY;
       });
     });
   }
 
-  const applyField = (field, val) => {
+  const applyDraftField = (field, val) => {
     sfx.unlock(); sfx.click();
-    const curAv = getPlayerAvatar();
     const ts = $('title-screen');
     const scrollY = ts ? ts.scrollTop : 0;
-    curAv[field] = val;
+    const draft = ensureStudioDraft();
+    draft[field] = val;
     if (field === 'charId') {
       const picked = getCharacterById(val);
-      curAv.mode = picked.mode;
-      if (!picked.outfitSwap) curAv.outfitColor = 'orig';
+      draft.mode = picked.mode;
+      studioBrowseMode = picked.mode;
+      if (!picked.outfitSwap) draft.outfitColor = 'orig';
     }
-    persistSettings();
     renderCharacterStudioUI();
-    renderPlayerAvatarSlots();
-    renderOptionsPreview();
-    if (state.players.length) renderTable();
     if (ts) ts.scrollTop = scrollY;
   };
 
-  const makeTileSection = (title, field, items, previewMutator, tileSize = 56) => {
-    const curItem = items.find(x => x.id === av[field]) || items[0];
+  const makeTileSection = (title, field, items, previewMutator, tileSize = 56, opts = {}) => {
+    const curItem = items.find(x => x.id === av[field]);
     const sec = document.createElement('div');
     sec.className = 'setup-block';
     sec.innerHTML = `
       <div class="char-section-head">
         <span class="section-label">${title}</span>
-        <span class="char-section-val">${curItem ? curItem.name : ''}</span>
+        <span class="char-section-val">${curItem ? curItem.name : (opts.emptyVal || '')}</span>
       </div>
       <div class="char-tile-grid"></div>
     `;
@@ -1246,23 +1310,33 @@ export function renderCharacterStudioUI() {
     items.forEach(item => {
       const unlocked = isAvatarItemUnlocked(item, settings, lvInfo);
       const isAct = av[field] === item.id;
+      const isPrem = !!item.premium;
       const previewAv = previewMutator ? previewMutator(av, item) : { ...av, [field]: item.id };
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `char-tile ${isAct ? 'active' : ''} ${unlocked ? '' : 'locked'}`;
-      btn.title = unlocked ? item.name : `${item.name} — Unlock: ${item.unlock.label}`;
+      btn.className = `char-tile ${isAct ? 'active' : ''} ${unlocked ? '' : 'locked'} ${isPrem ? 'premium-tile' : ''}`;
+      btn.title = unlocked ? item.name : `${item.name} — ${item.unlock.label}`;
+      const badgeHtml = isPrem
+        ? (unlocked
+          ? `<span class="char-prem-tag unlocked">★ LIVE</span>`
+          : `<span class="char-prem-tag">★ PRO</span>`)
+        : (unlocked ? '' : `<span class="char-lock-tag">🔒</span>`);
       btn.innerHTML = `
         ${renderPlayerAvatar(previewAv, tileSize)}
         <span class="char-tile-label">${item.name}</span>
-        ${unlocked ? '' : `<span class="char-lock-tag">🔒</span>`}
+        ${badgeHtml}
       `;
       btn.addEventListener('click', () => {
         if (!unlocked) {
           sfx.unlock(); sfx.click();
-          showToast(`🔒 ${item.name}: ${item.unlock.label}`, 2000);
+          if (isPrem) {
+            showToast(`★ ${item.name}: Premium Animated Frame (Tap DEV: Unlock Cast to preview!)`, 2400);
+          } else {
+            showToast(`🔒 ${item.name}: ${item.unlock.label}`, 2000);
+          }
           return;
         }
-        applyField(field, item.id);
+        applyDraftField(field, item.id);
       });
       grid.appendChild(btn);
     });
@@ -1271,14 +1345,15 @@ export function renderCharacterStudioUI() {
 
   controls.innerHTML = '';
   if (activeCharCat === 'cast') {
-    const modeMeta = AVATAR_MODES.find(m => m.id === av.mode) || AVATAR_MODES[0];
-    const castList = PLAYER_CHARACTERS.filter(c => c.mode === av.mode);
+    const modeMeta = AVATAR_MODES.find(m => m.id === studioBrowseMode) || AVATAR_MODES[0];
+    const castList = PLAYER_CHARACTERS.filter(c => c.mode === studioBrowseMode);
     controls.appendChild(makeTileSection(
       `${modeMeta.label} Cast (${castList.length})`,
       'charId',
       castList,
       (cur, item) => ({ ...cur, charId: item.id, mode: item.mode, outfitColor: item.outfitSwap ? cur.outfitColor : 'orig' }),
-      58
+      58,
+      { emptyVal: `Selected: ${curChar.name}` }
     ));
     controls.appendChild(makeTileSection('Default Expression (Reactive In-Game)', 'expr', EXPRESSIONS, null, 52));
   } else if (activeCharCat === 'outfit') {
@@ -1291,8 +1366,12 @@ export function renderCharacterStudioUI() {
       controls.appendChild(makeTileSection('Outfit Color (Faces & Hair Stay Original)', 'outfitColor', OUTFIT_PALETTES, null, 56));
     }
   } else if (activeCharCat === 'scene') {
+    const stdFrames = FRAMES.filter(f => !f.premium);
+    const premFrames = FRAMES.filter(f => f.premium);
     controls.appendChild(makeTileSection('90s Pixel Background (8 Styles)', 'bg', BACKGROUNDS, null, 52));
-    controls.appendChild(makeTileSection('Character Frames (12 — Levels & Bosses)', 'frame', FRAMES, null, 52));
+    controls.appendChild(makeTileSection(`Character Frames (${stdFrames.length} — Levels, Holidays & Bosses)`, 'frame', stdFrames, null, 52));
+    controls.appendChild(makeTileSection(`★ Premium Animated Frames (${premFrames.length} — Live Effects)`, 'frame', premFrames, null, 52));
   }
 }
+
 

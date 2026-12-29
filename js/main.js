@@ -6,7 +6,7 @@ import {
 import { createDeck, shuffle, cardStr, is3D, analyzeCombo, canBeat } from './rules.js';
 import { aiPickMove, popSmartWorst } from './ai.js';
 import { sfx, music } from './audio.js';
-import { randomizeAvatar, renderPlayerAvatar } from './avatar.js';
+import { renderPlayerAvatar } from './avatar.js';
 import {
   defaultSettings, settings, persistSettings, isExpertUnlocked, isCardBackUnlocked, getPlayerAvatar,
   emptyMatchBonuses, state, schedule, clearTimers, unseenJokers, nextActive,
@@ -17,7 +17,8 @@ import {
   startMoneyFountain, stopMoneyFountain, openModal, closeModal, closeAllModals,
   navInit, navReplace, navPopIf, navConsumeSuppressedPop, navSyncDepthFromState, getOpenDismissibleModals,
   checkLiveState, setTitleView, setOptionsTab, renderHomeSummaries, renderOptionsPreview, renderPlayerAvatarSlots,
-  renderCharacterStudioUI, setCharacterStudioCat,
+  initCharacterStudioDraft, syncStudioDraftUnlocks, saveCharacterStudioDraft, revertCharacterStudioDraft,
+  randomizeCharacterStudioDraft, renderCharacterStudioUI, setCharacterStudioCat,
   renderCard, renderTable, layoutPlayerHand, renderPlayerHand,
   updateButtons, renderXPUI, syncDifficultyUI, renderThemeUI, renderFeltUI,
   renderBGMUI, syncVolumeUI, renderFrontUI, renderBackUI, showCardBackUnlockPopup, renderLadderModal, renderLedger,
@@ -827,6 +828,7 @@ function initApp() {
     const openCharacterStudio = () => {
       sfx.unlock();
       sfx.click();
+      initCharacterStudioDraft();
       setOptionsTab('character');
       setTitleView('options');
     };
@@ -849,30 +851,38 @@ function initApp() {
       sfx.click();
       setCharacterStudioCat(btn.dataset.charCat);
     }));
-    const doCharRand = (keepMode) => {
+    on('btn-char-save', 'click', () => {
       sfx.unlock();
       sfx.click();
-      const lvInfo = getLevelInfo(settings.profile?.xp || 0);
-      settings.profile.avatar = randomizeAvatar(getPlayerAvatar(), settings, lvInfo, keepMode);
-      persistSettings();
-      renderCharacterStudioUI();
-      renderPlayerAvatarSlots();
-      renderOptionsPreview();
-      if (state.players.length) renderTable();
-    };
-    on('btn-char-rand', 'click', () => doCharRand(true));
-    on('btn-char-rand-all', 'click', () => doCharRand(false));
+      saveCharacterStudioDraft();
+    });
+    on('btn-char-revert', 'click', () => {
+      sfx.unlock();
+      sfx.click();
+      revertCharacterStudioDraft();
+    });
+    on('btn-char-rand', 'click', () => {
+      sfx.unlock();
+      sfx.click();
+      randomizeCharacterStudioDraft(true);
+    });
+    on('btn-char-rand-all', 'click', () => {
+      sfx.unlock();
+      sfx.click();
+      randomizeCharacterStudioDraft(false);
+    });
     on('btn-dev-avatar', 'click', () => {
       sfx.unlock();
       sfx.click();
       settings.profile.devAvatarUnlocked = !settings.profile.devAvatarUnlocked;
       getPlayerAvatar();
+      syncStudioDraftUnlocks();
       persistSettings();
       renderCharacterStudioUI();
       renderPlayerAvatarSlots();
       renderOptionsPreview();
       if (state.players.length) renderTable();
-      showToast(settings.profile.devAvatarUnlocked ? 'DEV: All Wardrobe Cosmetics Unlocked!' : 'DEV: Wardrobe Reset to Progress', 2000);
+      showToast(settings.profile.devAvatarUnlocked ? 'DEV: All Cast & Premium Frames Unlocked!' : 'DEV: Cast & Frames Reset to Progress', 2000);
     });
     on('name-0', 'input', (e) => {
       const v = (e.target.value || '').trim();
@@ -1117,6 +1127,7 @@ function initApp() {
         avatar: settings.profile?.avatar
       };
       getPlayerAvatar();
+      initCharacterStudioDraft();
       persistSettings();
       resetConfirmArmed = false;
       if (rm) rm.style.display = 'none';

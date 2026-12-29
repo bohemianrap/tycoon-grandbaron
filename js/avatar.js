@@ -76,22 +76,26 @@ export const BACKGROUNDS = [
 ];
 
 export const FRAMES = [
-  // Starter frames
-  { id: 'brass',    name: 'Classic Brass',    outer: '#4a3210', mid: '#b88934', inner: '#f3d078', corner: '#fff3c4', unlock: null },
-  { id: 'silver',   name: 'Brushed Silver',   outer: '#334155', mid: '#94a3b8', inner: '#e2e8f0', corner: '#ffffff', unlock: null },
-  // Leveling frames
-  { id: 'gold',     name: 'Royal Gold',       outer: '#78350f', mid: '#eab308', inner: '#fef08a', corner: '#fffbeb', unlock: { type: 'level', value: 3,  label: 'Reach Level 3' } },
-  { id: 'crimson',  name: 'Crimson Velvet',   outer: '#4c0519', mid: '#be123c', inner: '#fb7185', corner: '#fde047', unlock: { type: 'level', value: 5,  label: 'Reach Level 5' } },
-  { id: 'emerald',  name: 'Parlour Emerald',  outer: '#064e3b', mid: '#10b981', inner: '#6ee7b7', corner: '#fef08a', unlock: { type: 'level', value: 7,  label: 'Reach Level 7' } },
-  { id: 'amethyst', name: 'Grand Amethyst',   outer: '#3b0764', mid: '#9333ea', inner: '#d8b4fe', corner: '#fde047', unlock: { type: 'level', value: 10, label: 'Reach Level 10' } },
-  // Throne Run Boss frames
-  { id: 'boss_t2',  name: 'Parlour Bronze',   outer: '#431407', mid: '#c2652a', inner: '#fdba74', corner: '#fef3c7', gem: '#fb923c', unlock: { type: 'tier', value: 2,  label: 'Beat Tier 2 Bosses' } },
-  { id: 'boss_t5',  name: 'Midnight Cobalt',  outer: '#172554', mid: '#2563eb', inner: '#93c5fd', corner: '#eff6ff', gem: '#38bdf8', unlock: { type: 'tier', value: 5,  label: 'Beat Tier 5 Bosses' } },
-  { id: 'boss_t8',  name: 'Neon Cyan',        outer: '#083344', mid: '#06b6d4', inner: '#67e8f9', corner: '#ecfeff', gem: '#22d3ee', unlock: { type: 'tier', value: 8,  label: 'Beat Tier 8 Bosses' } },
-  { id: 'boss_t10', name: 'Grand Baron',      outer: '#09090b', mid: '#3f3f46', inner: '#facc15', corner: '#fef9c3', gem: '#ef4444', unlock: { type: 'tier', value: 10, label: 'Conquer Tier 10 Throne Run' } },
-  // Mastery & Secret Tier 11 frames
-  { id: 'perfect',  name: 'Prismatic Pearl',  outer: '#1e1b4b', mid: '#a5b4fc', inner: '#f5d0fe', corner: '#67e8f9', gem: '#fde047', unlock: { type: 'perfectGames', value: 1, label: 'Win a Perfect Game Sweep' } },
-  { id: 'apex',     name: 'Apex Diamond',     outer: '#0c4a6e', mid: '#38bdf8', inner: '#e0f2fe', corner: '#ffffff', gem: '#f43f5e', unlock: { type: 'tier', value: 11, label: 'Conquer Tier 11 Apex Sharks' } }
+  // ---- Starter Frames ----
+  { id: 'brass',        name: 'Classic Brass',    outer: '#4a3210', mid: '#b88934', inner: '#f3d078', corner: '#fff3c4', style: 'bevel',   unlock: null },
+  { id: 'silver',       name: 'Brushed Silver',   outer: '#334155', mid: '#94a3b8', inner: '#e2e8f0', corner: '#ffffff', style: 'bevel',   unlock: null },
+  // ---- Leveling & Seasonal Theme Frames ----
+  { id: 'gold',         name: 'Royal Gold',       outer: '#78350f', mid: '#eab308', inner: '#fef08a', corner: '#fffbeb', style: 'bevel',   gem: '#f59e0b', unlock: { type: 'level', value: 3,  label: 'Reach Level 3' } },
+  { id: 'royal_flush',  name: 'Royal Flush',      outer: '#4c0519', mid: '#be123c', inner: '#facc15', corner: '#fef08a', style: 'flush',   unlock: { type: 'level', value: 5,  label: 'Reach Level 5' } },
+  { id: 'candy_cane',   name: 'Candy Cane',       outer: '#7f1d1d', mid: '#ef4444', inner: '#ffffff', corner: '#22c55e', style: 'candy',   unlock: { type: 'level', value: 7,  label: 'Reach Level 7' } },
+  { id: 'halloween',    name: 'Haunted Harvest',  outer: '#2e1065', mid: '#ea580c', inner: '#fb923c', corner: '#a855f7', style: 'spooky',  unlock: { type: 'level', value: 9,  label: 'Reach Level 9' } },
+  // ---- Throne Run Boss & Mastery Frames ----
+  { id: 'boss_t2',      name: 'Parlour Bronze',   outer: '#431407', mid: '#c2652a', inner: '#fdba74', corner: '#fef3c7', style: 'bevel',   gem: '#fb923c', unlock: { type: 'tier', value: 2,  label: 'Beat Tier 2 Bosses' } },
+  { id: 'boss_t5',      name: 'Midnight Cobalt',  outer: '#172554', mid: '#2563eb', inner: '#93c5fd', corner: '#eff6ff', style: 'spade',   gem: '#38bdf8', unlock: { type: 'tier', value: 5,  label: 'Beat Tier 5 Bosses' } },
+  { id: 'laser',        name: 'Cyber Laser',      outer: '#09090b', mid: '#06b6d4', inner: '#67e8f9', corner: '#f43f5e', style: 'laser',   unlock: { type: 'tier', value: 8,  label: 'Beat Tier 8 Bosses' } },
+  { id: 'boss_t10',     name: 'Grand Baron',      outer: '#09090b', mid: '#3f3f46', inner: '#facc15', corner: '#fef9c3', style: 'crown',   gem: '#ef4444', unlock: { type: 'tier', value: 10, label: 'Conquer Tier 10 Throne Run' } },
+  { id: 'perfect',      name: 'Prismatic Pearl',  outer: '#1e1b4b', mid: '#a5b4fc', inner: '#f5d0fe', corner: '#67e8f9', style: 'prism',   gem: '#fde047', unlock: { type: 'perfectGames', value: 1, label: 'Win a Perfect Game Sweep' } },
+  { id: 'apex',         name: 'Apex Shark',       outer: '#0c4a6e', mid: '#38bdf8', inner: '#e0f2fe', corner: '#ffffff', style: 'shark',   gem: '#f43f5e', unlock: { type: 'tier', value: 11, label: 'Conquer Tier 11 Apex Sharks' } },
+  // ---- Premium Animated Live-Effect Frames ----
+  { id: 'prem_saber',   name: 'Plasma Saber',     outer: '#082f49', mid: '#38bdf8', inner: '#e0f2fe', corner: '#ffffff', style: 'saber',   fx: 'saber',         premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
+  { id: 'prem_crimson', name: 'Crimson Saber',    outer: '#450a0a', mid: '#ef4444', inner: '#fecaca', corner: '#ffffff', style: 'saber',   fx: 'crimson-saber', premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
+  { id: 'prem_sparkle', name: 'Stardust Sparkle', outer: '#713f12', mid: '#facc15', inner: '#fef9c3', corner: '#ffffff', style: 'sparkle', fx: 'sparkle',       premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
+  { id: 'prem_holo',    name: 'Prismatic Holo',   outer: '#1e1b4b', mid: '#c084fc', inner: '#67e8f9', corner: '#fef08a', style: 'prism',   fx: 'holo',          premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } }
 ];
 
 export const DEFAULT_AVATAR = {
@@ -114,6 +118,7 @@ export function isAvatarItemUnlocked(item, settings, lvInfo) {
   const u = item.unlock;
   const lv = lvInfo?.level || 1;
   const cleared = Array.isArray(settings?.ladder?.clearedTiers) ? settings.ladder.clearedTiers : [];
+  if (u.type === 'premium') return !!settings?.profile?.supporterPack;
   if (u.type === 'level') return lv >= u.value;
   if (u.type === 'tier') return cleared.includes(u.value) || (u.value === 11 && !!settings?.ladder?.apexCrown);
   if (u.type === 'perfectGames') return (settings?.ledger?.perfectGames || 0) >= u.value;
@@ -151,7 +156,7 @@ export function sanitizeAvatar(raw, settings, lvInfo) {
   let bg = BACKGROUNDS.some(b => b.id === src.bg) ? src.bg : DEFAULT_AVATAR.bg;
   if (!isAvatarItemUnlocked(BACKGROUNDS.find(b => b.id === bg), settings, lvInfo)) bg = BACKGROUNDS[0].id;
 
-  const legacyFrameMap = { neon: 'boss_t8', obsidian: 'boss_t10', diamond: 'apex' };
+  const legacyFrameMap = { neon: 'laser', boss_t8: 'laser', crimson: 'royal_flush', emerald: 'candy_cane', amethyst: 'halloween', obsidian: 'boss_t10', diamond: 'apex' };
   const rawFrame = legacyFrameMap[src.frame] || src.frame;
   let frame = FRAMES.some(f => f.id === rawFrame) ? rawFrame : DEFAULT_AVATAR.frame;
   if (!isAvatarItemUnlocked(FRAMES.find(f => f.id === frame), settings, lvInfo)) frame = FRAMES[0].id;
@@ -291,31 +296,198 @@ function drawDitherBackground(ctx, bgObj) {
 
 function drawPixelFrame(ctx, frObj) {
   const fr = frObj || FRAMES[0];
-  // Sleek 4px total (2 SNES pixels wide) beveled pixel frame
-  // 1px dark outer hairline
+  const st = fr.style || 'bevel';
+
+  // Helper to draw a crisp 1px dark outer hairline
   ctx.fillStyle = '#0c0a12';
   ctx.fillRect(0, 0, 128, 1); ctx.fillRect(0, 127, 128, 1);
   ctx.fillRect(0, 0, 1, 128); ctx.fillRect(127, 0, 1, 128);
-  // 2px metallic/jewel body (top/left lit bevel, bottom/right mid-tone)
+
+  if (st === 'candy') {
+    // Festive diagonal red-and-white peppermint stripes (5px border)
+    for (let i = 1; i < 127; i++) {
+      for (let t = 1; t <= 4; t++) {
+        const stripeTop = ((i + t) >> 2) & 1;
+        const stripeBot = ((i + (127 - t)) >> 2) & 1;
+        ctx.fillStyle = stripeTop ? '#ffffff' : '#dc2626';
+        ctx.fillRect(i, t, 1, 1);
+        ctx.fillStyle = stripeBot ? '#ffffff' : '#dc2626';
+        ctx.fillRect(i, 127 - t, 1, 1);
+        const stripeL = ((t + i) >> 2) & 1;
+        const stripeR = (((127 - t) + i) >> 2) & 1;
+        ctx.fillStyle = stripeL ? '#ffffff' : '#dc2626';
+        ctx.fillRect(t, i, 1, 1);
+        ctx.fillStyle = stripeR ? '#ffffff' : '#dc2626';
+        ctx.fillRect(127 - t, i, 1, 1);
+      }
+    }
+    ctx.fillStyle = '#7f1d1d';
+    ctx.fillRect(5, 5, 118, 1); ctx.fillRect(5, 122, 118, 1);
+    ctx.fillRect(5, 5, 1, 118); ctx.fillRect(122, 5, 1, 118);
+    // Pixel holly leaves + red berries in top-left & bottom-left corners
+    const drawHolly = (hx, hy) => {
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(hx, hy + 2, 6, 4); ctx.fillRect(hx + 2, hy, 4, 6);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(hx + 1, hy + 2, 2, 2);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(hx + 4, hy + 4, 3, 3); ctx.fillRect(hx + 7, hy + 3, 3, 3);
+      ctx.fillStyle = '#fecaca';
+      ctx.fillRect(hx + 5, hy + 4, 1, 1); ctx.fillRect(hx + 8, hy + 3, 1, 1);
+    };
+    drawHolly(3, 3);
+    drawHolly(3, 116);
+    return;
+  }
+
+  if (st === 'laser') {
+    // Dark obsidian rim with blazing cyan & magenta laser rails + bright corner nodes
+    ctx.fillStyle = '#09090b';
+    ctx.fillRect(1, 1, 126, 4); ctx.fillRect(1, 123, 126, 4);
+    ctx.fillRect(1, 1, 4, 126); ctx.fillRect(123, 1, 4, 126);
+    // Razor cyan laser beam on top/left, magenta beam on bottom/right
+    ctx.fillStyle = '#06b6d4';
+    ctx.fillRect(2, 2, 124, 2); ctx.fillRect(2, 2, 2, 124);
+    ctx.fillStyle = '#ec4899';
+    ctx.fillRect(2, 124, 124, 2); ctx.fillRect(124, 2, 2, 124);
+    // White-hot laser core lines
+    ctx.fillStyle = '#ecfeff';
+    ctx.fillRect(6, 2, 42, 1); ctx.fillRect(2, 6, 1, 42);
+    ctx.fillStyle = '#fdf2f8';
+    ctx.fillRect(78, 125, 42, 1); ctx.fillRect(125, 78, 1, 42);
+    // Corner plasma emitters
+    [[1,1,'#67e8f9'],[122,1,'#f472b6'],[1,122,'#f472b6'],[122,122,'#67e8f9']].forEach(([cx, cy, col]) => {
+      ctx.fillStyle = col; ctx.fillRect(cx, cy, 5, 5);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(cx + 1, cy + 1, 3, 3);
+    });
+    return;
+  }
+
+  if (st === 'saber') {
+    // Glowing energy blade frame: dark hilt edges + saturated aura + white-hot center blade
+    ctx.fillStyle = fr.outer;
+    ctx.fillRect(1, 1, 126, 4); ctx.fillRect(1, 123, 126, 4);
+    ctx.fillRect(1, 1, 4, 126); ctx.fillRect(123, 1, 4, 126);
+    ctx.fillStyle = fr.mid;
+    ctx.fillRect(1, 1, 126, 3); ctx.fillRect(1, 124, 126, 3);
+    ctx.fillRect(1, 1, 3, 126); ctx.fillRect(124, 1, 3, 126);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(2, 2, 124, 1); ctx.fillRect(2, 125, 124, 1);
+    ctx.fillRect(2, 2, 1, 124); ctx.fillRect(125, 2, 1, 124);
+    // Metallic emitter hilts at bottom-left & top-right corners
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(1, 118, 6, 9); ctx.fillRect(121, 1, 6, 9);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(2, 120, 4, 2); ctx.fillRect(2, 124, 4, 2);
+    ctx.fillRect(122, 3, 4, 2); ctx.fillRect(122, 7, 4, 2);
+    ctx.fillStyle = fr.mid;
+    ctx.fillRect(3, 122, 2, 1); ctx.fillRect(123, 5, 2, 1);
+    return;
+  }
+
+  // Default sleek 4px beveled metallic/jewel rim (shared base for bevel, flush, spooky, spade, crown, prism, shark, sparkle)
   ctx.fillStyle = fr.mid;
-  ctx.fillRect(1, 1, 126, 2); ctx.fillRect(1, 125, 126, 2);
-  ctx.fillRect(1, 1, 2, 126); ctx.fillRect(125, 1, 2, 126);
-  // 1px bright inner bevel highlight (top/left) & deep shadow (bottom/right)
+  ctx.fillRect(1, 1, 126, 3); ctx.fillRect(1, 124, 126, 3);
+  ctx.fillRect(1, 1, 3, 126); ctx.fillRect(124, 1, 3, 126);
   ctx.fillStyle = fr.inner;
   ctx.fillRect(2, 2, 124, 1); ctx.fillRect(2, 2, 1, 124);
   ctx.fillStyle = fr.outer;
-  ctx.fillRect(3, 124, 122, 1); ctx.fillRect(124, 3, 1, 122);
-  ctx.fillRect(3, 3, 122, 1); ctx.fillRect(3, 3, 1, 122);
-  // Crisp corner rivets (plus jewel pip on boss/mastery frames)
+  ctx.fillRect(4, 4, 120, 1); ctx.fillRect(4, 123, 120, 1);
+  ctx.fillRect(4, 4, 1, 120); ctx.fillRect(123, 4, 1, 120);
+
+  // Corner rivets
   ctx.fillStyle = fr.corner;
-  [[1,1],[124,1],[1,124],[124,124]].forEach(([cx, cy]) => {
-    ctx.fillRect(cx, cy, 3, 3);
-  });
+  [[1,1],[124,1],[1,124],[124,124]].forEach(([cx, cy]) => ctx.fillRect(cx, cy, 3, 3));
   if (fr.gem) {
     ctx.fillStyle = fr.gem;
-    [[2,2],[124,2],[2,124],[124,124]].forEach(([gx, gy]) => {
-      ctx.fillRect(gx, gy, 2, 2);
+    [[2,2],[124,2],[2,124],[124,124]].forEach(([gx, gy]) => ctx.fillRect(gx, gy, 2, 2));
+  }
+
+  if (st === 'flush') {
+    // Fanned 5-card mini Royal Flush tucked cleanly into the bottom-left corner!
+    const cards = [
+      { x: 4,  y: 109, pip: '#dc2626' },
+      { x: 9,  y: 106, pip: '#dc2626' },
+      { x: 14, y: 104, pip: '#dc2626' },
+      { x: 19, y: 106, pip: '#dc2626' },
+      { x: 24, y: 109, pip: '#dc2626' }
+    ];
+    cards.forEach((c, idx) => {
+      ctx.fillStyle = '#0c0a12';
+      ctx.fillRect(c.x - 1, c.y - 1, 11, 15);
+      ctx.fillStyle = '#fffbeb';
+      ctx.fillRect(c.x, c.y, 9, 13);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(c.x, c.y + 11, 9, 2);
+      // Crisp red diamond/heart royal pip in center + gold royal trim
+      ctx.fillStyle = c.pip;
+      ctx.fillRect(c.x + 3, c.y + 4, 3, 3);
+      ctx.fillRect(c.x + 4, c.y + 3, 1, 5);
+      if (idx === 2) {
+        // Center Ace gold glint
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(c.x + 1, c.y + 1, 2, 2);
+      }
     });
+  } else if (st === 'spooky') {
+    // Halloween alternating purple/orange corner accents + pixel jack-o'-lantern (bottom-left) + pixel bat (top-left)
+    ctx.fillStyle = '#a855f7';
+    for (let i = 8; i < 120; i += 12) {
+      ctx.fillRect(i, 1, 4, 2); ctx.fillRect(i, 125, 4, 2);
+    }
+    // Cute glowing 16-bit pumpkin in bottom-left
+    const px = 4, py = 109;
+    ctx.fillStyle = '#15803d'; ctx.fillRect(px + 6, py - 3, 3, 3);
+    ctx.fillStyle = '#0c0a12'; ctx.fillRect(px - 1, py, 16, 13);
+    ctx.fillStyle = '#ea580c'; ctx.fillRect(px, py + 1, 14, 11);
+    ctx.fillStyle = '#fb923c'; ctx.fillRect(px + 2, py + 2, 10, 9);
+    ctx.fillStyle = '#fef08a'; // glowing carved eyes & toothy grin
+    ctx.fillRect(px + 3, py + 4, 3, 2); ctx.fillRect(px + 8, py + 4, 3, 2);
+    ctx.fillRect(px + 3, py + 8, 8, 2);
+    ctx.fillStyle = '#ea580c'; ctx.fillRect(px + 5, py + 8, 1, 1); ctx.fillRect(px + 8, py + 9, 1, 1);
+    // Tiny pixel bat in top-left
+    ctx.fillStyle = '#1e1b4b';
+    ctx.fillRect(5, 7, 12, 3); ctx.fillRect(7, 5, 8, 5);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(9, 7, 1, 1); ctx.fillRect(12, 7, 1, 1);
+  } else if (st === 'crown') {
+    // Grand Baron ornate gold crown emblem in top-left corner + crimson jewels
+    ctx.fillStyle = '#0c0a12';
+    ctx.fillRect(4, 5, 16, 11);
+    ctx.fillStyle = '#eab308';
+    ctx.fillRect(5, 8, 14, 7);
+    ctx.fillRect(5, 5, 3, 4); ctx.fillRect(10, 4, 4, 5); ctx.fillRect(16, 5, 3, 4);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(6, 9, 12, 2);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(11, 11, 2, 2); ctx.fillRect(7, 11, 1, 2); ctx.fillRect(16, 11, 1, 2);
+  } else if (st === 'spade') {
+    // Midnight Cobalt gold-trimmed spade pip in top-left
+    ctx.fillStyle = '#0c0a12'; ctx.fillRect(5, 5, 9, 10);
+    ctx.fillStyle = '#60a5fa';
+    ctx.fillRect(9, 6, 1, 7); ctx.fillRect(8, 7, 3, 5); ctx.fillRect(6, 9, 7, 3);
+    ctx.fillStyle = '#eff6ff'; ctx.fillRect(7, 13, 5, 1);
+  } else if (st === 'shark') {
+    // Apex Shark jagged crimson-and-white teeth accents on top-left & bottom-left
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(1, 1, 22, 3); ctx.fillRect(1, 124, 22, 3);
+    ctx.fillStyle = '#ffffff';
+    for (let tx = 4; tx <= 18; tx += 4) {
+      ctx.fillRect(tx, 4, 2, 3);
+      ctx.fillRect(tx, 121, 2, 3);
+    }
+  } else if (st === 'prism' || st === 'sparkle') {
+    // Crisp 4-point pixel stars on top-left & bottom-left corners
+    const drawStar = (sx, sy, col) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(sx - 3, sy, 7, 1);
+      ctx.fillRect(sx, sy - 3, 1, 7);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(sx - 1, sy - 1, 3, 3);
+    };
+    drawStar(9, 9, st === 'prism' ? '#67e8f9' : '#fde047');
+    drawStar(10, 118, st === 'prism' ? '#f472b6' : '#fef08a');
+    drawStar(118, 10, '#fef08a');
   }
 }
 
@@ -382,7 +554,7 @@ function buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, frameId) {
   }
   ctx.putImageData(imgOut, 0, 0);
 
-  // 3. Crisp luxury pixel frame
+  // 3. Crisp luxury pixel frame + bespoke corner art
   drawPixelFrame(ctx, fr);
 
   return cv.toDataURL('image/png');
@@ -468,14 +640,13 @@ export function preloadPlayerAvatar(av) {
 }
 
 /**
- * Renders a crisp 90s 16-bit Boss-Quality player portrait as an HTML <img> string.
- * Synchronously serves cached composites (0ms), or returns a themed placeholder frame
- * and automatically hydrates every matching DOM <img> as soon as the WebP/PNG resolves.
+ * Renders a crisp 90s 16-bit Boss-Quality player portrait as HTML.
+ * Animated Premium frames wrap the portrait in a lightweight GPU-composited effect layer
+ * that pulses, shimmers, or sparkles softly while playing.
  */
 export function renderPlayerAvatar(av, size = 48, opts = {}) {
   const ch = getCharacterById(av?.charId);
   const rawExpr = opts.overrideExpr || av?.expr || 'smirk';
-  // Map any legacy expression ids ('proud','shock','happy','chill') cleanly into our 4 hand-crafted expressions
   const exprMap = { smirk: 'smirk', chill: 'smirk', grin: 'grin', happy: 'grin', proud: 'grin', fierce: 'fierce', sweat: 'sweat', shock: 'sweat' };
   const exprId = exprMap[rawExpr] || 'smirk';
   const outfitColorId = (ch.outfitSwap && OUTFIT_PALETTES.some(o => o.id === av?.outfitColor)) ? av.outfitColor : 'orig';
@@ -494,16 +665,22 @@ export function renderPlayerAvatar(av, size = 48, opts = {}) {
   const alt = `${ch.name} portrait`;
   const styleBase = `width:${size}px;height:${size}px;image-rendering:pixelated;border-radius:6px;display:block;object-fit:cover;`;
 
+  let imgHtml;
   if (url) {
-    return `<img class="px-avatar-img" src="${url}" alt="${alt}" width="${size}" height="${size}" style="${styleBase}" draggable="false" />`;
+    imgHtml = `<img class="px-avatar-img" src="${url}" alt="${alt}" width="${size}" height="${size}" style="${styleBase}" draggable="false" />`;
+  } else {
+    ensureCharacterLoaded(ch.id, needMask, () => {
+      hydrateKeyInDom(key, ch.id, exprId, outfitColorId, bgObj.id, frObj.id);
+    });
+    const emptySvg = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="${bgObj.c1}"/><rect x="0.5" y="0.5" width="15" height="15" fill="none" stroke="${frObj.mid}" stroke-width="1"/></svg>`)}`;
+    imgHtml = `<img class="px-avatar-img" data-av-key="${key}" src="${emptySvg}" alt="${alt}" width="${size}" height="${size}" style="${styleBase}" draggable="false" />`;
   }
 
-  // Schedule async load & live DOM hydration
-  ensureCharacterLoaded(ch.id, needMask, () => {
-    hydrateKeyInDom(key, ch.id, exprId, outfitColorId, bgObj.id, frObj.id);
-  });
-
-  // Clean instant themed placeholder box until WebP finishes (~5ms locally)
-  const emptySvg = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="${bgObj.c1}"/><rect x="0.5" y="0.5" width="15" height="15" fill="none" stroke="${frObj.mid}" stroke-width="1"/></svg>`)}`;
-  return `<img class="px-avatar-img" data-av-key="${key}" src="${emptySvg}" alt="${alt}" width="${size}" height="${size}" style="${styleBase}" draggable="false" />`;
+  if (frObj.fx) {
+    const fxSparkles = frObj.fx === 'sparkle'
+      ? '<span class="av-spark s1" aria-hidden="true"></span><span class="av-spark s2" aria-hidden="true"></span><span class="av-spark s3" aria-hidden="true"></span>'
+      : '';
+    return `<span class="px-avatar-wrap av-fx-${frObj.fx}" style="width:${size}px;height:${size}px;">${imgHtml}${fxSparkles}</span>`;
+  }
+  return imgHtml;
 }
