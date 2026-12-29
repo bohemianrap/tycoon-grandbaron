@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/themes.css?v=16" />
-<link rel="stylesheet" href="./css/main.css?v=16" />
+<link rel="stylesheet" href="./css/themes.css?v=17" />
+<link rel="stylesheet" href="./css/main.css?v=17" />
 </head>
 <body class="mode-title" data-theme="emerald" data-felt="emerald">
 
@@ -146,7 +146,7 @@
         </div>
 
         <button id="btn-title-rules" type="button" class="rules-pill-btn">? How to Play</button>
-        <div id="build-stamp" class="build-stamp">Build #16</div>
+        <div id="build-stamp" class="build-stamp">Build #17</div>
       </footer>
     </div>
   </section>
@@ -270,7 +270,11 @@
                 <div class="section-label" style="font-size:9.5px;">Character Studio</div>
                 <span id="char-dirty-badge" class="char-dirty-badge" style="display:none;">Unsaved</span>
               </div>
-              <div id="char-stage-name" class="font-display char-stage-name">YOU</div>
+              <div class="char-name-field">
+                <input id="char-name-input" class="lux-input font-display char-name-input" type="text" maxlength="16" placeholder="Your Name" autocomplete="off" aria-label="Player Display Name" />
+                <span class="char-name-edit-hint" aria-hidden="true">✎</span>
+              </div>
+              <div id="char-name-error" class="char-name-error" style="display:none;" role="alert"></div>
               <div id="char-stage-sub" class="char-stage-sub">Card Ace</div>
               <div class="char-save-bar">
                 <button id="btn-char-save" type="button" class="lux-btn gold char-save-btn" disabled>✓ Saved</button>
@@ -626,6 +630,6 @@
   </div>
 </div>
 
-<script type="module" src="./js/main.js?v=16"></script>
+<script type="module" src="./js/main.js?v=17"></script>
 </body>
 </html>

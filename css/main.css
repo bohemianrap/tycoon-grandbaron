@@ -1239,8 +1239,52 @@ body.revolution .rev-pill { display: inline-flex; }
   font-size: 20px; font-weight: 900; color: #fff; line-height: 1.15; margin-top: 2px;
   letter-spacing: 0.04em;
 }
+.char-name-field {
+  position: relative;
+  max-width: 240px;
+  margin-top: 4px;
+}
+.char-name-input {
+  width: 100%;
+  padding: 5px 28px 5px 9px;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: rgba(0,0,0,0.48);
+  border: 1.5px solid rgba(245,197,66,0.42);
+  border-radius: 8px;
+}
+.char-name-input:focus {
+  outline: none;
+  border-color: var(--accent-alt);
+  box-shadow: 0 0 0 2px rgba(245,197,66,0.22);
+}
+.char-name-input.invalid {
+  border-color: #ef4444;
+  background: rgba(127,29,29,0.34);
+  box-shadow: 0 0 0 2px rgba(239,68,68,0.28);
+}
+.char-name-edit-hint {
+  position: absolute;
+  right: 8px; top: 50%; transform: translateY(-50%);
+  font-size: 12px; color: var(--accent-alt); opacity: 0.78;
+  pointer-events: none;
+}
+.char-name-error {
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(127,29,29,0.52);
+  border: 1px solid rgba(239,68,68,0.65);
+  color: #fecaca;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  max-width: 290px;
+}
 .char-stage-sub {
-  font-size: 11.5px; font-weight: 700; color: var(--accent-hi); margin: 3px 0 10px;
+  font-size: 11.5px; font-weight: 700; color: var(--accent-hi); margin: 4px 0 9px;
 }
 .char-stage-actions {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap;

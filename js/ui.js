@@ -10,6 +10,7 @@ import {
   AVATAR_MODES, PLAYER_CHARACTERS, EXPRESSIONS, OUTFIT_PALETTES, BG_DESIGNS, BG_COLORS, FRAMES,
   isAvatarItemUnlocked, getCharacterById, getAvatarSummaryLabel, sanitizeAvatar, randomizeAvatar, renderPlayerAvatar
 } from './avatar.js';
+import { validatePlayerName } from './nameFilter.js';
 import { settings, state, persistSettings, isExpertUnlocked, isCardBackUnlocked, getEquippedBadge, getPlayerAvatar, schedule, hasLiveState } from './state.js';
 
 /* ==================== NULL-SAFE DOM HELPERS ==================== */
@@ -1144,13 +1145,16 @@ export function syncNamesUI() {
     if (t) t.value = settings.names[i];
     if (m) m.value = settings.names[i];
   }
-  const cName = $('char-stage-name');
-  if (cName) cName.textContent = settings.names[0] || 'YOU';
+  const cInp = $('char-name-input');
+  if (cInp && document.activeElement !== cInp) {
+    cInp.value = studioDraftName !== null ? studioDraftName : (settings.names[0] || 'YOU');
+  }
 }
 
 /* ==================== CHARACTER STUDIO UI ==================== */
 let activeCharCat = 'cast';
 let studioDraft = null;
+let studioDraftName = null;
 let studioBrowseMode = 'man';
 
 const AVATAR_FIELDS = ['charId', 'mode', 'expr', 'outfitColor', 'bg', 'bgPattern', 'frame'];
@@ -1161,19 +1165,58 @@ function ensureStudioDraft() {
     studioDraft = { ...saved };
     studioBrowseMode = studioDraft.mode;
   }
+  if (studioDraftName === null) {
+    studioDraftName = settings.names[0] || 'YOU';
+  }
   return studioDraft;
 }
 
 function isStudioDirty() {
   if (!studioDraft) return false;
   const saved = getPlayerAvatar();
-  return AVATAR_FIELDS.some(k => studioDraft[k] !== saved[k]);
+  const avDirty = AVATAR_FIELDS.some(k => studioDraft[k] !== saved[k]);
+  const savedName = (settings.names[0] || 'YOU').trim();
+  const draftName = String(studioDraftName ?? savedName).trim();
+  return avDirty || draftName !== savedName;
+}
+
+function syncStudioSaveBar() {
+  const saveBtn = $('btn-char-save');
+  const revertBtn = $('btn-char-revert');
+  const dirtyBadge = $('char-dirty-badge');
+  const nameInp = $('char-name-input');
+  const nameErr = $('char-name-error');
+  const dirty = isStudioDirty();
+  const nameCheck = validatePlayerName(studioDraftName ?? (settings.names[0] || 'YOU'), 16);
+
+  if (nameInp) nameInp.classList.toggle('invalid', !nameCheck.ok);
+  if (nameErr) {
+    nameErr.style.display = nameCheck.ok ? 'none' : 'block';
+    nameErr.textContent = nameCheck.ok ? '' : `⚠ ${nameCheck.reason}`;
+  }
+  if (dirtyBadge) dirtyBadge.style.display = dirty ? 'inline-flex' : 'none';
+  if (saveBtn) {
+    saveBtn.disabled = !dirty || !nameCheck.ok;
+    saveBtn.textContent = !nameCheck.ok
+      ? '⚠ Fix Name to Save'
+      : (dirty ? '💾 Save Character' : '✓ Saved');
+  }
+  if (revertBtn) {
+    revertBtn.disabled = !dirty;
+  }
 }
 
 export function initCharacterStudioDraft() {
   const saved = getPlayerAvatar();
   studioDraft = { ...saved };
+  studioDraftName = settings.names[0] || 'YOU';
   studioBrowseMode = studioDraft.mode;
+}
+
+export function setCharacterStudioNameDraft(val) {
+  ensureStudioDraft();
+  studioDraftName = String(val ?? '');
+  syncStudioSaveBar();
 }
 
 export function syncStudioDraftUnlocks() {
@@ -1183,22 +1226,39 @@ export function syncStudioDraftUnlocks() {
 }
 
 export function saveCharacterStudioDraft() {
+  const draft = ensureStudioDraft();
+  const nameCheck = validatePlayerName(studioDraftName, 16);
+  if (!nameCheck.ok) {
+    syncStudioSaveBar();
+    showToast(`⚠ ${nameCheck.reason}`, 2400);
+    const inp = $('char-name-input');
+    if (inp) inp.focus();
+    return false;
+  }
   const lvInfo = getLevelInfo(settings.profile?.xp || 0);
-  const clean = sanitizeAvatar(ensureStudioDraft(), settings, lvInfo);
+  const clean = sanitizeAvatar(draft, settings, lvInfo);
   if (!settings.profile) settings.profile = {};
   settings.profile.avatar = clean;
+  const nameChanged = (settings.names[0] || 'YOU').trim() !== nameCheck.cleaned;
+  settings.names[0] = nameCheck.cleaned;
+  if (state.players[0]) state.players[0].name = nameCheck.cleaned;
   studioDraft = { ...clean };
+  studioDraftName = nameCheck.cleaned;
   studioBrowseMode = clean.mode;
   persistSettings();
+  syncNamesUI();
   renderCharacterStudioUI();
   renderPlayerAvatarSlots();
   renderOptionsPreview();
   if (state.players.length) renderTable();
-  showToast('✓ Character saved!');
+  showToast(nameChanged ? '✓ Character & name saved!' : '✓ Character saved!');
+  return true;
 }
 
 export function revertCharacterStudioDraft() {
   initCharacterStudioDraft();
+  const inp = $('char-name-input');
+  if (inp) inp.value = studioDraftName;
   renderCharacterStudioUI();
   showToast('Reverted to saved character');
 }
@@ -1222,32 +1282,23 @@ export function setCharacterStudioCat(cat) {
 
 export function renderCharacterStudioUI() {
   const stage = $('char-stage-portrait');
-  const nameEl = $('char-stage-name');
+  const nameInp = $('char-name-input');
   const subEl = $('char-stage-sub');
   const modeBar = $('char-mode-bar');
   const controls = $('char-studio-controls');
   const devBtn = $('btn-dev-avatar');
-  const saveBtn = $('btn-char-save');
-  const revertBtn = $('btn-char-revert');
-  const dirtyBadge = $('char-dirty-badge');
   if (!stage || !controls) return;
 
   const av = ensureStudioDraft();
   const lvInfo = getLevelInfo(settings.profile?.xp || 0);
   const curChar = getCharacterById(av.charId);
-  const dirty = isStudioDirty();
 
   stage.innerHTML = renderPlayerAvatar(av, 98);
-  if (nameEl) nameEl.textContent = settings.names[0] || 'YOU';
+  if (nameInp && document.activeElement !== nameInp) {
+    nameInp.value = studioDraftName ?? (settings.names[0] || 'YOU');
+  }
   if (subEl) subEl.textContent = getAvatarSummaryLabel(av);
-  if (dirtyBadge) dirtyBadge.style.display = dirty ? 'inline-flex' : 'none';
-  if (saveBtn) {
-    saveBtn.disabled = !dirty;
-    saveBtn.textContent = dirty ? '💾 Save Character' : '✓ Saved';
-  }
-  if (revertBtn) {
-    revertBtn.disabled = !dirty;
-  }
+  syncStudioSaveBar();
   if (devBtn) {
     const onDev = !!settings.profile?.devAvatarUnlocked;
     devBtn.textContent = onDev ? 'DEV: All Cast Unlocked ✓' : 'DEV: Unlock Cast';

@@ -3,6 +3,7 @@ import {
   migrateBgmId, getLevelInfo, getLadderTierInfo, getAchievementById, pick3Puns
 } from './config.js';
 import { defaultAvatar, sanitizeAvatar } from './avatar.js';
+import { validatePlayerName } from './nameFilter.js';
 import { sfx, music } from './audio.js';
 
 export function emptyMatchBonuses() {
@@ -69,11 +70,16 @@ export function loadSettings() {
       lad.wins = 0;
       lad.losses = 0;
     }
+    const rawNames = Array.isArray(p.names) && p.names.length === 4 ? p.names : def.names;
+    const cleanNames = rawNames.map((n, idx) => {
+      const check = validatePlayerName(n, idx === 0 ? 16 : 18);
+      return check.ok ? check.cleaned : def.names[idx];
+    });
     return {
       ...def, ...p,
       bgm: migrateBgmId(p.bgm),
       musicVol: vol,
-      names: Array.isArray(p.names) && p.names.length === 4 ? p.names : def.names,
+      names: cleanNames,
       profile: prof,
       ladder: lad,
       ledger: led

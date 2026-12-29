@@ -7,6 +7,7 @@ import { createDeck, shuffle, cardStr, is3D, analyzeCombo, canBeat } from './rul
 import { aiPickMove, popSmartWorst } from './ai.js';
 import { sfx, music } from './audio.js';
 import { renderPlayerAvatar } from './avatar.js';
+import { validatePlayerName } from './nameFilter.js';
 import {
   defaultSettings, settings, persistSettings, isExpertUnlocked, isCardBackUnlocked, getPlayerAvatar,
   emptyMatchBonuses, state, schedule, clearTimers, unseenJokers, nextActive,
@@ -17,8 +18,8 @@ import {
   startMoneyFountain, stopMoneyFountain, openModal, closeModal, closeAllModals,
   navInit, navReplace, navPopIf, navConsumeSuppressedPop, navSyncDepthFromState, getOpenDismissibleModals,
   checkLiveState, setTitleView, setOptionsTab, renderHomeSummaries, renderOptionsPreview, renderPlayerAvatarSlots,
-  initCharacterStudioDraft, syncStudioDraftUnlocks, saveCharacterStudioDraft, revertCharacterStudioDraft,
-  randomizeCharacterStudioDraft, renderCharacterStudioUI, setCharacterStudioCat,
+  initCharacterStudioDraft, setCharacterStudioNameDraft, syncStudioDraftUnlocks, saveCharacterStudioDraft,
+  revertCharacterStudioDraft, randomizeCharacterStudioDraft, renderCharacterStudioUI, setCharacterStudioCat,
   renderCard, renderTable, layoutPlayerHand, renderPlayerHand,
   updateButtons, renderXPUI, syncDifficultyUI, renderThemeUI, renderFeltUI,
   renderBGMUI, syncVolumeUI, renderFrontUI, renderBackUI, showCardBackUnlockPopup, renderLadderModal, renderLedger,
@@ -47,15 +48,24 @@ function goToTitle(opts = {}) {
 
 function startMatch() {
   sfx.unlock();
+  for (let i = 0; i < 4; i++) {
+    const inp = $(`name-${i}`);
+    if (inp) {
+      const check = validatePlayerName(inp.value, i === 0 ? 16 : 18);
+      if (!check.ok) {
+        showToast(`⚠ ${check.reason}`, 2400);
+        inp.focus();
+        return;
+      }
+      settings.names[i] = check.cleaned;
+      inp.value = check.cleaned;
+    }
+  }
   if (music.enabled && !music.running) music.start();
   stopMoneyFountain();
   clearTimers();
   state.ladderTier = null;
   state.fastFwd = false;
-  for (let i = 0; i < 4; i++) {
-    const inp = $(`name-${i}`);
-    if (inp && inp.value.trim()) settings.names[i] = inp.value.trim();
-  }
   persistSettings();
   state.round = 1;
   state.humanTycoonRounds = 0;
@@ -89,8 +99,11 @@ function startLadderMatch(tierNum) {
   state.difficulty = info.diff;
   state.totalRounds = 3;
   settings.ladder.tier = info.tier;
+  const rawP0 = ($('name-0')?.value?.trim()) || settings.names[0] || 'YOU';
+  const p0Check = validatePlayerName(rawP0, 16);
+  const p0 = p0Check.ok ? p0Check.cleaned : (validatePlayerName(settings.names[0], 16).ok ? settings.names[0] : 'YOU');
+  settings.names[0] = p0;
   persistSettings();
-  const p0 = ($('name-0')?.value?.trim()) || settings.names[0] || 'YOU';
   state.round = 1;
   state.humanTycoonRounds = 0;
   state.matchBonuses = emptyMatchBonuses();
@@ -884,10 +897,16 @@ function initApp() {
       if (state.players.length) renderTable();
       showToast(settings.profile.devAvatarUnlocked ? 'DEV: All Cast & Premium Frames Unlocked!' : 'DEV: Cast & Frames Reset to Progress', 2000);
     });
-    on('name-0', 'input', (e) => {
-      const v = (e.target.value || '').trim();
-      const cName = $('char-stage-name');
-      if (cName) cName.textContent = v || 'YOU';
+    on('char-name-input', 'input', (e) => {
+      setCharacterStudioNameDraft(e.target.value);
+    });
+    on('char-name-input', 'keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        sfx.unlock();
+        sfx.click();
+        saveCharacterStudioDraft();
+      }
     });
     window.addEventListener('popstate', (e) => {
       if (navConsumeSuppressedPop()) return;
@@ -1141,18 +1160,27 @@ function initApp() {
     on('btn-edit-names', 'click', () => { syncNamesUI(); openModal('modal-names'); });
     on('btn-close-names', 'click', () => closeModal('modal-names'));
     on('btn-m-save-names', 'click', () => {
+      const nextNames = [];
       for (let i = 0; i < 4; i++) {
         const el = $(`m-name-${i}`);
-        const v = el ? el.value.trim() : '';
-        if (v) {
-          settings.names[i] = v;
-          if (state.players[i]) state.players[i].name = v;
+        const check = validatePlayerName(el ? el.value : '', i === 0 ? 16 : 18);
+        if (!check.ok) {
+          showToast(`⚠ ${check.reason}`, 2400);
+          if (el) el.focus();
+          return;
         }
+        nextNames.push(check.cleaned);
       }
+      for (let i = 0; i < 4; i++) {
+        settings.names[i] = nextNames[i];
+        if (state.players[i]) state.players[i].name = nextNames[i];
+      }
+      initCharacterStudioDraft();
       persistSettings();
       syncNamesUI();
       closeModal('modal-names');
       if (state.players.length) renderTable();
+      showToast('✓ Names updated!');
     });
   } catch (e) { console.error('Modal init error:', e); }
 
