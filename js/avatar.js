@@ -76,26 +76,48 @@ export const BACKGROUNDS = [
 ];
 
 export const FRAMES = [
-  // ---- Starter Frames ----
-  { id: 'brass',        name: 'Classic Brass',    outer: '#4a3210', mid: '#b88934', inner: '#f3d078', corner: '#fff3c4', style: 'bevel',   unlock: null },
-  { id: 'silver',       name: 'Brushed Silver',   outer: '#334155', mid: '#94a3b8', inner: '#e2e8f0', corner: '#ffffff', style: 'bevel',   unlock: null },
-  // ---- Leveling & Seasonal Theme Frames ----
-  { id: 'gold',         name: 'Royal Gold',       outer: '#78350f', mid: '#eab308', inner: '#fef08a', corner: '#fffbeb', style: 'bevel',   gem: '#f59e0b', unlock: { type: 'level', value: 3,  label: 'Reach Level 3' } },
-  { id: 'royal_flush',  name: 'Royal Flush',      outer: '#4c0519', mid: '#be123c', inner: '#facc15', corner: '#fef08a', style: 'flush',   unlock: { type: 'level', value: 5,  label: 'Reach Level 5' } },
-  { id: 'candy_cane',   name: 'Candy Cane',       outer: '#7f1d1d', mid: '#ef4444', inner: '#ffffff', corner: '#22c55e', style: 'candy',   unlock: { type: 'level', value: 7,  label: 'Reach Level 7' } },
-  { id: 'halloween',    name: 'Haunted Harvest',  outer: '#2e1065', mid: '#ea580c', inner: '#fb923c', corner: '#a855f7', style: 'spooky',  unlock: { type: 'level', value: 9,  label: 'Reach Level 9' } },
-  // ---- Throne Run Boss & Mastery Frames ----
-  { id: 'boss_t2',      name: 'Parlour Bronze',   outer: '#431407', mid: '#c2652a', inner: '#fdba74', corner: '#fef3c7', style: 'bevel',   gem: '#fb923c', unlock: { type: 'tier', value: 2,  label: 'Beat Tier 2 Bosses' } },
-  { id: 'boss_t5',      name: 'Midnight Cobalt',  outer: '#172554', mid: '#2563eb', inner: '#93c5fd', corner: '#eff6ff', style: 'spade',   gem: '#38bdf8', unlock: { type: 'tier', value: 5,  label: 'Beat Tier 5 Bosses' } },
-  { id: 'laser',        name: 'Cyber Laser',      outer: '#09090b', mid: '#06b6d4', inner: '#67e8f9', corner: '#f43f5e', style: 'laser',   unlock: { type: 'tier', value: 8,  label: 'Beat Tier 8 Bosses' } },
-  { id: 'boss_t10',     name: 'Grand Baron',      outer: '#09090b', mid: '#3f3f46', inner: '#facc15', corner: '#fef9c3', style: 'crown',   gem: '#ef4444', unlock: { type: 'tier', value: 10, label: 'Conquer Tier 10 Throne Run' } },
-  { id: 'perfect',      name: 'Prismatic Pearl',  outer: '#1e1b4b', mid: '#a5b4fc', inner: '#f5d0fe', corner: '#67e8f9', style: 'prism',   gem: '#fde047', unlock: { type: 'perfectGames', value: 1, label: 'Win a Perfect Game Sweep' } },
-  { id: 'apex',         name: 'Apex Shark',       outer: '#0c4a6e', mid: '#38bdf8', inner: '#e0f2fe', corner: '#ffffff', style: 'shark',   gem: '#f43f5e', unlock: { type: 'tier', value: 11, label: 'Conquer Tier 11 Apex Sharks' } },
-  // ---- Premium Animated Live-Effect Frames ----
-  { id: 'prem_saber',   name: 'Plasma Saber',     outer: '#082f49', mid: '#38bdf8', inner: '#e0f2fe', corner: '#ffffff', style: 'saber',   fx: 'saber',         premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
-  { id: 'prem_crimson', name: 'Crimson Saber',    outer: '#450a0a', mid: '#ef4444', inner: '#fecaca', corner: '#ffffff', style: 'saber',   fx: 'crimson-saber', premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
-  { id: 'prem_sparkle', name: 'Stardust Sparkle', outer: '#713f12', mid: '#facc15', inner: '#fef9c3', corner: '#ffffff', style: 'sparkle', fx: 'sparkle',       premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
-  { id: 'prem_holo',    name: 'Prismatic Holo',   outer: '#1e1b4b', mid: '#c084fc', inner: '#67e8f9', corner: '#fef08a', style: 'prism',   fx: 'holo',          premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } }
+  // ---- Starter Frames (2) ----
+  { id: 'brass',        name: 'Classic Brass',    outer: '#4a3210', mid: '#b88934', inner: '#f3d078', corner: '#fff3c4', style: 'bevel',    unlock: null },
+  { id: 'silver',       name: 'Brushed Silver',   outer: '#334155', mid: '#94a3b8', inner: '#e2e8f0', corner: '#ffffff', style: 'bevel',    unlock: null },
+
+  // ---- Leveling & Seasonal Theme Frames (8) ----
+  { id: 'mahogany',     name: 'Vintage Mahogany', outer: '#271208', mid: '#6b3416', inner: '#a15a2c', corner: '#eab308', style: 'mahogany', unlock: { type: 'level', value: 2,  label: 'Reach Level 2' } },
+  { id: 'gold',         name: 'Royal Gold',       outer: '#78350f', mid: '#eab308', inner: '#fef08a', corner: '#fffbeb', style: 'bevel',    gem: '#f59e0b', unlock: { type: 'level', value: 3, label: 'Reach Level 3' } },
+  { id: 'sakura',       name: 'Sakura Blossom',   outer: '#701a44', mid: '#ec4899', inner: '#fbcfe8', corner: '#fef08a', style: 'sakura',   unlock: { type: 'level', value: 4,  label: 'Reach Level 4' } },
+  { id: 'royal_flush',  name: 'Royal Flush',      outer: '#4c0519', mid: '#be123c', inner: '#facc15', corner: '#fef08a', style: 'flush',    unlock: { type: 'level', value: 5,  label: 'Reach Level 5' } },
+  { id: 'candy_cane',   name: 'Candy Cane',       outer: '#7f1d1d', mid: '#ef4444', inner: '#ffffff', corner: '#22c55e', style: 'candy',    unlock: { type: 'level', value: 7,  label: 'Reach Level 7' } },
+  { id: 'frostbite',    name: 'Frostbite Icicle', outer: '#0c4a6e', mid: '#38bdf8', inner: '#e0f2fe', corner: '#ffffff', style: 'frost',    unlock: { type: 'level', value: 8,  label: 'Reach Level 8' } },
+  { id: 'halloween',    name: 'Haunted Harvest',  outer: '#2e1065', mid: '#ea580c', inner: '#fb923c', corner: '#a855f7', style: 'spooky',   unlock: { type: 'level', value: 9,  label: 'Reach Level 9' } },
+  { id: 'bamboo',       name: 'Bamboo & Hibiscus',outer: '#365314', mid: '#84cc16', inner: '#d9f99d', corner: '#f43f5e', style: 'bamboo',   unlock: { type: 'level', value: 10, label: 'Reach Level 10' } },
+
+  // ---- Gameplay Mastery & Achievement Frames (6) ----
+  { id: 'clover',       name: 'Golden Clover',    outer: '#052e16', mid: '#15803d', inner: '#facc15', corner: '#fef08a', style: 'clover',   unlock: { type: 'stat', stat: 'wins', value: 10, label: 'Win 10 Matches' } },
+  { id: 'joker_wild',   name: "Joker's Wild",     outer: '#2e1065', mid: '#ec4899', inner: '#06b6d4', corner: '#fde047', style: 'joker',    unlock: { type: 'stat', stat: 'revolutions', value: 5, label: 'Trigger 5 Revolutions' } },
+  { id: 'stop8',        name: '8-Stop Octagon',   outer: '#450a0a', mid: '#dc2626', inner: '#ffffff', corner: '#fecaca', style: 'stop8',    unlock: { type: 'stat', stat: 'stops8', value: 25, label: 'Trigger 25 8-Stops' } },
+  { id: 'snipe3s',      name: '3♠ Snipe',         outer: '#082f49', mid: '#0284c7', inner: '#67e8f9', corner: '#e0f2fe', style: 'snipe3s',  unlock: { type: 'stat', stat: 'snipes', value: 5, label: 'Land 5 3♠ Joker Reversals' } },
+  { id: 'baron_seal',   name: "Baron's Seal",     outer: '#09090b', mid: '#27272a', inner: '#eab308', corner: '#dc2626', style: 'seal',     unlock: { type: 'stat', stat: 'bankruptCaused', value: 10, label: 'Cause 10 Bankruptcies' } },
+  { id: 'perfect',      name: 'Prismatic Pearl',  outer: '#1e1b4b', mid: '#a5b4fc', inner: '#f5d0fe', corner: '#67e8f9', style: 'prism',    gem: '#fde047', unlock: { type: 'perfectGames', value: 1, label: 'Win a Perfect Game Sweep' } },
+
+  // ---- Throne Run Boss Frames (6) ----
+  { id: 'boss_t2',      name: 'Parlour Bronze',   outer: '#431407', mid: '#c2652a', inner: '#fdba74', corner: '#fef3c7', style: 'bevel',    gem: '#fb923c', unlock: { type: 'tier', value: 2,  label: 'Beat Tier 2 Bosses' } },
+  { id: 'arcade90',     name: '90s Arcade Bezel', outer: '#09090b', mid: '#334155', inner: '#38bdf8', corner: '#94a3b8', style: 'arcade',   unlock: { type: 'tier', value: 4,  label: 'Beat Tier 4 Bosses' } },
+  { id: 'boss_t5',      name: 'Midnight Cobalt',  outer: '#172554', mid: '#2563eb', inner: '#93c5fd', corner: '#eff6ff', style: 'spade',    gem: '#38bdf8', unlock: { type: 'tier', value: 5,  label: 'Beat Tier 5 Bosses' } },
+  { id: 'laser',        name: 'Cyber Laser',      outer: '#09090b', mid: '#06b6d4', inner: '#67e8f9', corner: '#f43f5e', style: 'laser',    unlock: { type: 'tier', value: 8,  label: 'Beat Tier 8 Bosses' } },
+  { id: 'boss_t10',     name: 'Grand Baron',      outer: '#09090b', mid: '#3f3f46', inner: '#facc15', corner: '#fef9c3', style: 'crown',    gem: '#ef4444', unlock: { type: 'tier', value: 10, label: 'Conquer Tier 10 Throne Run' } },
+  { id: 'apex',         name: 'Apex Shark',       outer: '#0c4a6e', mid: '#38bdf8', inner: '#e0f2fe', corner: '#ffffff', style: 'shark',    gem: '#f43f5e', unlock: { type: 'tier', value: 11, label: 'Conquer Tier 11 Apex Sharks' } },
+
+  // ---- Premium Animated Live-Effect Frames (11) ----
+  { id: 'prem_saber',         name: 'Plasma Saber',     outer: '#082f49', mid: '#38bdf8', inner: '#e0f2fe', corner: '#ffffff', style: 'saber',     fx: 'saber',         premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
+  { id: 'prem_emerald_saber', name: 'Emerald Saber',    outer: '#052e16', mid: '#22c55e', inner: '#bbf7d0', corner: '#ffffff', style: 'saber',     fx: 'emerald-saber', premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
+  { id: 'prem_crimson',       name: 'Crimson Saber',    outer: '#450a0a', mid: '#ef4444', inner: '#fecaca', corner: '#ffffff', style: 'saber',     fx: 'crimson-saber', premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
+  { id: 'prem_rainbow',       name: 'Dancing Rainbow',  outer: '#1e1b4b', mid: '#f43f5e', inner: '#fde047', corner: '#38bdf8', style: 'rainbow',   fx: 'rainbow',       premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
+  { id: 'prem_sparkle',       name: 'Stardust Sparkle', outer: '#713f12', mid: '#facc15', inner: '#fef9c3', corner: '#ffffff', style: 'sparkle',   fx: 'sparkle',       premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
+  { id: 'prem_holo',          name: 'Prismatic Holo',   outer: '#1e1b4b', mid: '#c084fc', inner: '#67e8f9', corner: '#fef08a', style: 'prism',     fx: 'holo',          premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
+  { id: 'prem_lightning',     name: 'Lightning Surge',  outer: '#0f172a', mid: '#3b82f6', inner: '#dbeafe', corner: '#ffffff', style: 'lightning', fx: 'lightning',     premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
+  { id: 'prem_ember',         name: 'Ember Forge',      outer: '#2a0a04', mid: '#ea580c', inner: '#fed7aa', corner: '#fef08a', style: 'ember',     fx: 'ember',         premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
+  { id: 'prem_rev_scan',      name: 'Revolution Scan',  outer: '#09090b', mid: '#06b6d4', inner: '#f472b6', corner: '#ffffff', style: 'laser',     fx: 'rev-scan',      premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
+  { id: 'prem_midas',         name: 'Midas Glint',      outer: '#451a03', mid: '#d97706', inner: '#fef08a', corner: '#ffffff', style: 'midas',     fx: 'midas',         premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
+  { id: 'prem_flurry',        name: 'Winter Flurry',    outer: '#0c4a6e', mid: '#60a5fa', inner: '#f0f9ff', corner: '#ffffff', style: 'frost',     fx: 'flurry',        premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } }
 ];
 
 export const DEFAULT_AVATAR = {
@@ -122,6 +144,7 @@ export function isAvatarItemUnlocked(item, settings, lvInfo) {
   if (u.type === 'level') return lv >= u.value;
   if (u.type === 'tier') return cleared.includes(u.value) || (u.value === 11 && !!settings?.ladder?.apexCrown);
   if (u.type === 'perfectGames') return (settings?.ledger?.perfectGames || 0) >= u.value;
+  if (u.type === 'stat') return (settings?.ledger?.[u.stat] || 0) >= u.value;
   if (u.type === 'tierOrLevel') {
     return lv >= (u.level || 999) || cleared.includes(u.tier) || (u.tier === 11 && !!settings?.ladder?.apexCrown);
   }
@@ -385,7 +408,113 @@ function drawPixelFrame(ctx, frObj) {
     return;
   }
 
-  // Default sleek 4px beveled metallic/jewel rim (shared base for bevel, flush, spooky, spade, crown, prism, shark, sparkle)
+  if (st === 'rainbow') {
+    // Vivid 6-color pixel rainbow border stepping smoothly around the perimeter
+    const cols = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#38bdf8', '#a855f7'];
+    for (let i = 1; i < 127; i++) {
+      const cTop = cols[Math.floor(i / 6) % cols.length];
+      const cBot = cols[Math.floor((127 - i + 18) / 6) % cols.length];
+      const cLeft = cols[Math.floor((i + 12) / 6) % cols.length];
+      const cRight = cols[Math.floor((127 - i + 30) / 6) % cols.length];
+      ctx.fillStyle = cTop;   ctx.fillRect(i, 1, 1, 4);
+      ctx.fillStyle = cBot;   ctx.fillRect(i, 123, 1, 4);
+      ctx.fillStyle = cLeft;  ctx.fillRect(1, i, 4, 1);
+      ctx.fillStyle = cRight; ctx.fillRect(123, i, 4, 1);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.fillRect(2, 2, 124, 1); ctx.fillRect(2, 2, 1, 124);
+    ctx.fillStyle = '#0c0a12';
+    ctx.fillRect(5, 5, 118, 1); ctx.fillRect(5, 122, 118, 1);
+    ctx.fillRect(5, 5, 1, 118); ctx.fillRect(122, 5, 1, 118);
+    return;
+  }
+
+  if (st === 'bamboo') {
+    // Warm segmented bamboo stalks + dark joints + tropical hibiscus flower in bottom-left
+    ctx.fillStyle = '#4d7c0f';
+    ctx.fillRect(1, 1, 126, 4); ctx.fillRect(1, 123, 126, 4);
+    ctx.fillRect(1, 1, 4, 126); ctx.fillRect(123, 1, 4, 126);
+    ctx.fillStyle = '#a3e635';
+    ctx.fillRect(2, 2, 124, 2); ctx.fillRect(2, 124, 124, 2);
+    ctx.fillRect(2, 2, 2, 124); ctx.fillRect(124, 2, 2, 124);
+    ctx.fillStyle = '#ecfccb';
+    ctx.fillRect(2, 2, 124, 1); ctx.fillRect(2, 2, 1, 124);
+    // Bamboo segment nodes every 16px
+    for (let i = 14; i < 118; i += 16) {
+      ctx.fillStyle = '#365314';
+      ctx.fillRect(i, 1, 2, 4); ctx.fillRect(i, 123, 2, 4);
+      ctx.fillRect(1, i, 4, 2); ctx.fillRect(123, i, 4, 2);
+      ctx.fillStyle = '#d9f99d';
+      ctx.fillRect(i + 2, 2, 1, 2); ctx.fillRect(2, i + 2, 2, 1);
+    }
+    ctx.fillStyle = '#1a2e05';
+    ctx.fillRect(5, 5, 118, 1); ctx.fillRect(5, 122, 118, 1);
+    ctx.fillRect(5, 5, 1, 118); ctx.fillRect(122, 5, 1, 118);
+    // Tropical coral-pink hibiscus + palm leaves in bottom-left
+    ctx.fillStyle = '#15803d';
+    ctx.fillRect(3, 108, 7, 4); ctx.fillRect(13, 115, 8, 4);
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(4, 109, 5, 2); ctx.fillRect(14, 116, 6, 2);
+    ctx.fillStyle = '#e11d48';
+    ctx.fillRect(6, 111, 10, 10);
+    ctx.fillStyle = '#fb7185';
+    ctx.fillRect(7, 110, 8, 3); ctx.fillRect(7, 119, 8, 3);
+    ctx.fillRect(5, 112, 3, 8); ctx.fillRect(14, 112, 3, 8);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(10, 115, 3, 3);
+    return;
+  }
+
+  if (st === 'joker') {
+    // Split magenta/cyan harlequin checkerboard border + gold jester cap in top-left
+    for (let i = 1; i < 127; i += 4) {
+      const alt = ((i - 1) >> 2) & 1;
+      ctx.fillStyle = alt ? '#ec4899' : '#06b6d4';
+      ctx.fillRect(i, 1, Math.min(4, 127 - i), 4);
+      ctx.fillRect(1, i, 4, Math.min(4, 127 - i));
+      ctx.fillStyle = alt ? '#06b6d4' : '#ec4899';
+      ctx.fillRect(i, 123, Math.min(4, 127 - i), 4);
+      ctx.fillRect(123, i, 4, Math.min(4, 127 - i));
+    }
+    ctx.fillStyle = '#1e1b4b';
+    ctx.fillRect(5, 5, 118, 1); ctx.fillRect(5, 122, 118, 1);
+    ctx.fillRect(5, 5, 1, 118); ctx.fillRect(122, 5, 1, 118);
+    // Tiny pixel jester cap with golden bells in top-left
+    ctx.fillStyle = '#0c0a12';
+    ctx.fillRect(4, 4, 17, 11);
+    ctx.fillStyle = '#ec4899';
+    ctx.fillRect(5, 7, 7, 6); ctx.fillRect(5, 5, 4, 3);
+    ctx.fillStyle = '#06b6d4';
+    ctx.fillRect(12, 7, 8, 6); ctx.fillRect(15, 5, 5, 3);
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(5, 12, 15, 2);
+    ctx.fillRect(4, 4, 2, 2); ctx.fillRect(19, 4, 2, 2); ctx.fillRect(11, 5, 2, 2);
+    return;
+  }
+
+  if (st === 'arcade') {
+    // Chunky 90s CRT arcade cabinet bezel + 3 colorful pixel buttons in bottom-left
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(1, 1, 126, 5); ctx.fillRect(1, 122, 126, 5);
+    ctx.fillRect(1, 1, 5, 126); ctx.fillRect(122, 1, 5, 126);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(2, 2, 124, 2); ctx.fillRect(2, 2, 2, 124);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(5, 5, 118, 1); ctx.fillRect(5, 122, 118, 1);
+    ctx.fillRect(5, 5, 1, 118); ctx.fillRect(122, 5, 1, 118);
+    // Bottom-left control deck strip with Red / Yellow / Cyan arcade buttons
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(4, 114, 29, 11);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(5, 115, 27, 1);
+    [[7, '#ef4444', '#fca5a5'], [15, '#facc15', '#fef08a'], [23, '#06b6d4', '#a5f3fc']].forEach(([bx, col, hi]) => {
+      ctx.fillStyle = col; ctx.fillRect(bx, 117, 6, 6);
+      ctx.fillStyle = hi;  ctx.fillRect(bx + 1, 118, 2, 2);
+    });
+    return;
+  }
+
+  // Default sleek 4px beveled metallic/jewel rim (shared base for remaining styles)
   ctx.fillStyle = fr.mid;
   ctx.fillRect(1, 1, 126, 3); ctx.fillRect(1, 124, 126, 3);
   ctx.fillRect(1, 1, 3, 126); ctx.fillRect(124, 1, 3, 126);
@@ -403,7 +532,142 @@ function drawPixelFrame(ctx, frObj) {
     [[2,2],[124,2],[2,124],[124,124]].forEach(([gx, gy]) => ctx.fillRect(gx, gy, 2, 2));
   }
 
-  if (st === 'flush') {
+  if (st === 'mahogany') {
+    // Rich dark wood-grain streaks + antique gold brass corner bolts
+    ctx.fillStyle = '#451a03';
+    for (let i = 10; i < 118; i += 14) {
+      ctx.fillRect(i, 2, 6, 1); ctx.fillRect(i + 4, 125, 6, 1);
+      ctx.fillRect(2, i, 1, 6); ctx.fillRect(125, i + 4, 1, 6);
+    }
+    ctx.fillStyle = '#eab308';
+    [[1,1],[122,1],[1,122],[122,122]].forEach(([cx, cy]) => {
+      ctx.fillRect(cx, cy, 5, 5);
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(cx + 1, cy + 1, 2, 2);
+      ctx.fillStyle = '#eab308';
+    });
+  } else if (st === 'sakura') {
+    // Delicate 5-petal cherry blossoms in top-left & bottom-left corners
+    const drawBlossom = (bx, by) => {
+      ctx.fillStyle = '#db2777';
+      ctx.fillRect(bx + 2, by, 4, 9); ctx.fillRect(bx, by + 2, 9, 4);
+      ctx.fillStyle = '#f9a8d4';
+      ctx.fillRect(bx + 3, by + 1, 2, 7); ctx.fillRect(bx + 1, by + 3, 7, 2);
+      ctx.fillStyle = '#fbcfe8';
+      ctx.fillRect(bx + 1, by + 1, 2, 2); ctx.fillRect(bx + 6, by + 1, 2, 2);
+      ctx.fillRect(bx + 1, by + 6, 2, 2); ctx.fillRect(bx + 6, by + 6, 2, 2);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(bx + 3, by + 3, 3, 3);
+    };
+    drawBlossom(3, 3);
+    drawBlossom(4, 114);
+    // Tiny drifting pink petal near bottom-left
+    ctx.fillStyle = '#fbcfe8'; ctx.fillRect(16, 120, 3, 2);
+  } else if (st === 'frost') {
+    // Crisp hanging pixel icicles along top rim + sparkling snowflake in bottom-left
+    [10, 22, 34, 94, 106, 116].forEach((ix, idx) => {
+      const h = (idx % 2 === 0) ? 7 : 5;
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(ix, 4, 3, h - 1);
+      ctx.fillStyle = '#e0f2fe'; ctx.fillRect(ix + 1, 4, 1, h);
+    });
+    // Pixel snowflake in bottom-left
+    const sx = 10, sy = 117;
+    ctx.fillStyle = '#0c4a6e'; ctx.fillRect(sx - 6, sy - 6, 13, 13);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillRect(sx - 5, sy, 11, 1); ctx.fillRect(sx, sy - 5, 1, 11);
+    ctx.fillRect(sx - 3, sy - 3, 7, 7);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(sx - 4, sy, 9, 1); ctx.fillRect(sx, sy - 4, 1, 9);
+    ctx.fillRect(sx - 2, sy - 2, 1, 1); ctx.fillRect(sx + 2, sy - 2, 1, 1);
+    ctx.fillRect(sx - 2, sy + 2, 1, 1); ctx.fillRect(sx + 2, sy + 2, 1, 1);
+  } else if (st === 'clover') {
+    // Crisp 4-leaf Irish emerald shamrock + stem in bottom-left
+    const cx = 11, cy = 115;
+    ctx.fillStyle = '#052e16'; ctx.fillRect(cx - 7, cy - 6, 15, 15);
+    ctx.fillStyle = '#16a34a';
+    ctx.fillRect(cx - 5, cy - 4, 5, 5); ctx.fillRect(cx + 1, cy - 4, 5, 5);
+    ctx.fillRect(cx - 5, cy + 1, 5, 5); ctx.fillRect(cx + 1, cy + 1, 5, 5);
+    ctx.fillStyle = '#4ade80';
+    ctx.fillRect(cx - 4, cy - 3, 2, 2); ctx.fillRect(cx + 2, cy - 3, 2, 2);
+    ctx.fillRect(cx - 4, cy + 2, 2, 2); ctx.fillRect(cx + 2, cy + 2, 2, 2);
+    ctx.fillStyle = '#facc15'; ctx.fillRect(cx, cy, 1, 2);
+    ctx.fillStyle = '#15803d'; ctx.fillRect(cx, cy + 5, 2, 4); ctx.fillRect(cx - 1, cy + 8, 2, 2);
+  } else if (st === 'stop8') {
+    // Unmistakable red & white 8-STOP octagon sign in bottom-left corner!
+    const ox = 4, oy = 108;
+    ctx.fillStyle = '#0c0a12';
+    ctx.fillRect(ox + 2, oy - 1, 12, 18); ctx.fillRect(ox - 1, oy + 2, 18, 12);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(ox + 3, oy, 10, 16); ctx.fillRect(ox, oy + 3, 16, 10);
+    ctx.fillRect(ox + 1, oy + 1, 14, 14);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(ox + 4, oy + 1, 8, 14); ctx.fillRect(ox + 1, oy + 4, 14, 8);
+    ctx.fillRect(ox + 2, oy + 2, 12, 12);
+    // Crisp white pixel "8" centered in the STOP octagon
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(ox + 6, oy + 4, 4, 1);
+    ctx.fillRect(ox + 5, oy + 5, 1, 2); ctx.fillRect(ox + 10, oy + 5, 1, 2);
+    ctx.fillRect(ox + 6, oy + 7, 4, 1);
+    ctx.fillRect(ox + 5, oy + 8, 1, 3); ctx.fillRect(ox + 10, oy + 8, 1, 3);
+    ctx.fillRect(ox + 6, oy + 11, 4, 1);
+  } else if (st === 'snipe3s') {
+    // Glowing cyan targeting crosshair + mini spade pip in bottom-left!
+    const rx = 12, ry = 115;
+    ctx.fillStyle = '#082f49'; ctx.fillRect(rx - 8, ry - 8, 17, 17);
+    ctx.fillStyle = '#22d3ee';
+    // Outer targeting ring + 4 crosshair ticks
+    ctx.fillRect(rx - 5, ry - 7, 11, 1); ctx.fillRect(rx - 5, ry + 7, 11, 1);
+    ctx.fillRect(rx - 7, ry - 5, 1, 11); ctx.fillRect(rx + 7, ry - 5, 1, 11);
+    ctx.fillRect(rx - 8, ry, 4, 1); ctx.fillRect(rx + 5, ry, 4, 1);
+    ctx.fillRect(rx, ry - 8, 1, 4); ctx.fillRect(rx, ry + 5, 1, 4);
+    // Crisp white spade inside reticle
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(rx, ry - 3, 1, 6); ctx.fillRect(rx - 1, ry - 2, 3, 4);
+    ctx.fillRect(rx - 3, ry, 7, 2); ctx.fillRect(rx - 2, ry + 3, 5, 1);
+  } else if (st === 'seal') {
+    // Double gold inner rail + crimson wax seal in bottom-left
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(5, 5, 118, 1); ctx.fillRect(5, 122, 118, 1);
+    ctx.fillRect(5, 5, 1, 118); ctx.fillRect(122, 5, 1, 118);
+    // Crimson wax seal with gold B-crest in bottom-left
+    const wx = 12, wy = 115;
+    ctx.fillStyle = '#0c0a12'; ctx.fillRect(wx - 7, wy - 7, 15, 15);
+    ctx.fillStyle = '#991b1b'; ctx.fillRect(wx - 6, wy - 6, 13, 13);
+    ctx.fillStyle = '#dc2626'; ctx.fillRect(wx - 5, wy - 5, 11, 11);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(wx - 3, wy - 3, 7, 1); ctx.fillRect(wx - 3, wy + 3, 7, 1);
+    ctx.fillRect(wx - 3, wy - 3, 1, 7); ctx.fillRect(wx + 3, wy - 3, 1, 7);
+    ctx.fillRect(wx - 1, wy - 1, 3, 3);
+  } else if (st === 'lightning') {
+    // Electric storm bezel with pixel lightning bolts in top-left & bottom-left
+    const drawBolt = (bx, by) => {
+      ctx.fillStyle = '#60a5fa';
+      ctx.fillRect(bx + 3, by, 5, 4); ctx.fillRect(bx + 1, by + 3, 8, 3); ctx.fillRect(bx + 3, by + 5, 5, 5);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(bx + 4, by + 1, 2, 3); ctx.fillRect(bx + 2, by + 4, 5, 1); ctx.fillRect(bx + 4, by + 5, 2, 4);
+    };
+    drawBolt(3, 3);
+    drawBolt(3, 114);
+  } else if (st === 'ember') {
+    // Molten forged dark iron + glowing orange-gold ember seams in bottom-left
+    ctx.fillStyle = '#f97316';
+    for (let i = 10; i < 118; i += 16) {
+      ctx.fillRect(i, 2, 5, 1); ctx.fillRect(i + 6, 125, 5, 1);
+    }
+    // Glowing volcanic flame tuft in bottom-left
+    ctx.fillStyle = '#dc2626'; ctx.fillRect(5, 112, 10, 10);
+    ctx.fillStyle = '#f97316'; ctx.fillRect(6, 110, 8, 10);
+    ctx.fillStyle = '#fde047'; ctx.fillRect(8, 113, 4, 7);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(9, 116, 2, 3);
+  } else if (st === 'midas') {
+    // Heavy double bullion-gold bevel + crisp white-gold corner diamonds
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(4, 4, 120, 2); ctx.fillRect(4, 122, 120, 2);
+    ctx.fillRect(4, 4, 2, 120); ctx.fillRect(122, 4, 2, 120);
+    ctx.fillStyle = '#fef9c3';
+    [[3,3],[123,3],[3,123],[123,123]].forEach(([dx, dy]) => {
+      ctx.fillRect(dx - 1, dy, 3, 1); ctx.fillRect(dx, dy - 1, 1, 3);
+    });
+  } else if (st === 'flush') {
     // Fanned 5-card mini Royal Flush tucked cleanly into the bottom-left corner!
     const cards = [
       { x: 4,  y: 109, pip: '#dc2626' },
@@ -677,10 +941,17 @@ export function renderPlayerAvatar(av, size = 48, opts = {}) {
   }
 
   if (frObj.fx) {
-    const fxSparkles = frObj.fx === 'sparkle'
-      ? '<span class="av-spark s1" aria-hidden="true"></span><span class="av-spark s2" aria-hidden="true"></span><span class="av-spark s3" aria-hidden="true"></span>'
-      : '';
-    return `<span class="px-avatar-wrap av-fx-${frObj.fx}" style="width:${size}px;height:${size}px;">${imgHtml}${fxSparkles}</span>`;
+    let fxOverlay = '';
+    if (frObj.fx === 'sparkle') {
+      fxOverlay = '<span class="av-spark s1" aria-hidden="true"></span><span class="av-spark s2" aria-hidden="true"></span><span class="av-spark s3" aria-hidden="true"></span>';
+    } else if (frObj.fx === 'lightning') {
+      fxOverlay = '<span class="av-bolt b1" aria-hidden="true"></span><span class="av-bolt b2" aria-hidden="true"></span>';
+    } else if (frObj.fx === 'ember') {
+      fxOverlay = '<span class="av-ember e1" aria-hidden="true"></span><span class="av-ember e2" aria-hidden="true"></span><span class="av-ember e3" aria-hidden="true"></span>';
+    } else if (frObj.fx === 'flurry') {
+      fxOverlay = '<span class="av-flake f1" aria-hidden="true"></span><span class="av-flake f2" aria-hidden="true"></span><span class="av-flake f3" aria-hidden="true"></span>';
+    }
+    return `<span class="px-avatar-wrap av-fx-${frObj.fx}" style="width:${size}px;height:${size}px;">${imgHtml}${fxOverlay}</span>`;
   }
   return imgHtml;
 }
