@@ -1666,29 +1666,88 @@ body.revolution .rev-pill { display: inline-flex; }
   100%    { background-position: -35% -35%; }
 }
 
-/* Winter Flurry (frosted glacier glow + drifting/twinkling snow crystals) */
+/* Winter Flurry (frosted glacier glow + slow falling snow over portrait & frame) */
 .av-fx-flurry {
-  animation: avFrostGlow 3s ease-in-out infinite;
+  animation: avFrostGlow 3.2s ease-in-out infinite;
 }
 @keyframes avFrostGlow {
-  0%, 100% { box-shadow: 0 0 5px rgba(96,165,250,0.5), 0 0 11px rgba(56,189,248,0.28); }
-  50%      { box-shadow: 0 0 8px rgba(224,242,254,0.88), 0 0 16px rgba(96,165,250,0.55); }
+  0%, 100% { box-shadow: 0 0 5px rgba(96,165,250,0.52), 0 0 11px rgba(56,189,248,0.28); }
+  50%      { box-shadow: 0 0 9px rgba(224,242,254,0.9), 0 0 17px rgba(96,165,250,0.58); }
+}
+.av-snow-layer {
+  position: absolute; inset: 0; border-radius: 6px;
+  overflow: hidden; pointer-events: none; z-index: 3;
+}
+.av-snow-dot {
+  position: absolute; top: -8%; display: block;
+  width: 3px; height: 3px; border-radius: 1px;
+  background: #ffffff;
+  box-shadow: 0 0 3px #e0f2fe, 0 0 5px rgba(125,211,252,0.8);
+  opacity: 0;
+  animation: avSnowFall 5.6s linear infinite;
+}
+.av-snow-dot.n1 { left: 12%; width: 3px; height: 3px; animation-duration: 5.8s; animation-delay: -0.6s; }
+.av-snow-dot.n2 { left: 28%; width: 2px; height: 2px; animation-duration: 7.0s; animation-delay: -3.1s; }
+.av-snow-dot.n3 { left: 45%; width: 3px; height: 3px; animation-duration: 5.2s; animation-delay: -1.5s; }
+.av-snow-dot.n4 { left: 61%; width: 2px; height: 2px; animation-duration: 6.4s; animation-delay: -4.4s; }
+.av-snow-dot.n5 { left: 76%; width: 3px; height: 3px; animation-duration: 5.5s; animation-delay: -2.2s; }
+.av-snow-dot.n6 { left: 88%; width: 2px; height: 2px; animation-duration: 6.8s; animation-delay: -3.9s; }
+.av-snow-dot.n7 { left: 36%; width: 4px; height: 4px; border-radius: 0; clip-path: polygon(50% 0%,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0% 50%,38% 38%); animation-duration: 7.4s; animation-delay: -5.4s; }
+@keyframes avSnowFall {
+  0%   { opacity: 0;    top: -8%;  transform: translateX(0px); }
+  12%  { opacity: 0.92; }
+  50%  { opacity: 0.88; top: 50%;  transform: translateX(4px); }
+  88%  { opacity: 0.82; }
+  100% { opacity: 0;    top: 106%; transform: translateX(-3px); }
 }
 .av-flake {
-  position: absolute; z-index: 3; pointer-events: none;
+  position: absolute; z-index: 4; pointer-events: none;
   width: 8px; height: 8px;
   background: #ffffff;
   clip-path: polygon(50% 0%, 60% 34%, 93% 25%, 70% 50%, 93% 75%, 60% 66%, 50% 100%, 40% 66%, 7% 75%, 30% 50%, 7% 25%, 40% 34%);
   filter: drop-shadow(0 0 3px #bae6fd);
-  animation: avFlakeDrift 2.8s ease-in-out infinite;
+  animation: avFlakeTwinkle 3.4s ease-in-out infinite;
 }
-.av-flake.f1 { top: -3px; left: 5px;  animation-delay: 0s; }
-.av-flake.f2 { top: 8px;  right: -4px; width: 7px; height: 7px; animation-delay: 0.95s; }
-.av-flake.f3 { bottom: 6px; left: -4px; width: 7px; height: 7px; animation-delay: 1.85s; }
-@keyframes avFlakeDrift {
-  0%   { opacity: 0.1; transform: translate(0, -3px) rotate(0deg) scale(0.65); }
-  45%  { opacity: 1;   transform: translate(3px, 4px) rotate(45deg) scale(1.05); }
-  100% { opacity: 0.1; transform: translate(-2px, 11px) rotate(90deg) scale(0.65); }
+.av-flake.f1 { top: -3px; left: 4px; animation-delay: 0s; }
+.av-flake.f2 { bottom: -3px; right: 5px; width: 7px; height: 7px; animation-delay: 1.7s; }
+@keyframes avFlakeTwinkle {
+  0%, 100% { opacity: 0.35; transform: rotate(0deg) scale(0.75); }
+  50%      { opacity: 1;    transform: rotate(35deg) scale(1.1); }
+}
+
+/* Background Color Dual-Tone Swatch Grid */
+.char-bg-color-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 6px;
+}
+.char-bg-swatch {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 5px 4px; border-radius: 9px;
+  background: rgba(0,0,0,0.42);
+  border: 1.5px solid rgba(255,255,255,0.14);
+  color: var(--paper); cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.char-bg-swatch:hover { border-color: rgba(255,255,255,0.38); transform: translateY(-1px); }
+.char-bg-swatch.active {
+  background: linear-gradient(135deg, rgba(245,197,66,0.22), rgba(0,0,0,0.58));
+  border-color: var(--accent-alt);
+  box-shadow: 0 0 10px rgba(245,197,66,0.28);
+}
+.char-bg-swatch.locked { opacity: 0.6; }
+.char-bg-chip {
+  position: relative;
+  width: 36px; height: 22px; border-radius: 5px;
+  border: 1.5px solid rgba(255,255,255,0.32);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 2px 5px rgba(0,0,0,0.55);
+  overflow: hidden;
+}
+.char-bg-chip-dot {
+  position: absolute; right: 3px; bottom: 3px;
+  width: 7px; height: 7px; border-radius: 99px;
+  border: 1px solid rgba(0,0,0,0.65);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1702,7 +1761,7 @@ body.revolution .rev-pill { display: inline-flex; }
   .av-fx-ember, .av-ember,
   .av-fx-rev-scan, .av-fx-rev-scan::after,
   .av-fx-midas, .av-fx-midas::after,
-  .av-fx-flurry, .av-flake {
+  .av-fx-flurry, .av-flake, .av-snow-dot {
     animation: none !important;
   }
 }

@@ -7,7 +7,7 @@ import { cardStr, is3S, is3D, analyzeCombo, canBeat, getLegalMoves } from './rul
 import { sfx, music } from './audio.js';
 import { CARD_FRONTS, getCardFront, renderFrontPreview } from './cardFronts.js';
 import {
-  AVATAR_MODES, PLAYER_CHARACTERS, EXPRESSIONS, OUTFIT_PALETTES, BACKGROUNDS, FRAMES,
+  AVATAR_MODES, PLAYER_CHARACTERS, EXPRESSIONS, OUTFIT_PALETTES, BG_DESIGNS, BG_COLORS, FRAMES,
   isAvatarItemUnlocked, getCharacterById, getAvatarSummaryLabel, sanitizeAvatar, randomizeAvatar, renderPlayerAvatar
 } from './avatar.js';
 import { settings, state, persistSettings, isExpertUnlocked, isCardBackUnlocked, getEquippedBadge, getPlayerAvatar, schedule, hasLiveState } from './state.js';
@@ -1153,7 +1153,7 @@ let activeCharCat = 'cast';
 let studioDraft = null;
 let studioBrowseMode = 'man';
 
-const AVATAR_FIELDS = ['charId', 'mode', 'expr', 'outfitColor', 'bg', 'frame'];
+const AVATAR_FIELDS = ['charId', 'mode', 'expr', 'outfitColor', 'bg', 'bgPattern', 'frame'];
 
 function ensureStudioDraft() {
   const saved = getPlayerAvatar();
@@ -1368,7 +1368,46 @@ export function renderCharacterStudioUI() {
   } else if (activeCharCat === 'scene') {
     const stdFrames = FRAMES.filter(f => !f.premium);
     const premFrames = FRAMES.filter(f => f.premium);
-    controls.appendChild(makeTileSection('90s Pixel Background (8 Styles)', 'bg', BACKGROUNDS, null, 52));
+    controls.appendChild(makeTileSection(`Background Design (${BG_DESIGNS.length} Patterns)`, 'bgPattern', BG_DESIGNS, null, 52));
+
+    // Dual-tone Background Color swatch grid (recolors all 12 designs live!)
+    const curBgCol = BG_COLORS.find(c => c.id === av.bg) || BG_COLORS[0];
+    const colSec = document.createElement('div');
+    colSec.className = 'setup-block';
+    colSec.innerHTML = `
+      <div class="char-section-head">
+        <span class="section-label">Background Color (${BG_COLORS.length} Palettes — Mix with Any Design)</span>
+        <span class="char-section-val">${curBgCol.name}</span>
+      </div>
+      <div class="char-bg-color-grid"></div>
+    `;
+    const colGrid = colSec.querySelector('.char-bg-color-grid');
+    BG_COLORS.forEach(item => {
+      const unlocked = isAvatarItemUnlocked(item, settings, lvInfo);
+      const isAct = av.bg === item.id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `char-bg-swatch ${isAct ? 'active' : ''} ${unlocked ? '' : 'locked'}`;
+      btn.title = unlocked ? item.name : `${item.name} — ${item.unlock.label}`;
+      btn.innerHTML = `
+        <span class="char-bg-chip" style="background:linear-gradient(135deg, ${item.c1} 48%, ${item.c2} 52%);">
+          <span class="char-bg-chip-dot" style="background:${item.accent};"></span>
+        </span>
+        <span class="char-tile-label">${item.name}</span>
+        ${unlocked ? '' : '<span class="char-lock-tag">🔒</span>'}
+      `;
+      btn.addEventListener('click', () => {
+        if (!unlocked) {
+          sfx.unlock(); sfx.click();
+          showToast(`🔒 ${item.name}: ${item.unlock.label}`, 2000);
+          return;
+        }
+        applyDraftField('bg', item.id);
+      });
+      colGrid.appendChild(btn);
+    });
+    controls.appendChild(colSec);
+
     controls.appendChild(makeTileSection(`Character Frames (${stdFrames.length} — Levels, Holidays & Bosses)`, 'frame', stdFrames, null, 52));
     controls.appendChild(makeTileSection(`★ Premium Animated Frames (${premFrames.length} — Live Effects)`, 'frame', premFrames, null, 52));
   }

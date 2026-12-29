@@ -64,16 +64,37 @@ export const OUTFIT_PALETTES = [
   { id: 'ivory',    name: 'Ivory Velvet',    hex: '#e7e0d0', ramp: { h: 38,  s: 0.22, lLo: 0.54, lHi: 0.84 }, unlock: { type: 'level', value: 7, label: 'Reach Level 7' } }
 ];
 
-export const BACKGROUNDS = [
-  { id: 'emerald',  name: 'Emerald Parlour',  c1: '#0f2d23', c2: '#1b4f3d', accent: '#34d399', pat: 'checker',  unlock: null },
-  { id: 'crimson',  name: 'Velvet Crimson',   c1: '#3a0e19', c2: '#6b1829', accent: '#f43f5e', pat: 'diagonal', unlock: null },
-  { id: 'sapphire', name: 'Midnight Sapphire',c1: '#0f1c3d', c2: '#1e3a73', accent: '#60a5fa', pat: 'stars',    unlock: null },
-  { id: 'amber',    name: 'Gilded Hall',      c1: '#3b240b', c2: '#6e4314', accent: '#fbbf24', pat: 'sunburst', unlock: { type: 'level', value: 2, label: 'Reach Level 2' } },
-  { id: 'amethyst', name: 'Royal Amethyst',   c1: '#281140', c2: '#4e217a', accent: '#c084fc', pat: 'diamond',  unlock: { type: 'level', value: 4, label: 'Reach Level 4' } },
-  { id: 'sunset',   name: 'Retro Horizon',    c1: '#42163b', c2: '#8a2d3c', accent: '#fb923c', pat: 'stripes',  unlock: { type: 'level', value: 6, label: 'Reach Level 6' } },
-  { id: 'obsidian', name: 'Obsidian Lounge',  c1: '#11131a', c2: '#232838', accent: '#94a3b8', pat: 'checker',  unlock: { type: 'level', value: 8, label: 'Reach Level 8' } },
-  { id: 'diamond',  name: 'Diamond Vault',    c1: '#0b2d3d', c2: '#155e75', accent: '#67e8f9', pat: 'diamond',  unlock: { type: 'tierOrLevel', tier: 7, level: 10, label: 'Clear Tier 7 or Lv 10' } }
+export const BG_DESIGNS = [
+  { id: 'checker',   name: 'Parlour Checker', unlock: null },
+  { id: 'diagonal',  name: 'Velvet Stripes',  unlock: null },
+  { id: 'stars',     name: 'Starry Lounge',   unlock: null },
+  { id: 'diamond',   name: 'Argyle Diamonds', unlock: null },
+  { id: 'sunburst',  name: 'Arcade Sunburst', unlock: { type: 'level', value: 2, label: 'Reach Level 2' } },
+  { id: 'stripes',   name: 'Retro Horizon',   unlock: { type: 'level', value: 3, label: 'Reach Level 3' } },
+  { id: 'suits',     name: 'Card Suits',      unlock: { type: 'level', value: 4, label: 'Reach Level 4' } },
+  { id: 'halftone',  name: 'Manga Halftone',  unlock: { type: 'level', value: 5, label: 'Reach Level 5' } },
+  { id: 'waves',     name: 'Seigaiha Waves',  unlock: { type: 'level', value: 6, label: 'Reach Level 6' } },
+  { id: 'grid',      name: 'Synthwave Grid',  unlock: { type: 'level', value: 7, label: 'Reach Level 7' } },
+  { id: 'bricks',    name: 'Vault Bricks',    unlock: { type: 'level', value: 8, label: 'Reach Level 8' } },
+  { id: 'spotlight', name: 'Stage Spotlight', unlock: { type: 'tierOrLevel', tier: 5, level: 10, label: 'Clear Tier 5 or Lv 10' } }
 ];
+
+export const BG_COLORS = [
+  { id: 'emerald',  name: 'Emerald Parlour',   c1: '#0f2d23', c2: '#1b4f3d', accent: '#34d399', pat: 'checker',  unlock: null },
+  { id: 'crimson',  name: 'Velvet Crimson',    c1: '#3a0e19', c2: '#6b1829', accent: '#f43f5e', pat: 'diagonal', unlock: null },
+  { id: 'sapphire', name: 'Midnight Sapphire', c1: '#0f1c3d', c2: '#1e3a73', accent: '#60a5fa', pat: 'stars',    unlock: null },
+  { id: 'amber',    name: 'Gilded Gold',       c1: '#3b240b', c2: '#6e4314', accent: '#fbbf24', pat: 'sunburst', unlock: null },
+  { id: 'amethyst', name: 'Royal Amethyst',    c1: '#281140', c2: '#4e217a', accent: '#c084fc', pat: 'diamond',  unlock: { type: 'level', value: 2, label: 'Reach Level 2' } },
+  { id: 'teal',     name: 'Arctic Teal',       c1: '#0a2e36', c2: '#155e63', accent: '#2dd4bf', pat: 'waves',    unlock: { type: 'level', value: 3, label: 'Reach Level 3' } },
+  { id: 'rose',     name: 'Sakura Rose',       c1: '#3d122b', c2: '#7a224f', accent: '#f472b6', pat: 'halftone', unlock: { type: 'level', value: 4, label: 'Reach Level 4' } },
+  { id: 'sunset',   name: 'Retro Sunset',      c1: '#42163b', c2: '#8a2d3c', accent: '#fb923c', pat: 'stripes',  unlock: { type: 'level', value: 5, label: 'Reach Level 5' } },
+  { id: 'cobalt',   name: 'Electric Cobalt',   c1: '#0c164f', c2: '#1d35a8', accent: '#38bdf8', pat: 'grid',     unlock: { type: 'level', value: 6, label: 'Reach Level 6' } },
+  { id: 'forest',   name: 'Pine & Moss',       c1: '#142914', c2: '#295224', accent: '#a3e635', pat: 'suits',    unlock: { type: 'level', value: 7, label: 'Reach Level 7' } },
+  { id: 'obsidian', name: 'Obsidian Slate',    c1: '#11131a', c2: '#252b3d', accent: '#94a3b8', pat: 'checker',  unlock: { type: 'level', value: 8, label: 'Reach Level 8' } },
+  { id: 'diamond',  name: 'Diamond Ice',       c1: '#0b2d3d', c2: '#155e75', accent: '#67e8f9', pat: 'diamond',  unlock: { type: 'tierOrLevel', tier: 7, level: 10, label: 'Clear Tier 7 or Lv 10' } }
+];
+
+export const BACKGROUNDS = BG_COLORS;
 
 export const FRAMES = [
   // ---- Starter Frames (2) ----
@@ -126,6 +147,7 @@ export const DEFAULT_AVATAR = {
   expr: 'smirk',
   outfitColor: 'orig',
   bg: 'emerald',
+  bgPattern: 'checker',
   frame: 'brass'
 };
 
@@ -176,8 +198,16 @@ export function sanitizeAvatar(raw, settings, lvInfo) {
   const opObj = OUTFIT_PALETTES.find(o => o.id === outfitColor);
   if (!ch.outfitSwap || !isAvatarItemUnlocked(opObj, settings, lvInfo)) outfitColor = 'orig';
 
-  let bg = BACKGROUNDS.some(b => b.id === src.bg) ? src.bg : DEFAULT_AVATAR.bg;
-  if (!isAvatarItemUnlocked(BACKGROUNDS.find(b => b.id === bg), settings, lvInfo)) bg = BACKGROUNDS[0].id;
+  let bg = BG_COLORS.some(b => b.id === src.bg) ? src.bg : DEFAULT_AVATAR.bg;
+  let bgObj = BG_COLORS.find(b => b.id === bg) || BG_COLORS[0];
+  if (!isAvatarItemUnlocked(bgObj, settings, lvInfo)) {
+    bgObj = BG_COLORS[0];
+    bg = bgObj.id;
+  }
+
+  const legacyPat = bgObj.pat || DEFAULT_AVATAR.bgPattern;
+  let bgPattern = BG_DESIGNS.some(p => p.id === src.bgPattern) ? src.bgPattern : legacyPat;
+  if (!isAvatarItemUnlocked(BG_DESIGNS.find(p => p.id === bgPattern), settings, lvInfo)) bgPattern = BG_DESIGNS[0].id;
 
   const legacyFrameMap = { neon: 'laser', boss_t8: 'laser', crimson: 'royal_flush', emerald: 'candy_cane', amethyst: 'halloween', obsidian: 'boss_t10', diamond: 'apex' };
   const rawFrame = legacyFrameMap[src.frame] || src.frame;
@@ -190,6 +220,7 @@ export function sanitizeAvatar(raw, settings, lvInfo) {
     expr,
     outfitColor,
     bg,
+    bgPattern,
     frame
   };
 }
@@ -202,14 +233,16 @@ export function randomizeAvatar(curAv, settings, lvInfo, keepMode = true) {
   const unlockedChars = PLAYER_CHARACTERS.filter(c => c.mode === mode && isAvatarItemUnlocked(c, settings, lvInfo));
   const ch = unlockedChars.length ? pick(unlockedChars) : PLAYER_CHARACTERS[0];
   const unlockedOutfits = OUTFIT_PALETTES.filter(o => isAvatarItemUnlocked(o, settings, lvInfo));
-  const unlockedBgs = BACKGROUNDS.filter(b => isAvatarItemUnlocked(b, settings, lvInfo));
+  const unlockedBgs = BG_COLORS.filter(b => isAvatarItemUnlocked(b, settings, lvInfo));
+  const unlockedPats = BG_DESIGNS.filter(p => isAvatarItemUnlocked(p, settings, lvInfo));
   const unlockedFrames = FRAMES.filter(f => isAvatarItemUnlocked(f, settings, lvInfo));
   return {
     charId: ch.id,
     mode: ch.mode,
     expr: pick(EXPRESSIONS).id,
     outfitColor: ch.outfitSwap && unlockedOutfits.length ? pick(unlockedOutfits).id : 'orig',
-    bg: unlockedBgs.length ? pick(unlockedBgs).id : BACKGROUNDS[0].id,
+    bg: unlockedBgs.length ? pick(unlockedBgs).id : BG_COLORS[0].id,
+    bgPattern: unlockedPats.length ? pick(unlockedPats).id : BG_DESIGNS[0].id,
     frame: unlockedFrames.length ? pick(unlockedFrames).id : FRAMES[0].id
   };
 }
@@ -258,54 +291,152 @@ function hslToRgb(h, s, l) {
   return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
 }
 
-function drawDitherBackground(ctx, bgObj) {
-  const b = bgObj || BACKGROUNDS[0];
+function drawDitherBackground(ctx, bgObj, patId) {
+  const b = bgObj || BG_COLORS[0];
+  const pat = patId || b.pat || 'checker';
   ctx.fillStyle = b.c1;
   ctx.fillRect(0, 0, 128, 128);
 
-  // Subtle 90s 16-bit dithered pixel backdrop (4px SNES texels)
+  // Crisp 90s 16-bit pixel backdrop rendered with any color palette
   ctx.fillStyle = b.c2;
-  if (b.pat === 'checker') {
+  if (pat === 'checker') {
     for (let y = 0; y < 128; y += 8) {
       for (let x = 0; x < 128; x += 8) {
         if (((x >> 3) + (y >> 3)) & 1) ctx.fillRect(x, y, 8, 8);
       }
     }
-  } else if (b.pat === 'diagonal') {
+  } else if (pat === 'diagonal') {
     for (let y = 0; y < 128; y += 4) {
       for (let x = 0; x < 128; x += 4) {
         if ((((x + y) >> 2) % 4) < 2) ctx.fillRect(x, y, 4, 4);
       }
     }
-  } else if (b.pat === 'diamond') {
+  } else if (pat === 'diamond') {
     for (let y = 0; y < 128; y += 4) {
       for (let x = 0; x < 128; x += 4) {
         const dx = Math.abs(((x % 16) - 8)), dy = Math.abs(((y % 16) - 8));
         if (dx + dy <= 6) ctx.fillRect(x, y, 4, 4);
       }
     }
-  } else if (b.pat === 'stripes') {
+  } else if (pat === 'stripes') {
     for (let y = 0; y < 128; y += 8) {
       ctx.fillRect(0, y, 128, 4);
     }
-  } else if (b.pat === 'sunburst') {
+    ctx.fillStyle = b.accent;
+    ctx.globalAlpha = 0.22;
+    ctx.fillRect(0, 74, 128, 3);
+    ctx.fillRect(0, 92, 128, 2);
+    ctx.globalAlpha = 1;
+  } else if (pat === 'sunburst') {
     for (let y = 0; y < 128; y += 4) {
       for (let x = 0; x < 128; x += 4) {
         const ang = Math.atan2(y - 68, x - 64);
         if ((Math.floor((ang + Math.PI) / (Math.PI / 8)) & 1) === 0) ctx.fillRect(x, y, 4, 4);
       }
     }
-  } else if (b.pat === 'stars') {
+  } else if (pat === 'stars') {
     for (let y = 0; y < 128; y += 4) {
       if (y > 44) ctx.fillRect(0, y, 128, 2);
     }
     ctx.fillStyle = b.accent;
-    const pts = [[16,16],[34,12],[96,18],[110,30],[22,42],[104,52],[14,72],[112,78]];
+    const pts = [[16,16],[34,12],[96,18],[110,30],[22,42],[104,52],[14,72],[112,78],[28,96],[106,96]];
     pts.forEach(([sx, sy]) => {
       ctx.fillRect(sx, sy, 2, 2);
       ctx.fillRect(sx - 2, sy, 6, 2);
       ctx.fillRect(sx, sy - 2, 2, 6);
     });
+  } else if (pat === 'suits') {
+    // Subtle 16-bit tiled card-suit wallpaper (diamonds & spades)
+    for (let gy = 8; gy < 124; gy += 22) {
+      for (let gx = 8; gx < 124; gx += 22) {
+        const ox = ((gy / 22) & 1) ? gx + 10 : gx;
+        if (ox > 118) continue;
+        const isDia = (((gx + gy) >> 1) & 1) === 0;
+        ctx.fillStyle = b.c2;
+        if (isDia) {
+          ctx.fillRect(ox + 3, gy, 2, 8);
+          ctx.fillRect(ox + 2, gy + 1, 4, 6);
+          ctx.fillRect(ox + 1, gy + 3, 6, 2);
+        } else {
+          ctx.fillRect(ox + 3, gy, 2, 6);
+          ctx.fillRect(ox + 1, gy + 2, 6, 3);
+          ctx.fillRect(ox + 2, gy + 6, 4, 2);
+        }
+        ctx.fillStyle = b.accent;
+        ctx.globalAlpha = 0.25;
+        ctx.fillRect(ox + 3, gy + 2, 2, 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+  } else if (pat === 'halftone') {
+    // Bold 90s comic/arcade halftone dot matrix growing toward the bottom
+    for (let y = 4; y < 126; y += 8) {
+      const sz = y < 40 ? 2 : (y < 84 ? 4 : 6);
+      const off = ((y >> 3) & 1) ? 4 : 0;
+      for (let x = 2 + off; x < 126; x += 8) {
+        ctx.fillRect(x, y, sz, sz);
+      }
+    }
+    ctx.fillStyle = b.accent;
+    ctx.globalAlpha = 0.18;
+    for (let x = 4; x < 124; x += 12) ctx.fillRect(x, 10, 4, 4);
+    ctx.globalAlpha = 1;
+  } else if (pat === 'waves') {
+    // Classic Japanese Seigaiha scalloped wave arches
+    for (let y = 0; y < 128; y += 2) {
+      for (let x = 0; x < 128; x += 2) {
+        const row = Math.floor(y / 14);
+        const cx = ((x + (row & 1) * 14) % 28) - 14;
+        const cy = (y % 14);
+        const r = Math.hypot(cx, cy);
+        if ((r >= 5 && r < 7.5) || (r >= 10.5 && r < 13)) {
+          ctx.fillStyle = r < 8 ? b.accent : b.c2;
+          ctx.globalAlpha = r < 8 ? 0.34 : 1;
+          ctx.fillRect(x, y, 2, 2);
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+  } else if (pat === 'grid') {
+    // Synthwave 90s perspective horizon grid
+    for (let y = 0; y < 66; y += 6) ctx.fillRect(0, y, 128, 2);
+    ctx.fillStyle = b.accent;
+    ctx.globalAlpha = 0.42;
+    ctx.fillRect(0, 66, 128, 2);
+    [74, 84, 98, 114].forEach(hy => ctx.fillRect(0, hy, 128, 2));
+    for (let k = -5; k <= 5; k++) {
+      for (let t = 0; t <= 60; t += 2) {
+        const py = 66 + t;
+        const px = Math.round(64 + k * (10 + t * 0.48));
+        if (px >= 0 && px < 128) ctx.fillRect(px, py, 2, 2);
+      }
+    }
+    ctx.globalAlpha = 1;
+  } else if (pat === 'bricks') {
+    // Hand-shaded parlour vault brickwork
+    for (let y = 0; y < 128; y += 12) {
+      const shift = ((y / 12) & 1) ? 10 : 0;
+      for (let x = -10; x < 132; x += 20) {
+        ctx.fillStyle = b.c2;
+        ctx.fillRect(x + shift + 1, y + 1, 18, 10);
+        ctx.fillStyle = b.accent;
+        ctx.globalAlpha = 0.14;
+        ctx.fillRect(x + shift + 1, y + 1, 18, 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+  } else if (pat === 'spotlight') {
+    // Dramatic theater spotlight cone from top center
+    for (let y = 0; y < 128; y += 4) {
+      const halfW = 18 + y * 0.42;
+      ctx.fillStyle = b.c2;
+      ctx.fillRect(Math.round(64 - halfW), y, Math.round(halfW * 2), 4);
+      ctx.fillStyle = b.accent;
+      ctx.globalAlpha = 0.18;
+      const innerW = 8 + y * 0.22;
+      ctx.fillRect(Math.round(64 - innerW), y, Math.round(innerW * 2), 4);
+      ctx.globalAlpha = 1;
+    }
   }
 
   // Subtle top-center warm spotlight dither glow
@@ -755,12 +886,13 @@ function drawPixelFrame(ctx, frObj) {
   }
 }
 
-function buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, frameId) {
+function buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, bgPatternId, frameId) {
   const spData = _sheetData.get(cid);
   if (!spData) return null;
   const ex = EXPRESSIONS.find(e => e.id === exprId) || EXPRESSIONS[0];
   const op = OUTFIT_PALETTES.find(o => o.id === outfitColorId) || OUTFIT_PALETTES[0];
-  const bg = BACKGROUNDS.find(b => b.id === bgId) || BACKGROUNDS[0];
+  const bg = BG_COLORS.find(b => b.id === bgId) || BG_COLORS[0];
+  const patId = BG_DESIGNS.some(p => p.id === bgPatternId) ? bgPatternId : (bg.pat || 'checker');
   const fr = FRAMES.find(f => f.id === frameId) || FRAMES[0];
   const ch = getCharacterById(cid);
   const useMask = !!(ch.outfitSwap && op.ramp);
@@ -772,8 +904,8 @@ function buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, frameId) {
   const ctx = cv.getContext('2d', { willReadFrequently: true });
   ctx.imageSmoothingEnabled = false;
 
-  // 1. Dithered 90s pixel background
-  drawDitherBackground(ctx, bg);
+  // 1. Dithered 90s pixel background (any design x any color)
+  drawDitherBackground(ctx, bg, patId);
 
   // 2. Character quadrant (with optional zero-bleed Outfit-Only recolor)
   const ox = ex.gx * 128, oy = ex.gy * 128;
@@ -880,12 +1012,12 @@ function ensureCharacterLoaded(cid, needMask, cb) {
   return false;
 }
 
-function hydrateKeyInDom(key, cid, exprId, outfitColorId, bgId, frameId) {
+function hydrateKeyInDom(key, cid, exprId, outfitColorId, bgId, bgPatternId, frameId) {
   let url = _rendered.get(key);
   if (!url) {
-    url = buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, frameId);
+    url = buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, bgPatternId, frameId);
     if (!url) return;
-    if (_rendered.size > 260) {
+    if (_rendered.size > 320) {
       const firstKey = _rendered.keys().next().value;
       _rendered.delete(firstKey);
     }
@@ -906,7 +1038,7 @@ export function preloadPlayerAvatar(av) {
 /**
  * Renders a crisp 90s 16-bit Boss-Quality player portrait as HTML.
  * Animated Premium frames wrap the portrait in a lightweight GPU-composited effect layer
- * that pulses, shimmers, or sparkles softly while playing.
+ * that pulses, shimmers, snows, or sparkles softly while playing.
  */
 export function renderPlayerAvatar(av, size = 48, opts = {}) {
   const ch = getCharacterById(av?.charId);
@@ -914,15 +1046,16 @@ export function renderPlayerAvatar(av, size = 48, opts = {}) {
   const exprMap = { smirk: 'smirk', chill: 'smirk', grin: 'grin', happy: 'grin', proud: 'grin', fierce: 'fierce', sweat: 'sweat', shock: 'sweat' };
   const exprId = exprMap[rawExpr] || 'smirk';
   const outfitColorId = (ch.outfitSwap && OUTFIT_PALETTES.some(o => o.id === av?.outfitColor)) ? av.outfitColor : 'orig';
-  const bgObj = BACKGROUNDS.find(b => b.id === av?.bg) || BACKGROUNDS[0];
+  const bgObj = BG_COLORS.find(b => b.id === av?.bg) || BG_COLORS[0];
+  const patId = BG_DESIGNS.some(p => p.id === av?.bgPattern) ? av.bgPattern : (bgObj.pat || 'checker');
   const frObj = FRAMES.find(f => f.id === av?.frame) || FRAMES[0];
 
-  const key = `${ch.id}|${exprId}|${outfitColorId}|${bgObj.id}|${frObj.id}`;
+  const key = `${ch.id}|${exprId}|${outfitColorId}|${bgObj.id}|${patId}|${frObj.id}`;
   const needMask = outfitColorId !== 'orig';
 
   let url = _rendered.get(key);
   if (!url && _sheetData.has(ch.id) && (!needMask || _maskData.has(ch.id))) {
-    url = buildCompositeDataUrl(ch.id, exprId, outfitColorId, bgObj.id, frObj.id);
+    url = buildCompositeDataUrl(ch.id, exprId, outfitColorId, bgObj.id, patId, frObj.id);
     if (url) _rendered.set(key, url);
   }
 
@@ -934,7 +1067,7 @@ export function renderPlayerAvatar(av, size = 48, opts = {}) {
     imgHtml = `<img class="px-avatar-img" src="${url}" alt="${alt}" width="${size}" height="${size}" style="${styleBase}" draggable="false" />`;
   } else {
     ensureCharacterLoaded(ch.id, needMask, () => {
-      hydrateKeyInDom(key, ch.id, exprId, outfitColorId, bgObj.id, frObj.id);
+      hydrateKeyInDom(key, ch.id, exprId, outfitColorId, bgObj.id, patId, frObj.id);
     });
     const emptySvg = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="${bgObj.c1}"/><rect x="0.5" y="0.5" width="15" height="15" fill="none" stroke="${frObj.mid}" stroke-width="1"/></svg>`)}`;
     imgHtml = `<img class="px-avatar-img" data-av-key="${key}" src="${emptySvg}" alt="${alt}" width="${size}" height="${size}" style="${styleBase}" draggable="false" />`;
@@ -949,7 +1082,12 @@ export function renderPlayerAvatar(av, size = 48, opts = {}) {
     } else if (frObj.fx === 'ember') {
       fxOverlay = '<span class="av-ember e1" aria-hidden="true"></span><span class="av-ember e2" aria-hidden="true"></span><span class="av-ember e3" aria-hidden="true"></span>';
     } else if (frObj.fx === 'flurry') {
-      fxOverlay = '<span class="av-flake f1" aria-hidden="true"></span><span class="av-flake f2" aria-hidden="true"></span><span class="av-flake f3" aria-hidden="true"></span>';
+      fxOverlay =
+        '<span class="av-snow-layer" aria-hidden="true">' +
+          '<i class="av-snow-dot n1"></i><i class="av-snow-dot n2"></i><i class="av-snow-dot n3"></i>' +
+          '<i class="av-snow-dot n4"></i><i class="av-snow-dot n5"></i><i class="av-snow-dot n6"></i><i class="av-snow-dot n7"></i>' +
+        '</span>' +
+        '<span class="av-flake f1" aria-hidden="true"></span><span class="av-flake f2" aria-hidden="true"></span>';
     }
     return `<span class="px-avatar-wrap av-fx-${frObj.fx}" style="width:${size}px;height:${size}px;">${imgHtml}${fxOverlay}</span>`;
   }
