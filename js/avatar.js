@@ -43,7 +43,7 @@ export const PLAYER_CHARACTERS = [
   { id: 'a03', mode: 'animal', name: 'Alley Cat',      subtitle: 'Crimson Beret',        outfitSwap: true, unlock: null },
   { id: 'a02', mode: 'animal', name: 'Baron Wolf',     subtitle: 'Silver Fang',          outfitSwap: true, unlock: { type: 'level', value: 3, label: 'Reach Level 3' } },
   { id: 'a04', mode: 'animal', name: 'Velvet Bear',    subtitle: 'Monocle Gentleman',    outfitSwap: true, unlock: { type: 'level', value: 6, label: 'Reach Level 6' } },
-  { id: 'a05', mode: 'animal', name: 'Apex Shark',     subtitle: 'Pinstripe Legend',     outfitSwap: true, unlock: { type: 'tierOrLevel', tier: 3, level: 9, label: 'Clear Tier 3 or Lv 9' } }
+  { id: 'a05', mode: 'animal', name: 'Apex Shark',     subtitle: 'Secret Tier 11 Trophy', outfitSwap: true, unlock: { type: 'tier', value: 11, label: 'Conquer Tier 11 Apex Sharks' } }
 ];
 
 export const EXPRESSIONS = [

@@ -1,10 +1,10 @@
-const CACHE_NAME = 'tycoon-gb-v17';
+const CACHE_NAME = 'tycoon-gb-v18';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './css/themes.css?v=17',
-  './css/main.css?v=17',
+  './css/themes.css?v=18',
+  './css/main.css?v=18',
   './js/config.js',
   './js/portraits.js',
   './js/avatar.js',
@@ -15,7 +15,7 @@ const APP_SHELL = [
   './js/audio.js',
   './js/state.js',
   './js/ui.js',
-  './js/main.js?v=17',
+  './js/main.js?v=18',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
