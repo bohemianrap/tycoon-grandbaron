@@ -1190,6 +1190,7 @@ function applyOnlineRoomState(snap) {
   const mySeat = snap.mySeat;
   const prevPhase = state.online.lastSnapshot?.phase;
   state.online.active = true;
+  state.online.actionPending = false;
   state.online.roomCode = snap.code;
   state.online.mySeat = mySeat;
   state.online.hostSeat = snap.hostSeat;
@@ -1626,11 +1627,13 @@ function initApp() {
     on('btn-play', 'click', () => {
       const me = state.players[0];
       if (state.phase !== 'play' || state.turnIdx !== 0) return;
+      if (state.online?.active && state.online.actionPending) return;
       const c = analyzeCombo(me.hand.filter(x => state.selectedUids.has(x.uid)));
       if (c && (!(state.round === 1 && state.isFirstMoveOfRound) || c.cards.some(is3D)) && canBeat(c, state.tablePlay, state.isRev)) {
         if (state.tutorialMode) {
           handleTutorialPlay(c);
         } else if (state.online?.active) {
+          state.online.actionPending = true;
           sendPlayCards(c.cards.map(x => x.uid));
           state.selectedUids.clear();
           state.hintUids.clear();
@@ -1642,9 +1645,11 @@ function initApp() {
     });
     on('btn-pass', 'click', () => {
       if (state.phase === 'play' && state.turnIdx === 0 && state.tablePlay) {
+        if (state.online?.active && state.online.actionPending) return;
         if (state.tutorialMode) {
           handleTutorialPass();
         } else if (state.online?.active) {
+          state.online.actionPending = true;
           sendPassTurn();
           state.selectedUids.clear();
           state.hintUids.clear();
@@ -1796,6 +1801,8 @@ function initApp() {
         else if (st === 'connected') setPrivateRoomBanner('');
       },
       onError: (msg) => {
+        if (state.online) state.online.actionPending = false;
+        if (state.players.length) updateButtons();
         setPrivateRoomBanner(msg, true);
         showToast(msg, 2800);
         if (!state.online.active || state.online.lastSnapshot?.phase === 'lobby') {
@@ -1906,6 +1913,10 @@ function initApp() {
       }
     };
     on('btn-pr-copy-code', 'click', () => {
+      sfx.click();
+      if (state.online.roomCode) copyText(state.online.roomCode, `Copied Room Code: ${state.online.roomCode}`);
+    });
+    on('hud-room-chip', 'click', () => {
       sfx.click();
       if (state.online.roomCode) copyText(state.online.roomCode, `Copied Room Code: ${state.online.roomCode}`);
     });

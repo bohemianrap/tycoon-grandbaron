@@ -381,30 +381,33 @@ export function buildAIPod(p, compact) {
   }
 
   const stMeta = p.aiStyle && p.aiStyle !== 'balanced' ? AI_STYLE_META[p.aiStyle] : null;
-  const stylePill = stMeta
+  const showStylePill = stMeta && !(compact && state.online?.active && p.isBot);
+  const stylePill = showStylePill
     ? `<span class="style-mini-pill" style="border-color:${stMeta.color};color:${stMeta.color};" title="${stMeta.label}: ${stMeta.desc}">${stMeta.icon}${compact ? '' : ` ${stMeta.short}`}</span>`
     : '';
   const onlineTag = state.online?.active
     ? (p.isBot
       ? `<span class="opp-mini-tag bot">BOT</span>`
-      : (p.connected === false ? `<span class="opp-mini-tag offline">OFFLINE</span>` : ''))
+      : (p.connected === false ? `<span class="opp-mini-tag offline">OFF</span>` : ''))
     : '';
   const status = p.bankrupt ? `<span class="role-badge role-bankrupt">BANKRUPT</span>`
     : p.finished ? `<span class="role-badge role-tycoon">OUT</span>`
     : (state.passed[p.id] ? `<span class="role-badge role-bankrupt">PASS</span>` : '');
+  const roleFont = compact ? '7px' : '8px';
+  const roleExtra = compact ? 'padding:1px 3.5px;letter-spacing:0.02em;' : '';
   return `<div class="ai-pod ${isTurn ? 'active-turn' : ''}" style="border-color:${p.color};">
     <div class="speech-toast sp-${p.id}"></div>
-    <div style="display:flex;align-items:center;gap:5px;min-width:0;">
+    <div style="display:flex;align-items:center;gap:4px;min-width:0;min-height:${compact ? 28 : 38}px;">
       ${av}
-      <span style="font-weight:700;font-size:${compact ? 10.5 : 12.5}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;">${escapeHtml(p.name)}</span>
-      <span style="font-weight:800;font-size:12px;color:${p.color};background:rgba(0,0,0,0.6);padding:0 5px;border-radius:4px;">${n}</span>
+      <span style="font-weight:700;font-size:${compact ? 10.5 : 12.5}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;">${escapeHtml(p.name)}</span>
+      <span style="font-weight:800;font-size:${compact ? 11 : 12}px;color:${p.color};background:rgba(0,0,0,0.6);padding:0 5px;border-radius:4px;flex-shrink:0;">${n}</span>
     </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
-      <div style="display:flex;align-items:center;gap:3px;min-width:0;">
-        <span class="role-badge ${rMeta.cls}" style="font-size:8px;">${rMeta.label}</span>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:3px;min-width:0;">
+      <div style="display:flex;align-items:center;gap:2px;min-width:0;overflow:hidden;flex:1;">
+        <span class="role-badge ${rMeta.cls}" style="font-size:${roleFont};${roleExtra}flex-shrink:0;">${rMeta.label}</span>
         ${onlineTag}${stylePill}
       </div>
-      <span style="font-size:10px;font-weight:700;color:var(--accent-alt);">${p.score}P</span>
+      <span style="font-size:10px;font-weight:700;color:var(--accent-alt);white-space:nowrap;flex-shrink:0;">${p.score}P</span>
     </div>
     ${status ? `<div style="display:flex;justify-content:center;padding-top:2px;">${status}</div>` : `
     <div style="display:flex;justify-content:center;align-items:center;height:${compact ? 26 : 36}px;overflow:hidden;max-width:100%;">
@@ -427,14 +430,17 @@ export function layoutPlayerHand() {
 export function updateButtons() {
   const me = state.players[0];
   if (!me) return;
-  const isMyTurn = state.phase === 'play' && state.turnIdx === 0 && !me.finished && !me.bankrupt;
+  const onlineLocked = !!(state.online?.active && state.online?.actionPending);
+  const isMyTurn = !onlineLocked && state.phase === 'play' && state.turnIdx === 0 && !me.finished && !me.bankrupt;
   const must3D = state.round === 1 && state.isFirstMoveOfRound;
   const combo = analyzeCombo(me.hand.filter(c => state.selectedUids.has(c.uid)));
   const canPlay = isMyTurn && combo && (!must3D || combo.cards.some(is3D)) && canBeat(combo, state.tablePlay, state.isRev);
   const pb = $('btn-play');
   if (pb) {
     pb.disabled = !canPlay;
-    pb.textContent = canPlay
+    pb.textContent = onlineLocked
+      ? 'SENDING...'
+      : canPlay
       ? (combo.isSingle3S && state.tablePlay?.isPureJoker && state.tablePlay?.count === 1
         ? '3♠ REVERSAL!'
         : combo.isQuad ? (state.isRev ? 'COUNTER-REV!' : 'REVOLUTION!')
@@ -444,7 +450,7 @@ export function updateButtons() {
   }
   const bp = $('btn-pass'); if (bp) bp.disabled = !(isMyTurn && state.tablePlay);
   const bh = $('btn-hint'); if (bh) bh.disabled = !isMyTurn;
-  const bc = $('btn-clear'); if (bc) bc.disabled = state.selectedUids.size === 0;
+  const bc = $('btn-clear'); if (bc) bc.disabled = onlineLocked || state.selectedUids.size === 0;
 }
 
 let afterHandRenderHook = null;
@@ -529,8 +535,8 @@ export function renderTable() {
   if (hr) {
     if (state.tutorialMode) {
       hr.textContent = state.tutorialLabel || 'TUTORIAL';
-    } else if (isOnline && state.online.roomCode) {
-      hr.textContent = `ROOM ${state.online.roomCode} • R${state.round}/${state.totalRounds}`;
+    } else if (isOnline) {
+      hr.textContent = `R${state.round}/${state.totalRounds}`;
     } else if (state.ladderTier) {
       const tInfo = getLadderTierInfo(state.ladderTier);
       const bo = tInfo.bestOf || 1;
@@ -539,6 +545,15 @@ export function renderTable() {
         : `T${state.ladderTier} (Bo1) • R${state.round}/3`;
     } else {
       hr.textContent = `R${state.round}/${state.totalRounds}`;
+    }
+  }
+  const roomChip = $('hud-room-chip');
+  if (roomChip) {
+    if (isOnline && state.online.roomCode) {
+      roomChip.style.display = 'inline-flex';
+      roomChip.textContent = `🔑 ${state.online.roomCode}`;
+    } else {
+      roomChip.style.display = 'none';
     }
   }
   const mob = $('opp-mobile-strip'); if (mob) mob.innerHTML = [1, 2, 3].map(id => buildAIPod(state.players[id], true)).join('');

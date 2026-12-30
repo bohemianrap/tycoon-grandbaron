@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/themes.css?v=23" />
-<link rel="stylesheet" href="./css/main.css?v=23" />
+<link rel="stylesheet" href="./css/themes.css?v=24" />
+<link rel="stylesheet" href="./css/main.css?v=24" />
 </head>
 <body class="mode-title" data-theme="emerald" data-felt="emerald">
 
@@ -165,7 +165,7 @@
           <button id="btn-title-rules" type="button" class="rules-pill-btn">? How to Play</button>
           <button id="btn-title-tutorials" type="button" class="rules-pill-btn accent">▶ Tutorials</button>
         </div>
-        <div id="build-stamp" class="build-stamp">Build #23</div>
+        <div id="build-stamp" class="build-stamp">Build #24</div>
       </footer>
     </div>
   </section>
@@ -412,12 +412,12 @@
 <!-- ==================== SCREEN 2: GAME TABLE ==================== -->
 <main id="game-screen">
   <header class="game-header">
-    <div style="display:flex;align-items:center;gap:6px;">
+    <div class="game-hdr-left">
       <span id="hud-round" class="hud-pill">R1/3</span>
       <span id="hud-timer" class="hud-timer-pill" style="display:none;">⏱ 30s</span>
       <span id="hud-rev" class="rev-pill">⚡ REV</span>
     </div>
-    <div style="display:flex;align-items:center;gap:4px;">
+    <div class="game-hdr-actions">
       <button id="btn-last-trick" type="button" class="hdr-btn">LAST</button>
       <button id="btn-open-theme" type="button" class="hdr-btn" title="Theme & Audio">🎨</button>
       <button id="btn-open-back" type="button" class="hdr-btn" title="Card Front &amp; Back">CARDS</button>
@@ -461,7 +461,8 @@
           <span id="p-score" style="color:var(--accent-alt);">0 PTS</span>
           <span id="p-pass-flag" style="display:none;font-size:9px;background:#dc2626;color:#fff;padding:1px 5px;border-radius:3px;">PASS</span>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;">
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button id="hud-room-chip" type="button" class="hud-room-chip" style="display:none;" title="Tap to copy room code">🔑 ------</button>
           <button id="btn-fast-fwd" type="button" class="lux-btn cyan" style="display:none;padding:3px 9px;font-size:10px;">⏩ FAST FORWARD</button>
           <button id="btn-edit-names" type="button" style="background:none;border:none;color:var(--muted);font-size:10px;font-weight:700;text-decoration:underline;">EDIT NAMES</button>
         </div>
@@ -794,6 +795,6 @@
   </div>
 </div>
 
-<script type="module" src="./js/main.js?v=23"></script>
+<script type="module" src="./js/main.js?v=24"></script>
 </body>
 </html>
