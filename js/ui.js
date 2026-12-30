@@ -1,7 +1,7 @@
 import {
   SUITS, DIFF_DESC, ROLE_META, THEMES, FELT_COLORS, BGM_TRACKS,
   LADDER_TIERS, SECRET_TIER_11, LADDER_ACTS, AI_STYLE_META, CARD_BACKS, ACHIEVEMENTS,
-  migrateBgmId, getLevelInfo, getLadderTierInfo, makePixelAvatar, getBackSVG, getTierCardBack, getAchievementById
+  migrateBgmId, normalizePlayerCount, getLevelInfo, getLadderTierInfo, makePixelAvatar, getBackSVG, getTierCardBack, getAchievementById
 } from './config.js';
 import { cardStr, is3S, is3D, analyzeCombo, canBeat, getLegalMoves } from './rules.js';
 import { sfx, music } from './audio.js';
@@ -194,10 +194,11 @@ const DIFF_SHORT = { easy: 'Easy', medium: 'Medium', hard: 'Hard', super: 'Super
 export function renderHomeSummaries() {
   const playMeta = $('home-play-meta');
   if (playMeta) {
+    const pc = normalizePlayerCount(settings.playerCount);
     const dLabel = DIFF_SHORT[state.difficulty] || 'Medium';
     const tr = [1, 3, 5].includes(Number(settings.totalRounds)) ? Number(settings.totalRounds) : 3;
     const rLabel = tr === 1 ? '1 Round' : `Bo${tr}`;
-    playMeta.textContent = `${dLabel} • ${rLabel}`;
+    playMeta.textContent = `${pc}P • ${dLabel} • ${rLabel}`;
   }
   const ladderMeta = $('home-ladder-meta');
   if (ladderMeta) {
@@ -312,6 +313,7 @@ export function setOptionsTab(tabName) {
 export function renderCard(c, o = {}) {
   const cls = ['p-card'];
   if (o.center) cls.push('center-card');
+  if (o.miniRadial) cls.push('mini-radial');
   if (o.selected) cls.push('selected');
   if (o.dimmed) cls.push('dimmed');
   if (o.playableRim) cls.push('playable-rim');
@@ -356,7 +358,83 @@ export function renderCard(c, o = {}) {
   return `<div class="${cls.join(' ')}" data-uid="${c.uid}"><div class="card-corner-idx"><span class="${useSp && is2 ? 'rk sp-two-text' : 'rk'}">${c.rank}</span><span class="st">${suit.sym}</span></div>${art}${split}</div>`;
 }
 
+function buildMonogramAvatar(p, size) {
+  const words = String(p.name || 'AI').trim().split(/\s+/).filter(Boolean);
+  const ini = words.length >= 2
+    ? (words[0][0] + words[words.length - 1][0]).toUpperCase()
+    : (words[0] || 'AI').slice(0, 2).toUpperCase();
+  const c = p.color || '#d4af37';
+  return `<svg class="px-avatar" viewBox="0 0 40 40" width="${size}" height="${size}" aria-hidden="true" style="border-radius:6px;flex-shrink:0;display:block;box-shadow:0 2px 5px rgba(0,0,0,0.55);">
+    <rect width="40" height="40" rx="6" fill="#101820"/>
+    <polygon points="20,4 36,20 20,36 4,20" fill="${c}" opacity="0.16"/>
+    <rect x="1" y="1" width="38" height="38" rx="5.5" fill="none" stroke="${c}" stroke-width="1.6"/>
+    <text x="20" y="25" text-anchor="middle" fill="${c}" font-family="Cinzel, Georgia, serif" font-size="14" font-weight="900">${escapeHtml(ini)}</text>
+  </svg>`;
+}
+
+export function buildSlimVerticalPod(p, totalOpps, arcCls = '') {
+  if (!p) return '';
+  const isTurn = state.phase === 'play' && state.turnIdx === p.id && !p.finished && !p.bankrupt;
+  const rKey = p.bankrupt ? 'bankrupt' : (p.finished ? p.roundRole : state.prevRoles[p.id]);
+  const rMeta = ROLE_META[rKey] || ROLE_META.commoner;
+  const back = getBackSVG(settings.cardBack);
+  const n = typeof p.cardCount === 'number' ? p.cardCount : p.hand.length;
+  const avSize = totalOpps >= 5 ? 32 : 36;
+
+  let av = '';
+  if (p.avatar) {
+    let oppExpr = null;
+    if (p.bankrupt) oppExpr = 'sweat';
+    else if (p.finished && p.roundRole === 'tycoon') oppExpr = 'grin';
+    else if (state.isRev) oppExpr = 'fierce';
+    av = renderPlayerAvatar(p.avatar, avSize, { role: rKey, overrideExpr: oppExpr });
+  } else if (p.px) {
+    av = makePixelAvatar(p.px, avSize);
+  } else {
+    av = buildMonogramAvatar(p, avSize);
+  }
+
+  const stMeta = p.aiStyle && p.aiStyle !== 'balanced' ? AI_STYLE_META[p.aiStyle] : null;
+  let cornerTag = '';
+  if (state.online?.active && p.connected === false) {
+    cornerTag = `<span class="slim-micro-corner" style="color:#f87171;" title="Offline">!</span>`;
+  } else if (state.online?.active && p.isBot) {
+    cornerTag = `<span class="slim-micro-corner" style="color:#7dd3fc;" title="Bot AI">AI</span>`;
+  } else if (stMeta) {
+    cornerTag = `<span class="slim-micro-corner" style="color:${stMeta.color};" title="${stMeta.label}">${stMeta.icon}</span>`;
+  }
+
+  let overlayContent = `<span class="slim-count-num" style="--seat-color:${p.color};">${n}</span>`;
+  let deckDimmed = false;
+  if (p.bankrupt) {
+    deckDimmed = true;
+    overlayContent = `<span class="slim-status-stamp role-bankrupt">BNK</span>`;
+  } else if (p.finished) {
+    deckDimmed = true;
+    overlayContent = `<span class="slim-status-stamp role-tycoon">OUT</span>`;
+  } else if (state.passed[p.id]) {
+    deckDimmed = true;
+    overlayContent = `<span class="slim-status-stamp role-bankrupt">PASS</span>`;
+  }
+
+  return `<div class="ai-pod slim-vert ${arcCls} ${isTurn ? 'active-turn' : ''}" style="border-color:${p.color};" title="${escapeHtml(p.name)} — ${rMeta.label} (${n} cards)">
+    <div class="speech-toast sp-${p.id}"></div>
+    <div class="slim-name">${escapeHtml(p.name)}</div>
+    <div class="slim-portrait-wrap">
+      ${av}
+      <span class="role-letter-badge ${rMeta.cls}" title="${rMeta.label}">${rMeta.letter || 'C'}</span>
+      ${cornerTag}
+    </div>
+    <div class="slim-deck-wrap ${n > 1 && !deckDimmed ? 'has-stack' : ''}">
+      <div class="slim-deck-card ${deckDimmed ? 'dimmed' : ''}">${back}</div>
+      <div class="slim-count-overlay">${overlayContent}</div>
+    </div>
+    <div class="slim-score">${p.score}P</div>
+  </div>`;
+}
+
 export function buildAIPod(p, compact) {
+  if (!p) return '';
   const isTurn = state.phase === 'play' && state.turnIdx === p.id && !p.finished && !p.bankrupt;
   const rKey = p.bankrupt ? 'bankrupt' : (p.finished ? p.roundRole : state.prevRoles[p.id]);
   const rMeta = ROLE_META[rKey] || ROLE_META.commoner;
@@ -364,7 +442,7 @@ export function buildAIPod(p, compact) {
   const n = typeof p.cardCount === 'number' ? p.cardCount : p.hand.length;
   const cardW = compact ? 16 : 24;
   const cardH = compact ? 23 : 34;
-  const maxRowW = compact ? 86 : 176;
+  const maxRowW = compact ? 86 : 162;
   const idealStep = compact ? 8 : 13;
   const step = n > 1 ? Math.min(idealStep, (maxRowW - cardW) / (n - 1)) : 0;
   const ml = n > 1 ? (step - cardW).toFixed(1) : '0';
@@ -423,7 +501,7 @@ export function layoutPlayerHand() {
   if (n <= 1) { if (n === 1) cs[0].style.marginLeft = '0px'; return; }
   const cw = window.innerWidth >= 820 ? 80 : 66;
   const aw = Math.max(240, w.clientWidth - 16);
-  const ml = Math.round(Math.max(16, Math.min(cw - 6, (aw - cw) / (n - 1))) - cw);
+  const ml = Math.round(Math.max(15, Math.min(cw - 6, (aw - cw) / (n - 1))) - cw);
   cs.forEach((el, i) => { el.style.marginLeft = i === 0 ? '0px' : `${ml}px`; });
 }
 
@@ -528,15 +606,42 @@ export function renderPlayerHand() {
   if (afterHandRenderHook) afterHandRenderHook();
 }
 
+const POLAR_ARENA_SLOTS = {
+  3: [
+    { x: 50, y: 78, arr: '▲', after: true },
+    { x: 24, y: 26, arr: '↘', after: false },
+    { x: 76, y: 26, arr: '↙', after: false }
+  ],
+  5: [
+    { x: 50, y: 84, arr: '▲', after: true },
+    { x: 15, y: 58, arr: '▶', after: false },
+    { x: 28, y: 18, arr: '↘', after: false },
+    { x: 72, y: 18, arr: '↙', after: false },
+    { x: 85, y: 58, arr: '◀', after: false }
+  ],
+  6: [
+    { x: 50, y: 85, arr: '▲', after: true },
+    { x: 15, y: 66, arr: '↗', after: false },
+    { x: 17, y: 29, arr: '↘', after: false },
+    { x: 50, y: 14, arr: '▼', after: false },
+    { x: 83, y: 29, arr: '↙', after: false },
+    { x: 85, y: 66, arr: '↖', after: false }
+  ]
+};
+
 export function renderTable() {
   if (!state.players.length) return;
+  const numSeats = state.players.length;
+  const gs = $('game-screen');
+  if (gs) gs.setAttribute('data-seats', String(numSeats));
+
   const isOnline = !!(state.online && state.online.active);
   const hr = $('hud-round');
   if (hr) {
     if (state.tutorialMode) {
       hr.textContent = state.tutorialLabel || 'TUTORIAL';
     } else if (isOnline) {
-      hr.textContent = `R${state.round}/${state.totalRounds}`;
+      hr.textContent = `${numSeats}P • R${state.round}/${state.totalRounds}`;
     } else if (state.ladderTier) {
       const tInfo = getLadderTierInfo(state.ladderTier);
       const bo = tInfo.bestOf || 1;
@@ -544,7 +649,7 @@ export function renderTable() {
         ? `T${state.ladderTier} (${settings.ladder.wins || 0}-${settings.ladder.losses || 0} • Bo${bo}) • R${state.round}/3`
         : `T${state.ladderTier} (Bo1) • R${state.round}/3`;
     } else {
-      hr.textContent = `R${state.round}/${state.totalRounds}`;
+      hr.textContent = numSeats === 4 ? `R${state.round}/${state.totalRounds}` : `${numSeats}P • R${state.round}/${state.totalRounds}`;
     }
   }
   const roomChip = $('hud-room-chip');
@@ -556,36 +661,115 @@ export function renderTable() {
       roomChip.style.display = 'none';
     }
   }
-  const mob = $('opp-mobile-strip'); if (mob) mob.innerHTML = [1, 2, 3].map(id => buildAIPod(state.players[id], true)).join('');
-  const dl = $('desk-left'); if (dl) dl.innerHTML = buildAIPod(state.players[1], false);
-  const dt = $('desk-top'); if (dt) dt.innerHTML = buildAIPod(state.players[2], false);
-  const dr = $('desk-right'); if (dr) dr.innerHTML = buildAIPod(state.players[3], false);
 
-  const armMeta = {
+  const opps = state.players.slice(1);
+  const mob = $('opp-mobile-strip');
+  if (mob) {
+    if (numSeats >= 5) {
+      const getArcCls = (idx) => {
+        if (opps.length === 4) return (idx === 0 || idx === 3) ? 'arc-edge' : '';
+        if (opps.length === 5) return (idx === 0 || idx === 4) ? 'arc-edge' : ((idx === 1 || idx === 3) ? 'arc-mid' : '');
+        return '';
+      };
+      mob.innerHTML = opps.map((p, idx) => buildSlimVerticalPod(p, opps.length, getArcCls(idx))).join('');
+    } else {
+      mob.innerHTML = opps.map(p => buildAIPod(p, true)).join('');
+    }
+  }
+
+  const dl = $('desk-left'), dt = $('desk-top'), dr = $('desk-right');
+  if (numSeats === 3) {
+    if (dl) dl.innerHTML = buildAIPod(opps[0], false);
+    if (dt) dt.innerHTML = '';
+    if (dr) dr.innerHTML = buildAIPod(opps[1], false);
+  } else if (numSeats === 4) {
+    if (dl) dl.innerHTML = buildAIPod(opps[0], false);
+    if (dt) dt.innerHTML = buildAIPod(opps[1], false);
+    if (dr) dr.innerHTML = buildAIPod(opps[2], false);
+  } else if (numSeats === 5) {
+    if (dl) dl.innerHTML = buildAIPod(opps[0], false);
+    if (dt) dt.innerHTML = buildAIPod(opps[1], false) + buildAIPod(opps[2], false);
+    if (dr) dr.innerHTML = buildAIPod(opps[3], false);
+  } else if (numSeats === 6) {
+    if (dl) dl.innerHTML = buildAIPod(opps[0], false);
+    if (dt) dt.innerHTML = buildAIPod(opps[1], false) + buildAIPod(opps[2], false) + buildAIPod(opps[3], false);
+    if (dr) dr.innerHTML = buildAIPod(opps[4], false);
+  }
+
+  const guideEl = $('arena-geo-guide');
+  const polarSlots = POLAR_ARENA_SLOTS[numSeats] || null;
+  if (guideEl) {
+    if (polarSlots) {
+      const pts = polarSlots.map(pt => `${pt.x},${pt.y}`).join(' ');
+      guideEl.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%" preserveAspectRatio="none"><polygon points="${pts}" fill="none" stroke="rgba(255,255,255,0.11)" stroke-width="0.65" stroke-dasharray="2.4 2.2"/><circle cx="50" cy="52" r="11" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="0.6" stroke-dasharray="1.8 1.8"/></svg>`;
+    } else {
+      guideEl.innerHTML = '';
+    }
+  }
+
+  const armMeta4 = {
     0: { dir: 'south', arr: '▲', after: true },
     1: { dir: 'west',  arr: '▶', after: false },
     2: { dir: 'north', arr: '▼', after: false },
     3: { dir: 'east',  arr: '◀', after: false }
   };
+  const isDesk = window.innerWidth >= 820;
+  const miniRadial = numSeats >= 5;
+  const cardOverlap = isDesk ? (miniRadial ? -30 : -34) : (miniRadial ? -22 : -26);
+
   let anyPlay = false;
-  for (let pid = 0; pid < 4; pid++) {
-    const arm = $(`arm-${pid}`), p = state.players[pid], play = state.trickPlays[pid], m = armMeta[pid];
+  for (let pid = 0; pid < 6; pid++) {
+    const arm = $(`arm-${pid}`);
     if (!arm) continue;
-    arm.className = `cross-arm arm-${m.dir}`;
-    arm.style.setProperty('--arm-color', p.color);
-    if (play) {
-      anyPlay = true;
-      const win = state.lastPlayerId === pid && !!state.tablePlay;
-      arm.classList.add(win ? 'is-winning' : 'is-prev');
-      const cHTML = play.cards.map((c, i) => `<div style="margin-left:${i === 0 ? 0 : -26}px;">${renderCard(c, { center: true })}</div>`).join('');
-      const tag = `<div style="display:flex;align-items:center;gap:3px;${m.after ? 'margin-top:2px;' : 'margin-bottom:2px;'}"><span class="arm-tag" style="background:${p.color};color:#000;">${m.arr} ${escapeHtml(p.name)}</span>${win ? `<span class="to-beat-pill">TO BEAT</span>` : ''}</div>`;
-      arm.innerHTML = m.after
-        ? `<div class="arm-cards-wrap ${state.lastAnimatedId === pid ? `fly-${m.dir}` : ''}">${cHTML}</div>${tag}`
-        : `${tag}<div class="arm-cards-wrap ${state.lastAnimatedId === pid ? `fly-${m.dir}` : ''}">${cHTML}</div>`;
-    } else if (state.passed[pid] && state.tablePlay && !p.finished && !p.bankrupt) {
-      arm.innerHTML = `<div class="arm-pass-stamp">PASS</div>`;
-    } else {
+    if (pid >= numSeats) {
+      arm.className = 'cross-arm';
+      arm.style.left = '';
+      arm.style.top = '';
       arm.innerHTML = '';
+      continue;
+    }
+    const p = state.players[pid], play = state.trickPlays[pid];
+    arm.style.setProperty('--arm-color', p.color);
+
+    if (polarSlots) {
+      const m = polarSlots[pid];
+      arm.className = 'cross-arm arm-polar';
+      arm.style.left = `${m.x}%`;
+      arm.style.top = `${m.y}%`;
+      const shortName = numSeats >= 5 ? String(p.name || '').split(' ')[0] : p.name;
+      if (play) {
+        anyPlay = true;
+        const win = state.lastPlayerId === pid && !!state.tablePlay;
+        arm.classList.add(win ? 'is-winning' : 'is-prev');
+        const cHTML = play.cards.map((c, i) => `<div style="margin-left:${i === 0 ? 0 : cardOverlap}px;">${renderCard(c, { center: true, miniRadial })}</div>`).join('');
+        const tag = `<div style="display:flex;align-items:center;gap:2.5px;${m.after ? 'margin-top:2px;' : 'margin-bottom:2px;'}"><span class="arm-tag" style="background:${p.color};color:#000;">${m.arr} ${escapeHtml(shortName)}</span>${win ? `<span class="to-beat-pill">${numSeats >= 5 ? 'BEAT' : 'TO BEAT'}</span>` : ''}</div>`;
+        arm.innerHTML = m.after
+          ? `<div class="arm-cards-wrap ${state.lastAnimatedId === pid ? 'fly-polar' : ''}">${cHTML}</div>${tag}`
+          : `${tag}<div class="arm-cards-wrap ${state.lastAnimatedId === pid ? 'fly-polar' : ''}">${cHTML}</div>`;
+      } else if (state.passed[pid] && state.tablePlay && !p.finished && !p.bankrupt) {
+        arm.innerHTML = `<div class="arm-pass-stamp">PASS</div>`;
+      } else {
+        arm.innerHTML = '';
+      }
+    } else {
+      const m = armMeta4[pid];
+      arm.style.left = '';
+      arm.style.top = '';
+      arm.className = `cross-arm arm-${m.dir}`;
+      if (play) {
+        anyPlay = true;
+        const win = state.lastPlayerId === pid && !!state.tablePlay;
+        arm.classList.add(win ? 'is-winning' : 'is-prev');
+        const cHTML = play.cards.map((c, i) => `<div style="margin-left:${i === 0 ? 0 : cardOverlap}px;">${renderCard(c, { center: true })}</div>`).join('');
+        const tag = `<div style="display:flex;align-items:center;gap:3px;${m.after ? 'margin-top:2px;' : 'margin-bottom:2px;'}"><span class="arm-tag" style="background:${p.color};color:#000;">${m.arr} ${escapeHtml(p.name)}</span>${win ? `<span class="to-beat-pill">TO BEAT</span>` : ''}</div>`;
+        arm.innerHTML = m.after
+          ? `<div class="arm-cards-wrap ${state.lastAnimatedId === pid ? `fly-${m.dir}` : ''}">${cHTML}</div>${tag}`
+          : `${tag}<div class="arm-cards-wrap ${state.lastAnimatedId === pid ? `fly-${m.dir}` : ''}">${cHTML}</div>`;
+      } else if (state.passed[pid] && state.tablePlay && !p.finished && !p.bankrupt) {
+        arm.innerHTML = `<div class="arm-pass-stamp">PASS</div>`;
+      } else {
+        arm.innerHTML = '';
+      }
     }
   }
   state.lastAnimatedId = null;
@@ -1175,6 +1359,26 @@ export function syncRoundsUI() {
   renderHomeSummaries();
 }
 
+const SEATS_DESCS = {
+  3: '3 Players • 18 cards each • Tycoon / Commoner / Beggar',
+  4: 'Classic 4P • 14/14/13/13 cards • Standard Rules',
+  5: '5 Players • 11/11/11/11/10 cards • Curved Arc',
+  6: '6 Players • 9 cards each • Curved Arc'
+};
+
+export function syncSeatsUI() {
+  const pc = normalizePlayerCount(settings.playerCount);
+  settings.playerCount = pc;
+  document.querySelectorAll('.seats-btn').forEach(b => b.classList.toggle('gold', Number(b.dataset.seats) === pc));
+  const sd = $('seats-desc');
+  if (sd) sd.textContent = SEATS_DESCS[pc] || SEATS_DESCS[4];
+  document.querySelectorAll('[data-roster-slot]').forEach(el => {
+    const idx = Number(el.dataset.rosterSlot);
+    el.style.display = idx < pc ? '' : 'none';
+  });
+  renderHomeSummaries();
+}
+
 export function syncSpecialArtUI() {
   const onArt = settings.specialArt !== false;
   ['btn-title-special', 'btn-modal-special'].forEach(id => {
@@ -1199,11 +1403,17 @@ export function syncMusicUI() {
 }
 
 export function syncNamesUI() {
-  for (let i = 0; i < 4; i++) {
+  const activeCount = state.players.length || normalizePlayerCount(settings.playerCount);
+  for (let i = 0; i < 6; i++) {
     const t = $(`name-${i}`), m = $(`m-name-${i}`);
-    if (t) t.value = settings.names[i];
-    if (m) m.value = settings.names[i];
+    const val = settings.names[i] || (i === 0 ? 'YOU' : `Bot ${i}`);
+    if (t) t.value = val;
+    if (m) m.value = val;
   }
+  document.querySelectorAll('[data-modal-roster-slot]').forEach(el => {
+    const idx = Number(el.dataset.modalRosterSlot);
+    el.style.display = idx < activeCount ? '' : 'none';
+  });
   const cInp = $('char-name-input');
   if (cInp && document.activeElement !== cInp) {
     cInp.value = studioDraftName !== null ? studioDraftName : (settings.names[0] || 'YOU');

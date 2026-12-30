@@ -1,7 +1,8 @@
 import {
-  SEAT_COLORS, ROLE_META, XP_BASE_BY_PLACE, XP_DIFF_MULT, XP_ROUND_MULT, XP_PLAY_BONUS,
+  VALID_PLAYER_COUNTS, SEAT_COLORS, ROLE_META, XP_BASE_BY_PLACE, XP_DIFF_MULT, XP_ROUND_MULT, XP_PLAY_BONUS,
   SECRET_TIER_11, getLevelInfo, getLadderTierInfo, getTierCardBack, makePixelAvatar,
-  pick3Puns, evaluateAchievements, getAchievementById
+  normalizePlayerCount, getSeatRules, getRolePoints, getRoleRankOrder,
+  pickNPuns, evaluateAchievements, getAchievementById
 } from './config.js';
 import { createDeck, shuffle, cardStr, is3D, analyzeCombo, canBeat } from './rules.js';
 import { aiPickMove, popSmartWorst } from './ai.js';
@@ -23,7 +24,7 @@ import {
   renderCard, renderTable, layoutPlayerHand, renderPlayerHand,
   updateButtons, renderXPUI, syncDifficultyUI, renderThemeUI, renderFeltUI,
   renderBGMUI, syncVolumeUI, renderFrontUI, renderBackUI, showCardBackUnlockPopup, renderLadderModal, renderLedger,
-  syncSpeedUI, syncRoundsUI, syncSpecialArtUI, syncSfxUI, syncMusicUI, syncNamesUI
+  syncSpeedUI, syncRoundsUI, syncSeatsUI, syncSpecialArtUI, syncSfxUI, syncMusicUI, syncNamesUI
 } from './ui.js';
 import {
   setMultiplayerHandlers, getOnlineServerUrl, getCustomServerUrl, setCustomServerUrl,
@@ -94,7 +95,9 @@ function startMatch() {
     resetOnlineState();
   }
   sfx.unlock();
-  for (let i = 0; i < 4; i++) {
+  const numSeats = normalizePlayerCount(settings.playerCount);
+  settings.playerCount = numSeats;
+  for (let i = 0; i < numSeats; i++) {
     const inp = $(`name-${i}`);
     if (inp) {
       const check = validatePlayerName(inp.value, i === 0 ? 16 : 18);
@@ -117,9 +120,9 @@ function startMatch() {
   state.humanTycoonRounds = 0;
   state.matchBonuses = emptyMatchBonuses();
   state.totalRounds = [1, 3, 5].includes(Number(settings.totalRounds)) ? Number(settings.totalRounds) : 3;
-  state.prevRoles = ['commoner', 'commoner', 'commoner', 'commoner'];
-  state.players = [0, 1, 2, 3].map(id => ({
-    id, name: settings.names[id], color: SEAT_COLORS[id], isHuman: id === 0,
+  state.prevRoles = Array(numSeats).fill('commoner');
+  state.players = Array.from({ length: numSeats }, (_, id) => ({
+    id, name: settings.names[id] || (id === 0 ? 'YOU' : `Bot ${id}`), color: SEAT_COLORS[id], isHuman: id === 0,
     px: null, aiDiff: null, aiStyle: 'balanced',
     hand: [], score: 0, finished: false, bankrupt: false, roundRole: 'commoner'
   }));
@@ -175,7 +178,7 @@ function resumeLiveState() {
   try {
     const saved = readLiveState();
     if (!saved) return;
-    if (!Array.isArray(saved.players) || saved.players.length !== 4 ||
+    if (!Array.isArray(saved.players) || !VALID_PLAYER_COUNTS.includes(saved.players.length) ||
         typeof saved.round !== 'number' || typeof saved.totalRounds !== 'number' ||
         (saved.phase === 'roundEnd' && saved.round >= saved.totalRounds)) {
       clearLiveState();
@@ -222,18 +225,36 @@ function resumeLiveState() {
   }
 }
 
+function buildRoundDealOrder(n, prevRoles) {
+  const rules = getSeatRules(n);
+  const used = new Set();
+  const order = [];
+  for (const role of rules.finishRoles) {
+    const idx = prevRoles.findIndex((r, i) => r === role && !used.has(i));
+    if (idx >= 0) {
+      order.push(idx);
+      used.add(idx);
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    if (!used.has(i)) order.push(i);
+  }
+  return order;
+}
+
 function startRound() {
   clearTimers();
   stopMoneyFountain();
   setRevolution(false);
+  const n = state.players.length || 4;
   state.fastFwd = false;
   state.isFirstMoveOfRound = true;
   state.tablePlay = null;
-  state.trickPlays = [null, null, null, null];
+  state.trickPlays = Array(n).fill(null);
   state.lastTrickRecord = null;
   state.lastAnimatedId = null;
   state.lastPlayerId = null;
-  state.passed = [false, false, false, false];
+  state.passed = Array(n).fill(false);
   state.finishOrder = [];
   state.playedCards = [];
   state.selectedUids.clear();
@@ -241,11 +262,10 @@ function startRound() {
   state.roundBadges = [];
   state.players.forEach(p => { p.hand = []; p.finished = false; p.bankrupt = false; p.roundRole = 'commoner'; });
   const deck = shuffle(createDeck());
-  let order = [0, 1, 2, 3];
-  if (state.round > 1) {
-    order = ['tycoon', 'rich', 'poor', 'beggar'].map(r => state.players.findIndex((_, i) => state.prevRoles[i] === r));
-  }
-  deck.forEach((c, i) => state.players[order[i % 4]].hand.push(c));
+  const order = state.round > 1
+    ? buildRoundDealOrder(n, state.prevRoles)
+    : Array.from({ length: n }, (_, i) => i);
+  deck.forEach((c, i) => state.players[order[i % n]].hand.push(c));
   sfx.card();
   if (state.round === 1) {
     const s = state.players.findIndex(p => p.hand.some(is3D));
@@ -263,28 +283,31 @@ function startRound() {
 function openExchange() {
   state.phase = 'exchange';
   saveLiveState();
+  const n = state.players.length || 4;
+  const rules = getSeatRules(n);
   const ty = state.players.findIndex((_, i) => state.prevRoles[i] === 'tycoon');
   const ri = state.players.findIndex((_, i) => state.prevRoles[i] === 'rich');
   const po = state.players.findIndex((_, i) => state.prevRoles[i] === 'poor');
   const be = state.players.findIndex((_, i) => state.prevRoles[i] === 'beggar');
-  const popBest = (p, n) => { p.hand.sort((a, b) => cardStr(b, false) - cardStr(a, false)); return p.hand.splice(0, n); };
-  const popWorst = (p, n) => {
+  const hasRP = rules.hasRichPoor && ri >= 0 && po >= 0;
+  const popBest = (p, cnt) => { p.hand.sort((a, b) => cardStr(b, false) - cardStr(a, false)); return p.hand.splice(0, cnt); };
+  const popWorst = (p, cnt) => {
     const botDiff = p.aiDiff || state.difficulty;
     const botStyle = p.aiStyle || 'balanced';
-    if (botDiff === 'expert' || botDiff === 'super' || botStyle !== 'balanced') return popSmartWorst(p, n, botStyle);
+    if (botDiff === 'expert' || botDiff === 'super' || botStyle !== 'balanced') return popSmartWorst(p, cnt, botStyle);
     p.hand.sort((a, b) => cardStr(a, false) - cardStr(b, false));
-    return p.hand.splice(0, n);
+    return p.hand.splice(0, cnt);
   };
   const beToTy = popBest(state.players[be], 2);
-  const poToRi = popBest(state.players[po], 1);
+  const poToRi = hasRP ? popBest(state.players[po], 1) : [];
   state.players[ty].hand.push(...beToTy);
-  state.players[ri].hand.push(...poToRi);
+  if (hasRP) state.players[ri].hand.push(...poToRi);
 
   const desc = $('exchange-desc'), cardsEl = $('exchange-cards'), okBtn = $('btn-exchange-ok');
   const myRole = state.prevRoles[0];
   const done = (tyG, riG) => {
     if (tyG) state.players[be].hand.push(...tyG);
-    if (riG) state.players[po].hand.push(...riG);
+    if (hasRP && riG) state.players[po].hand.push(...riG);
     closeModal('modal-exchange');
     state.turnIdx = be;
     state.phase = 'play';
@@ -294,12 +317,12 @@ function openExchange() {
     if (!state.players[be].isHuman) schedule(runAI, 820);
   };
 
-  if (myRole === 'tycoon' || myRole === 'rich') {
+  if (myRole === 'tycoon' || (hasRP && myRole === 'rich')) {
     const need = myRole === 'tycoon' ? 2 : 1;
     const rec = myRole === 'tycoon' ? beToTy : poToRi;
     if (desc) desc.innerHTML = `Received: <strong>${rec.map(c => c.isJoker ? 'JOKER' : c.rank).join(', ')}</strong>. Pick <strong>${need}</strong> card${need > 1 ? 's' : ''} to send back:`;
     const picked = new Set();
-    if (okBtn) okBtn.disabled = true;
+    if (okBtn) { okBtn.textContent = 'CONFIRM'; okBtn.disabled = true; }
     if (cardsEl) {
       cardsEl.innerHTML = state.players[0].hand.slice().sort((a, b) => cardStr(a, false) - cardStr(b, false)).map(c => renderCard(c)).join('');
       cardsEl.querySelectorAll('.p-card').forEach(el => el.addEventListener('click', () => {
@@ -312,17 +335,27 @@ function openExchange() {
     if (okBtn) okBtn.onclick = () => {
       const chosen = state.players[0].hand.filter(c => picked.has(c.uid));
       state.players[0].hand = state.players[0].hand.filter(c => !picked.has(c.uid));
-      if (myRole === 'tycoon') done(chosen, popWorst(state.players[ri], 1));
+      if (myRole === 'tycoon') done(chosen, hasRP ? popWorst(state.players[ri], 1) : null);
       else done(popWorst(state.players[ty], 2), chosen);
     };
-  } else {
+  } else if (myRole === 'beggar' || (hasRP && myRole === 'poor')) {
     const tyG = popWorst(state.players[ty], 2);
-    const riG = popWorst(state.players[ri], 1);
+    const riG = hasRP ? popWorst(state.players[ri], 1) : null;
     const lost = myRole === 'beggar' ? beToTy : poToRi;
     const got = myRole === 'beggar' ? tyG : riG;
     if (desc) desc.innerHTML = `As <strong>${myRole.toUpperCase()}</strong>, you gave <strong>${lost.map(c => c.isJoker ? 'JOKER' : c.rank).join(', ')}</strong> and received <strong>${got.map(c => c.isJoker ? 'JOKER' : c.rank).join(', ')}</strong>.`;
     if (cardsEl) cardsEl.innerHTML = got.map(c => renderCard(c)).join('');
-    if (okBtn) { okBtn.disabled = false; okBtn.onclick = () => done(tyG, riG); }
+    if (okBtn) { okBtn.textContent = 'CONFIRM'; okBtn.disabled = false; okBtn.onclick = () => done(tyG, riG); }
+  } else {
+    const tyG = popWorst(state.players[ty], 2);
+    const riG = hasRP ? popWorst(state.players[ri], 1) : null;
+    const roleLbl = (ROLE_META[myRole]?.label || 'COMMONER').toUpperCase();
+    const swapNote = hasRP
+      ? 'Tycoon ↔ Beggar (2 cards) and Rich ↔ Poor (1 card) completed their swaps.'
+      : 'Tycoon ↔ Beggar (2 cards) completed their swap.';
+    if (desc) desc.innerHTML = `As <strong>${roleLbl}</strong>, you sit out this round's Card Exchange. <span style="color:var(--muted);">${swapNote}</span>`;
+    if (cardsEl) cardsEl.innerHTML = '';
+    if (okBtn) { okBtn.textContent = 'CONTINUE ▶'; okBtn.disabled = false; okBtn.onclick = () => done(tyG, riG); }
   }
   openModal('modal-exchange');
 }
@@ -335,6 +368,8 @@ function recordClearedTrick(reason) {
 }
 
 function executePlay(pid, combo) {
+  const n = state.players.length || 4;
+  const rules = getSeatRules(n);
   const p = state.players[pid];
   sfx.card();
   state.isFirstMoveOfRound = false;
@@ -361,13 +396,13 @@ function executePlay(pid, combo) {
     state.finishOrder.push(pid);
     showSpeech(pid, 'OUT!');
     if (state.finishOrder.length === 1) {
-      p.roundRole = 'tycoon';
+      p.roundRole = rules.finishRoles[0];
       if (state.round > 1) {
         const defTy = state.players.findIndex((_, i) => state.prevRoles[i] === 'tycoon');
         if (defTy >= 0 && defTy !== pid && !state.players[defTy].finished) {
           const dt = state.players[defTy];
           dt.bankrupt = true;
-          dt.roundRole = 'beggar';
+          dt.roundRole = rules.finishRoles[n - 1];
           state.playedCards.push(...dt.hand);
           dt.hand = [];
           sfx.bankrupt();
@@ -377,14 +412,16 @@ function executePlay(pid, combo) {
           if (dt.isHuman) settings.ledger.bankruptSuffered++;
         }
       }
-    } else if (state.finishOrder.length === 2) p.roundRole = 'rich';
-    else if (state.finishOrder.length === 3) p.roundRole = 'poor';
+    } else {
+      p.roundRole = rules.finishRoles[Math.min(state.finishOrder.length - 1, n - 1)];
+    }
   }
 
   const active = state.players.filter(pl => !pl.finished && !pl.bankrupt);
   if (active.length <= 1) {
     if (active.length === 1) {
-      active[0].roundRole = state.players.some(pl => pl.bankrupt) ? 'poor' : 'beggar';
+      const anyBankrupt = state.players.some(pl => pl.bankrupt);
+      active[0].roundRole = rules.finishRoles[anyBankrupt ? Math.max(0, n - 2) : n - 1];
       active[0].finished = true;
       state.finishOrder.push(active[0].id);
     }
@@ -397,8 +434,8 @@ function executePlay(pid, combo) {
     schedule(() => {
       recordClearedTrick(clearReason);
       state.tablePlay = null;
-      state.trickPlays = [null, null, null, null];
-      state.passed = [false, false, false, false];
+      state.trickPlays = Array(n).fill(null);
+      state.passed = Array(n).fill(false);
       state.turnIdx = (!p.finished && !p.bankrupt) ? pid : nextActive(pid);
       renderTable();
       saveLiveState();
@@ -413,6 +450,7 @@ function executePlay(pid, combo) {
 }
 
 function executePass(pid) {
+  const n = state.players.length || 4;
   state.passed[pid] = true;
   sfx.pass();
   showSpeech(pid, 'PASS');
@@ -424,8 +462,8 @@ function executePass(pid) {
     schedule(() => {
       recordClearedTrick('All Passed');
       state.tablePlay = null;
-      state.trickPlays = [null, null, null, null];
-      state.passed = [false, false, false, false];
+      state.trickPlays = Array(n).fill(null);
+      state.passed = Array(n).fill(false);
       const lp = state.players[state.lastPlayerId];
       state.turnIdx = (lp && !lp.finished && !lp.bankrupt) ? lp.id : nextActive(state.lastPlayerId ?? pid);
       renderTable();
@@ -435,7 +473,7 @@ function executePass(pid) {
     return;
   }
   let nx = nextActive(pid), g = 0;
-  while (state.passed[nx] && g < 4) { nx = nextActive(nx); g++; }
+  while (state.passed[nx] && g < n) { nx = nextActive(nx); g++; }
   state.turnIdx = nx;
   renderTable();
   saveLiveState();
@@ -461,11 +499,11 @@ function runAI() {
 function finishRound() {
   state.phase = 'roundEnd';
   state.fastFwd = false;
+  const n = state.players.length || 4;
   const isFinal = state.round >= state.totalRounds;
-  const rOrder = { tycoon: 0, rich: 1, poor: 2, beggar: 3 };
   const prevMyRole = state.prevRoles[0];
   state.players.forEach((p, i) => {
-    p.score += ROLE_META[p.roundRole]?.pts ?? 0;
+    p.score += getRolePoints(p.roundRole, n);
     state.prevRoles[i] = p.roundRole;
   });
   const myRole = state.players[0].roundRole;
@@ -478,13 +516,13 @@ function finishRound() {
   }
   const ranked = state.players.map(p => ({
     id: p.id, isHuman: p.isHuman, name: p.name, role: p.roundRole,
-    bankrupt: p.bankrupt, pts: ROLE_META[p.roundRole]?.pts ?? 0, total: p.score
+    bankrupt: p.bankrupt, pts: getRolePoints(p.roundRole, n), total: p.score
   }));
 
   let xpSummary = null;
   let ladderOutcome = null;
   if (isFinal) {
-    ranked.sort((a, b) => b.total !== a.total ? b.total - a.total : rOrder[a.role] - rOrder[b.role]);
+    ranked.sort((a, b) => b.total !== a.total ? b.total - a.total : getRoleRankOrder(a.role, n) - getRoleRankOrder(b.role, n));
     const myPlaceIdx = Math.max(0, ranked.findIndex(r => r.isHuman));
     settings.ledger.matches++;
     const d = settings.ledger.byDiff[state.difficulty];
@@ -584,6 +622,7 @@ function finishRound() {
     clearLiveState();
     checkLiveState();
   } else {
+    ranked.sort((a, b) => getRoleRankOrder(a.role, n) - getRoleRankOrder(b.role, n));
     saveLiveState();
   }
   persistSettings();
@@ -601,7 +640,7 @@ function finishRound() {
     }
   }
   if (sTitle) sTitle.textContent = isFinal ? `${ranked[0].name} WINS!` : 'ROUND STANDINGS';
-  const medals = ['🏆', '🥈', '🥉', '4.'];
+  const medals = ['🏆', '🥈', '🥉', '4.', '5.', '6.'];
   if (sList) sList.innerHTML = ranked.map((r, i) => {
     const m = ROLE_META[r.bankrupt ? 'bankrupt' : r.role] || ROLE_META.commoner;
     const rowBorder = i === 0
@@ -616,7 +655,7 @@ function finishRound() {
       : (pl && pl.px ? `<span class="standings-avatar-wrap">${makePixelAvatar(pl.px, 28)}</span>` : '');
     return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:9px;background:${rowBg};border:1.5px solid ${rowBorder};">
       <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;">
-        <span style="font-size:15px;font-weight:800;">${medals[i]}</span>
+        <span style="font-size:15px;font-weight:800;">${medals[i] || `${i + 1}.`}</span>
         ${avHtml}
         <span style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.name}</span>
         <span class="role-badge ${m.cls}">${m.label}</span>
@@ -632,7 +671,7 @@ function finishRound() {
 
   if (sXp) {
     if (isFinal && xpSummary) {
-      const places = ['1st', '2nd', '3rd', '4th'];
+      const places = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
       const lvUp = xpSummary.after.level > xpSummary.before.level;
       const prestigeUp = xpSummary.after.prestige > xpSummary.before.prestige;
       const unlockedExpertNow = xpSummary.before.level < 10 && xpSummary.after.level >= 10 && !settings.profile?.devExpertUnlocked;
@@ -850,9 +889,10 @@ function finishRound() {
 }
 
 /* ==================== PRIVATE ROOM ONLINE MULTIPLAYER ==================== */
-function toLocalSeat(serverSeat, mySeat) {
+function toLocalSeat(serverSeat, mySeat, totalSeats = state.players.length || 4) {
   if (typeof serverSeat !== 'number') return null;
-  return ((serverSeat - mySeat) % 4 + 4) % 4;
+  const n = Math.max(1, totalSeats);
+  return ((serverSeat - mySeat) % n + n) % n;
 }
 
 function setPrivateRoomBanner(text = '', isError = false) {
@@ -915,6 +955,7 @@ function renderPrivateLobby(snap) {
   if (codeEl) codeEl.textContent = snap.code;
 
   const isHost = snap.mySeat === snap.hostSeat;
+  const totalSeats = snap.seats.length || 4;
   const grid = $('pr-seat-grid');
   if (grid) {
     grid.innerHTML = snap.seats.map((s) => {
@@ -951,8 +992,22 @@ function renderPrivateLobby(snap) {
     }).join('');
   }
 
+  const humans = snap.seats.filter(s => s.occupied && s.isHuman);
+  const botFill = Math.max(0, totalSeats - humans.length);
+  const unready = humans.filter(s => s.seatIdx !== snap.hostSeat && !s.ready);
+  const mySeatObj = snap.seats[snap.mySeat];
+
   // Sync lobby settings pills (editable by host only)
-  const st = snap.settings || { totalRounds: 3, botDiff: 'medium', turnTimerSec: 0 };
+  const st = snap.settings || { playerCount: totalSeats, totalRounds: 3, botDiff: 'medium', turnTimerSec: 0 };
+  const curSeatCount = normalizePlayerCount(st.playerCount || totalSeats);
+  document.querySelectorAll('[data-pr-seats]').forEach(btn => {
+    const val = Number(btn.dataset.prSeats);
+    const active = val === curSeatCount;
+    const tooSmall = val < humans.length;
+    btn.classList.toggle('gold', active);
+    btn.disabled = !isHost || tooSmall;
+    btn.title = tooSmall ? `${humans.length} players are already in this room` : `${val}-Player Table`;
+  });
   document.querySelectorAll('[data-pr-rounds]').forEach(btn => {
     const active = Number(btn.dataset.prRounds) === Number(st.totalRounds);
     btn.classList.toggle('gold', active);
@@ -969,21 +1024,16 @@ function renderPrivateLobby(snap) {
     btn.disabled = !isHost;
   });
 
-  const humans = snap.seats.filter(s => s.occupied && s.isHuman);
-  const botFill = 4 - humans.length;
-  const unready = humans.filter(s => s.seatIdx !== snap.hostSeat && !s.ready);
-  const mySeatObj = snap.seats[snap.mySeat];
-
   const hint = $('pr-lobby-hint');
   if (hint) {
     if (humans.length < 2) {
-      hint.textContent = `Share code ${snap.code} — need at least 1 more player (2–4 players).`;
+      hint.textContent = `Share code ${snap.code} — need at least 1 more player (2–${totalSeats} players).`;
     } else if (unready.length > 0) {
       hint.textContent = `Waiting for ${unready.map(u => u.name).join(', ')} to click Ready.`;
     } else if (botFill > 0) {
       hint.textContent = `${humans.length} players ready + ${botFill} AI bot${botFill > 1 ? 's' : ''} (${st.botDiff.toUpperCase()}) will fill empty seats.`;
     } else {
-      hint.textContent = '4/4 players ready — full human table!';
+      hint.textContent = `${totalSeats}/${totalSeats} players ready — full human table!`;
     }
   }
 
@@ -1066,10 +1116,15 @@ function renderOnlineExchangeModal(snap) {
   } else {
     const waitingNames = (ex.waitingFor || []).map(escapeHtml).join(' & ');
     const gaveList = (ex.gave || []).map(c => c.isJoker ? 'JOKER' : c.rank).join(', ');
+    const roleLabel = escapeHtml((ROLE_META[ex.role]?.label || ex.role || 'COMMONER').toUpperCase());
     if (desc) {
-      desc.innerHTML = gaveList
-        ? `As <strong>${escapeHtml((ex.role || '').toUpperCase())}</strong>, you gave <strong>${gaveList}</strong>. Waiting for <strong>${waitingNames || 'Tycoon / Rich'}</strong> to choose returns...`
-        : `Exchange submitted! Waiting for <strong>${waitingNames || 'other player'}</strong>...`;
+      if (ex.neutral) {
+        desc.innerHTML = `As <strong>${roleLabel}</strong>, you sit out Card Exchange. Waiting for <strong>${waitingNames || 'Tycoon / Rich'}</strong> to choose returns...`;
+      } else if (gaveList) {
+        desc.innerHTML = `As <strong>${roleLabel}</strong>, you gave <strong>${gaveList}</strong>. Waiting for <strong>${waitingNames || 'Tycoon / Rich'}</strong> to choose returns...`;
+      } else {
+        desc.innerHTML = `Exchange submitted! Waiting for <strong>${waitingNames || 'other player'}</strong>...`;
+      }
     }
     if (cardsEl) {
       cardsEl.innerHTML = (ex.gave || []).map(c => renderCard(c)).join('');
@@ -1097,7 +1152,7 @@ function renderOnlineStandingsModal(snap) {
   if (sTitle) {
     sTitle.textContent = isFinal && ranked[0] ? `${ranked[0].name} WINS!` : 'ROUND STANDINGS';
   }
-  const medals = ['🏆', '🥈', '🥉', '4.'];
+  const medals = ['🏆', '🥈', '🥉', '4.', '5.', '6.'];
   if (sList) {
     sList.innerHTML = ranked.map((r, i) => {
       const m = ROLE_META[r.bankrupt ? 'bankrupt' : r.role] || ROLE_META.commoner;
@@ -1113,7 +1168,7 @@ function renderOnlineStandingsModal(snap) {
         : '';
       return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:9px;background:${rowBg};border:1.5px solid ${rowBorder};">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;">
-          <span style="font-size:15px;font-weight:800;">${medals[i]}</span>
+          <span style="font-size:15px;font-weight:800;">${medals[i] || `${i + 1}.`}</span>
           ${avHtml}
           <span style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.name)}${isMe ? ' (YOU)' : ''}</span>
           <span class="role-badge ${m.cls}">${m.label}</span>
@@ -1188,6 +1243,7 @@ function renderOnlineStandingsModal(snap) {
 
 function applyOnlineRoomState(snap) {
   const mySeat = snap.mySeat;
+  const totalSeats = snap.seats?.length || 4;
   const prevPhase = state.online.lastSnapshot?.phase;
   state.online.active = true;
   state.online.actionPending = false;
@@ -1227,14 +1283,14 @@ function applyOnlineRoomState(snap) {
   state.playedCards = snap.playedCards || [];
 
   // Rotate seats clockwise so local player is ALWAYS South (local slot 0)
-  const rotatedPlayers = [0, 1, 2, 3].map((localSlot) => {
-    const serverSeat = (mySeat + localSlot) % 4;
+  const rotatedPlayers = Array.from({ length: totalSeats }, (_, localSlot) => {
+    const serverSeat = (mySeat + localSlot) % totalSeats;
     const s = snap.seats[serverSeat];
     return {
       id: localSlot,
       serverSeat,
       name: s.name,
-      color: SEAT_COLORS[localSlot],
+      color: SEAT_COLORS[localSlot % SEAT_COLORS.length],
       isHuman: s.isHuman,
       isBot: s.isBot,
       connected: s.connected,
@@ -1255,12 +1311,12 @@ function applyOnlineRoomState(snap) {
   });
 
   state.players = rotatedPlayers;
-  state.prevRoles = [0, 1, 2, 3].map(ls => snap.prevRoles[(mySeat + ls) % 4] || 'commoner');
-  state.trickPlays = [0, 1, 2, 3].map(ls => snap.trickPlays[(mySeat + ls) % 4] || null);
-  state.passed = [0, 1, 2, 3].map(ls => !!snap.passed[(mySeat + ls) % 4]);
-  state.turnIdx = toLocalSeat(snap.turnIdx, mySeat) ?? 0;
-  state.lastPlayerId = typeof snap.lastPlayerId === 'number' ? toLocalSeat(snap.lastPlayerId, mySeat) : null;
-  state.finishOrder = (snap.finishOrder || []).map(s => toLocalSeat(s, mySeat));
+  state.prevRoles = Array.from({ length: totalSeats }, (_, ls) => snap.prevRoles[(mySeat + ls) % totalSeats] || 'commoner');
+  state.trickPlays = Array.from({ length: totalSeats }, (_, ls) => snap.trickPlays[(mySeat + ls) % totalSeats] || null);
+  state.passed = Array.from({ length: totalSeats }, (_, ls) => !!snap.passed[(mySeat + ls) % totalSeats]);
+  state.turnIdx = toLocalSeat(snap.turnIdx, mySeat, totalSeats) ?? 0;
+  state.lastPlayerId = typeof snap.lastPlayerId === 'number' ? toLocalSeat(snap.lastPlayerId, mySeat, totalSeats) : null;
+  state.finishOrder = (snap.finishOrder || []).map(s => toLocalSeat(s, mySeat, totalSeats));
 
   // Keep only selected card UIDs that are still in local player's hand
   const handUids = new Set((snap.myHand || []).map(c => c.uid));
@@ -1292,7 +1348,8 @@ function applyOnlineRoomState(snap) {
 function handleOnlineGameEvent(ev) {
   if (!ev || !state.online.active) return;
   const mySeat = state.online.mySeat;
-  const localSeat = typeof ev.seatIdx === 'number' ? toLocalSeat(ev.seatIdx, mySeat) : null;
+  const totalSeats = state.players.length || state.online.lastSnapshot?.seats?.length || 4;
+  const localSeat = typeof ev.seatIdx === 'number' ? toLocalSeat(ev.seatIdx, mySeat, totalSeats) : null;
   switch (ev.kind) {
     case 'play':
       sfx.card();
@@ -1339,6 +1396,7 @@ function initApp() {
     renderFrontUI();
     renderBackUI();
     syncRoundsUI();
+    syncSeatsUI();
     syncSpeedUI();
     syncSpecialArtUI();
     syncSfxUI();
@@ -1541,15 +1599,19 @@ function initApp() {
     const doRandNames = () => {
       sfx.unlock();
       sfx.click();
-      const p = pick3Puns();
-      settings.names[1] = p[0];
-      settings.names[2] = p[1];
-      settings.names[3] = p[2];
+      const p = pickNPuns(5);
+      for (let i = 0; i < 5; i++) settings.names[i + 1] = p[i];
       persistSettings();
       syncNamesUI();
     };
     on('btn-rand-names', 'click', doRandNames);
     on('btn-m-rand-names', 'click', doRandNames);
+    document.querySelectorAll('.seats-btn').forEach(b => b.addEventListener('click', () => {
+      sfx.unlock(); sfx.click();
+      settings.playerCount = normalizePlayerCount(b.dataset.seats);
+      persistSettings();
+      syncSeatsUI();
+    }));
     document.querySelectorAll('.rnd-btn').forEach(b => b.addEventListener('click', () => {
       sfx.unlock(); sfx.click();
       settings.totalRounds = Number(b.dataset.rounds);
@@ -1763,8 +1825,9 @@ function initApp() {
     on('btn-edit-names', 'click', () => { syncNamesUI(); openModal('modal-names'); });
     on('btn-close-names', 'click', () => closeModal('modal-names'));
     on('btn-m-save-names', 'click', () => {
+      const cnt = state.players.length || normalizePlayerCount(settings.playerCount);
       const nextNames = [];
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < cnt; i++) {
         const el = $(`m-name-${i}`);
         const check = validatePlayerName(el ? el.value : '', i === 0 ? 16 : 18);
         if (!check.ok) {
@@ -1774,7 +1837,7 @@ function initApp() {
         }
         nextNames.push(check.cleaned);
       }
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < cnt; i++) {
         settings.names[i] = nextNames[i];
         if (state.players[i]) state.players[i].name = nextNames[i];
       }
@@ -1861,9 +1924,10 @@ function initApp() {
       sfx.unlock();
       sfx.click();
       setPrivateRoomBanner('');
+      const playerCount = normalizePlayerCount(settings.playerCount);
       const rounds = [1, 3, 5].includes(Number(settings.totalRounds)) ? Number(settings.totalRounds) : 3;
       const diff = ['easy', 'medium', 'hard', 'super', 'expert'].includes(state.difficulty) ? state.difficulty : 'medium';
-      await createPrivateRoom({ totalRounds: rounds, botDiff: diff, turnTimerSec: 0 });
+      await createPrivateRoom({ playerCount, totalRounds: rounds, botDiff: diff, turnTimerSec: 0 });
     });
 
     on('btn-pr-join', 'click', () => {
@@ -1925,6 +1989,10 @@ function initApp() {
       if (state.online.roomCode) copyText(buildInviteLink(state.online.roomCode), 'Copied Invite Link!');
     });
 
+    document.querySelectorAll('[data-pr-seats]').forEach(btn => btn.addEventListener('click', () => {
+      sfx.click();
+      sendLobbySettings({ playerCount: normalizePlayerCount(btn.dataset.prSeats) });
+    }));
     document.querySelectorAll('[data-pr-rounds]').forEach(btn => btn.addEventListener('click', () => {
       sfx.click();
       sendLobbySettings({ totalRounds: Number(btn.dataset.prRounds) });
@@ -1969,8 +2037,19 @@ function initApp() {
   } catch (e) { console.error('Private Room init error:', e); }
 
   try {
-    window.addEventListener('resize', () => { if (state.players.length) layoutPlayerHand(); });
-    window.addEventListener('orientationchange', () => setTimeout(() => { if (state.players.length) layoutPlayerHand(); }, 120));
+    let lastWasDesktop = window.innerWidth >= 820;
+    const handleViewportChange = () => {
+      if (!state.players.length) return;
+      const isDesktopNow = window.innerWidth >= 820;
+      if (isDesktopNow !== lastWasDesktop) {
+        lastWasDesktop = isDesktopNow;
+        renderTable();
+      } else {
+        layoutPlayerHand();
+      }
+    };
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('orientationchange', () => setTimeout(handleViewportChange, 120));
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { saveLiveState(); music.pauseForBackground(); }
       else { music.resumeFromBackground(); }

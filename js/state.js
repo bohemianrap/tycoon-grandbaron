@@ -1,6 +1,6 @@
 import {
-  SAVE_KEY, LIVE_KEY, SPEED_MS, CARD_BACKS,
-  migrateBgmId, getLevelInfo, getLadderTierInfo, getAchievementById, pick3Puns
+  SAVE_KEY, LIVE_KEY, SPEED_MS, CARD_BACKS, VALID_PLAYER_COUNTS,
+  migrateBgmId, normalizePlayerCount, getLevelInfo, getLadderTierInfo, getAchievementById, pickNPuns
 } from './config.js';
 import { defaultAvatar, sanitizeAvatar } from './avatar.js';
 import { validatePlayerName } from './nameFilter.js';
@@ -12,11 +12,11 @@ export function emptyMatchBonuses() {
 
 /* ==================== PERSISTENCE & LIVE STATE ==================== */
 export function defaultSettings() {
-  const p = pick3Puns();
+  const p = pickNPuns(5);
   return {
     theme: 'emerald', felt: 'emerald', bgm: 'saloon', musicVol: 0.6, cardBack: 'bullion', cardFront: 'classic',
-    specialArt: true, speed: 'normal', totalRounds: 3, sfxMuted: false, musicOn: true,
-    names: ['YOU', p[0], p[1], p[2]],
+    specialArt: true, speed: 'normal', totalRounds: 3, playerCount: 4, sfxMuted: false, musicOn: true,
+    names: ['YOU', p[0], p[1], p[2], p[3], p[4]],
     profile: {
       xp: 0, bestLevel: 1, devExpertUnlocked: false, devBacksUnlocked: false, devAvatarUnlocked: false,
       achievements: [], equippedBadge: null, tutorialsDone: [],
@@ -73,13 +73,18 @@ export function loadSettings() {
       lad.wins = 0;
       lad.losses = 0;
     }
-    const rawNames = Array.isArray(p.names) && p.names.length === 4 ? p.names : def.names;
-    const cleanNames = rawNames.map((n, idx) => {
-      const check = validatePlayerName(n, idx === 0 ? 16 : 18);
-      return check.ok ? check.cleaned : def.names[idx];
+    const savedNames = Array.isArray(p.names) ? p.names : [];
+    const cleanNames = Array.from({ length: 6 }, (_, idx) => {
+      const candidate = savedNames[idx];
+      if (typeof candidate === 'string' && candidate.trim()) {
+        const check = validatePlayerName(candidate, idx === 0 ? 16 : 18);
+        if (check.ok) return check.cleaned;
+      }
+      return def.names[idx];
     });
     return {
       ...def, ...p,
+      playerCount: normalizePlayerCount(p.playerCount),
       bgm: migrateBgmId(p.bgm),
       musicVol: vol,
       names: cleanNames,
@@ -176,9 +181,10 @@ export function unseenJokers() {
 }
 
 export function nextActive(from) {
-  for (let s = 1; s <= 4; s++) {
-    const i = (from + s) % 4;
-    if (!state.players[i].finished && !state.players[i].bankrupt) return i;
+  const n = state.players.length || 4;
+  for (let s = 1; s <= n; s++) {
+    const i = (from + s) % n;
+    if (state.players[i] && !state.players[i].finished && !state.players[i].bankrupt) return i;
   }
   return -1;
 }
@@ -186,7 +192,7 @@ export function nextActive(from) {
 export function saveLiveState() {
   if (state.tutorialMode) return;
   if (state.online && state.online.active) return;
-  if (!state.players || state.players.length !== 4) return;
+  if (!state.players || !VALID_PLAYER_COUNTS.includes(state.players.length)) return;
   const isSaveable =
     state.phase === 'play' ||
     state.phase === 'exchange' ||

@@ -2430,3 +2430,308 @@ body.tutorial-active #btn-last-trick { display: none !important; }
   50%     { transform: scale(1.05); }
 }
 
+/* ==================== MULTI-SEAT (3P / 5P / 6P) TABLE & CURVED ARC LAYOUTS ==================== */
+#game-screen[data-seats="3"] #opp-mobile-strip {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#game-screen[data-seats="5"] #opp-mobile-strip {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  align-items: start;
+  padding-bottom: 14px;
+  margin-bottom: -10px;
+  position: relative;
+  z-index: 6;
+}
+#game-screen[data-seats="6"] #opp-mobile-strip {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  align-items: start;
+  padding-bottom: 16px;
+  margin-bottom: -10px;
+  position: relative;
+  z-index: 6;
+}
+
+/* Streamlined Vertical Opponent Pods (5P & 6P Mobile) */
+.ai-pod.slim-vert {
+  padding: 4px 3px 3px;
+  border-radius: 9px;
+  gap: 3px;
+  align-items: center;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(0,0,0,0.68) 0%, rgba(0,0,0,0.52) 100%);
+}
+.ai-pod.slim-vert.arc-mid  { transform: translateY(9px); }
+.ai-pod.slim-vert.arc-edge { transform: translateY(20px); }
+.slim-name {
+  width: 100%;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--paper);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 1px;
+}
+.slim-portrait-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.role-letter-badge {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 900;
+  line-height: 1;
+  border: 1.5px solid #0b0d12;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.75);
+  z-index: 4;
+}
+.slim-micro-corner {
+  position: absolute;
+  bottom: -3px;
+  left: -4px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 2px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 7px;
+  font-weight: 900;
+  background: rgba(8,12,20,0.92);
+  border: 1px solid currentColor;
+  z-index: 4;
+}
+.slim-deck-wrap {
+  position: relative;
+  width: 28px;
+  height: 39px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.slim-deck-wrap.has-stack::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate(2.5px, 2px);
+  border-radius: 4px;
+  background: rgba(255,255,255,0.28);
+  border: 1px solid rgba(0,0,0,0.7);
+  z-index: 0;
+}
+.slim-deck-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1.2px solid rgba(255,255,255,0.38);
+  box-shadow: 0 2px 5px rgba(0,0,0,0.7);
+}
+.slim-deck-card.dimmed {
+  opacity: 0.35;
+  filter: grayscale(0.7);
+}
+.slim-count-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.slim-count-num {
+  min-width: 20px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(6, 9, 15, 0.86);
+  border: 1.5px solid var(--seat-color, #fff);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.85);
+  text-shadow: 0 1px 2px #000;
+}
+.slim-status-stamp {
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 7.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  border: 1px solid #000;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.8);
+  white-space: nowrap;
+}
+.slim-score {
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent-alt);
+  opacity: 0.92;
+}
+
+/* Polar Multi-Seat Trick Arena (3P Tri / 5P Pentagon / 6P Hexagon) */
+.arena-geo-guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+#game-screen[data-seats="3"] #cross-arena::before,
+#game-screen[data-seats="5"] #cross-arena::before,
+#game-screen[data-seats="6"] #cross-arena::before {
+  display: none;
+}
+#game-screen[data-seats="5"] #cross-arena,
+#game-screen[data-seats="6"] #cross-arena {
+  width: min(96vw, 352px);
+  height: 240px;
+}
+.cross-arm.arm-polar {
+  transform: translate(-50%, -50%);
+}
+.cross-arm.arm-polar.is-winning {
+  z-index: 30;
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.03);
+}
+.cross-arm.arm-polar.is-prev {
+  z-index: 12;
+  opacity: 0.72;
+  transform: translate(-50%, -50%) scale(0.9);
+}
+.cross-arm.arm-polar.is-winning .arm-cards-wrap {
+  box-shadow: 0 0 0 2.5px var(--arm-color,#ffd100), 0 6px 20px rgba(0,0,0,0.68), 0 0 16px rgba(255,209,0,0.45);
+  background: rgba(0,0,0,0.42);
+}
+.p-card.center-card.mini-radial { width: 44px; height: 64px; }
+.p-card.center-card.mini-radial .card-corner-idx .rk { font-size: 9.5px; }
+.p-card.center-card.mini-radial .card-corner-idx .st { font-size: 8px; }
+
+.fly-polar { animation: fpolar 0.24s ease-out both; }
+@keyframes fpolar { from { opacity: 0; transform: scale(0.84); } to { opacity: 1; transform: scale(1); } }
+
+/* Desktop / Tablet Landscape Multi-Seat Arc & Enlarged Playfield Cards */
+@media (min-width: 820px) {
+  #game-screen[data-seats="3"] #desk-top { display: none; }
+  #game-screen[data-seats="5"] #desk-top {
+    gap: 44px;
+    align-items: flex-start;
+  }
+  #game-screen[data-seats="6"] #desk-top {
+    gap: 16px;
+    align-items: flex-start;
+  }
+  #game-screen[data-seats="5"] #desk-top .ai-pod { width: 198px; }
+  #game-screen[data-seats="6"] #desk-top .ai-pod { width: 184px; }
+  #game-screen[data-seats="6"] #desk-top .ai-pod:first-child,
+  #game-screen[data-seats="6"] #desk-top .ai-pod:last-child {
+    transform: translateY(12px);
+  }
+  #game-screen[data-seats="5"] #arena-row,
+  #game-screen[data-seats="6"] #arena-row {
+    grid-template-columns: 184px 1fr 184px;
+    gap: 8px;
+  }
+  #game-screen[data-seats="5"] #desk-left,
+  #game-screen[data-seats="5"] #desk-right {
+    margin-top: 26px;
+  }
+  #game-screen[data-seats="6"] #desk-left,
+  #game-screen[data-seats="6"] #desk-right {
+    margin-top: 32px;
+  }
+  #game-screen[data-seats="3"] #cross-arena,
+  #game-screen[data-seats="4"] #cross-arena {
+    width: 472px;
+    height: 274px;
+  }
+  #game-screen[data-seats="5"] #cross-arena,
+  #game-screen[data-seats="6"] #cross-arena {
+    width: 526px;
+    height: 274px;
+  }
+  .p-card.center-card { width: 72px; height: 104px; }
+  .p-card.center-card .card-corner-idx .rk { font-size: 12.5px; }
+  .p-card.center-card .card-corner-idx .st { font-size: 10.5px; }
+  .p-card.center-card.mini-radial { width: 64px; height: 93px; }
+  .p-card.center-card.mini-radial .card-corner-idx .rk { font-size: 11.5px; }
+  .p-card.center-card.mini-radial .card-corner-idx .st { font-size: 9.5px; }
+}
+
+/* ==================== PHONE LANDSCAPE ROTATE GUARD (<500px TALL ONLY) ==================== */
+#rotate-guard {
+  display: none;
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9400;
+  background: radial-gradient(circle at 50% 45%, var(--surface-alt) 0%, var(--bg-edge) 85%);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  gap: 10px;
+}
+.rotate-icon-box {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  border: 2px solid var(--border-accent);
+  background: rgba(0,0,0,0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-alt);
+  box-shadow: 0 8px 22px rgba(0,0,0,0.55);
+}
+.rotate-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--accent-alt);
+}
+.rotate-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--paper);
+  opacity: 0.88;
+  max-width: 400px;
+  line-height: 1.45;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  body.mode-game #rotate-guard {
+    display: flex;
+    pointer-events: auto;
+  }
+}
+
+

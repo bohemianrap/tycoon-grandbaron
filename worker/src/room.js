@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
-  ROLE_META, ACHIEVEMENTS, pick3Puns
+  VALID_PLAYER_COUNTS, ACHIEVEMENTS,
+  normalizePlayerCount, getSeatRules, getRolePoints, getRoleRankOrder, pickNPuns
 } from '../../js/config.js';
 import {
   createDeck, cardStr, is3D, analyzeCombo, canBeat
@@ -82,12 +83,14 @@ function sanitizeProfile(raw, seatIdx) {
 }
 
 function sanitizeSettings(raw, prev = null) {
-  const base = prev || { totalRounds: 3, botDiff: 'medium', turnTimerSec: 0 };
-  if (!raw || typeof raw !== 'object') return base;
+  const base = prev || { playerCount: 4, totalRounds: 3, botDiff: 'medium', turnTimerSec: 0 };
+  const baseCount = normalizePlayerCount(base.playerCount);
+  if (!raw || typeof raw !== 'object') return { ...base, playerCount: baseCount };
+  const playerCount = VALID_PLAYER_COUNTS.includes(Number(raw.playerCount)) ? Number(raw.playerCount) : baseCount;
   const totalRounds = VALID_ROUNDS.has(Number(raw.totalRounds)) ? Number(raw.totalRounds) : base.totalRounds;
   const botDiff = VALID_DIFFS.has(raw.botDiff) ? raw.botDiff : base.botDiff;
   const turnTimerSec = VALID_TIMERS.has(Number(raw.turnTimerSec)) ? Number(raw.turnTimerSec) : base.turnTimerSec;
-  return { totalRounds, botDiff, turnTimerSec };
+  return { playerCount, totalRounds, botDiff, turnTimerSec };
 }
 
 function emptySeat(seatIdx) {
@@ -116,22 +119,24 @@ function emptySeat(seatIdx) {
 
 function createInitialRoom(code, initialSettings) {
   const now = Date.now();
+  const settings = sanitizeSettings(initialSettings);
+  const n = settings.playerCount;
   return {
     code,
     phase: 'lobby', // lobby | exchange | play | roundEnd | matchEnd
     hostSeat: 0,
-    settings: sanitizeSettings(initialSettings),
-    seats: [0, 1, 2, 3].map(emptySeat),
+    settings,
+    seats: Array.from({ length: n }, (_, i) => emptySeat(i)),
     round: 1,
     isFirstMoveOfRound: true,
     isRev: false,
-    prevRoles: ['commoner', 'commoner', 'commoner', 'commoner'],
+    prevRoles: Array(n).fill('commoner'),
     turnIdx: 0,
     tablePlay: null,
-    trickPlays: [null, null, null, null],
+    trickPlays: Array(n).fill(null),
     lastTrickRecord: null,
     lastPlayerId: null,
-    passed: [false, false, false, false],
+    passed: Array(n).fill(false),
     finishOrder: [],
     playedCards: [],
     exchange: null,
@@ -224,17 +229,19 @@ export class TycoonRoom extends DurableObject {
     if (r.phase === 'exchange' && r.exchange) {
       const ex = r.exchange;
       const myRole = r.prevRoles[seatIdx];
+      const hasRP = ex.riSeat >= 0 && ex.poSeat >= 0;
       const waitingFor = [];
-      if (!ex.tyDone) waitingFor.push(r.seats[ex.tySeat].name);
-      if (!ex.riDone) waitingFor.push(r.seats[ex.riSeat].name);
+      if (!ex.tyDone && ex.tySeat >= 0) waitingFor.push(r.seats[ex.tySeat].name);
+      if (hasRP && !ex.riDone) waitingFor.push(r.seats[ex.riSeat].name);
 
       if (seatIdx === ex.tySeat && !ex.tyDone) {
         myExchange = { role: 'tycoon', need: 2, received: ex.beToTy, waiting: false, waitingFor };
-      } else if (seatIdx === ex.riSeat && !ex.riDone) {
+      } else if (hasRP && seatIdx === ex.riSeat && !ex.riDone) {
         myExchange = { role: 'rich', need: 1, received: ex.poToRi, waiting: false, waitingFor };
       } else {
-        const gave = seatIdx === ex.beSeat ? ex.beToTy : (seatIdx === ex.poSeat ? ex.poToRi : []);
-        myExchange = { role: myRole, need: 0, gave, waiting: true, waitingFor };
+        const isParticipant = seatIdx === ex.tySeat || seatIdx === ex.beSeat || (hasRP && (seatIdx === ex.riSeat || seatIdx === ex.poSeat));
+        const gave = seatIdx === ex.beSeat ? ex.beToTy : (hasRP && seatIdx === ex.poSeat ? ex.poToRi : []);
+        myExchange = { role: myRole, need: 0, gave, neutral: !isParticipant, waiting: true, waitingFor };
       }
     }
 
@@ -339,7 +346,7 @@ export class TycoonRoom extends DurableObject {
         await this.handleUpdateProfile(seatIdx, msg.profile);
         break;
       case 'update_settings':
-        await this.handleUpdateSettings(seatIdx, msg.settings);
+        await this.handleUpdateSettings(ws, seatIdx, msg.settings);
         break;
       case 'toggle_ready':
         await this.handleToggleReady(seatIdx, msg.ready);
@@ -476,10 +483,11 @@ export class TycoonRoom extends DurableObject {
 
     const freeSeat = this.room.seats.find(s => !s.occupied);
     if (!freeSeat) {
+      const cap = this.room.seats.length;
       this.sendTo(ws, {
         type: 'error',
         code: 'ROOM_FULL',
-        message: 'This room is already full (4/4 players).'
+        message: `This room is already full (${cap}/${cap} players).`
       });
       try { ws.close(1000, 'Room full'); } catch {}
       return;
@@ -504,20 +512,56 @@ export class TycoonRoom extends DurableObject {
     if (humanCountBefore === 0) {
       this.room.hostSeat = freeSeat.seatIdx;
       if (msg.settings) {
-        this.room.settings = sanitizeSettings(msg.settings, this.room.settings);
+        const nextSettings = sanitizeSettings(msg.settings, this.room.settings);
+        this.room.settings = nextSettings;
+        if (nextSettings.playerCount !== this.room.seats.length) {
+          this.resizeLobbySeats(nextSettings.playerCount);
+        }
       }
     }
 
-    ws.serializeAttachment({ seatIdx: freeSeat.seatIdx, sessionToken: token, roomCode: code });
+    const assignedSeat = this.room.seats.find(s => s.sessionToken === token) || freeSeat;
+    ws.serializeAttachment({ seatIdx: assignedSeat.seatIdx, sessionToken: token, roomCode: code });
     await this.saveRoom();
     this.sendTo(ws, {
       type: 'joined',
       roomCode: code,
-      seatIdx: freeSeat.seatIdx,
+      seatIdx: assignedSeat.seatIdx,
       sessionToken: token,
       reconnected: false
     });
     this.broadcastState();
+  }
+
+  resizeLobbySeats(nextCount) {
+    const r = this.room;
+    const target = normalizePlayerCount(nextCount);
+    const humans = r.seats.filter(s => s.occupied && s.isHuman);
+    if (target < humans.length) {
+      return {
+        ok: false,
+        message: `Cannot shrink table to ${target}P while ${humans.length} players are in the room.`
+      };
+    }
+    const oldToNew = new Map();
+    const newSeats = Array.from({ length: target }, (_, idx) => emptySeat(idx));
+    humans.forEach((h, newIdx) => {
+      oldToNew.set(h.seatIdx, newIdx);
+      newSeats[newIdx] = { ...h, id: newIdx, seatIdx: newIdx };
+    });
+    r.seats = newSeats;
+    r.hostSeat = oldToNew.has(r.hostSeat) ? oldToNew.get(r.hostSeat) : 0;
+    r.prevRoles = Array(target).fill('commoner');
+    r.trickPlays = Array(target).fill(null);
+    r.passed = Array(target).fill(false);
+
+    for (const sock of this.ctx.getWebSockets()) {
+      const sAtt = sock.deserializeAttachment();
+      if (sAtt && typeof sAtt.seatIdx === 'number' && oldToNew.has(sAtt.seatIdx)) {
+        sock.serializeAttachment({ ...sAtt, seatIdx: oldToNew.get(sAtt.seatIdx) });
+      }
+    }
+    return { ok: true };
   }
 
   async handleUpdateProfile(seatIdx, profile) {
@@ -534,10 +578,18 @@ export class TycoonRoom extends DurableObject {
     this.broadcastState();
   }
 
-  async handleUpdateSettings(seatIdx, rawSettings) {
+  async handleUpdateSettings(ws, seatIdx, rawSettings) {
     if (this.room.phase !== 'lobby') return;
     if (seatIdx !== this.room.hostSeat) return;
-    this.room.settings = sanitizeSettings(rawSettings, this.room.settings);
+    const nextSettings = sanitizeSettings(rawSettings, this.room.settings);
+    if (nextSettings.playerCount !== this.room.seats.length) {
+      const res = this.resizeLobbySeats(nextSettings.playerCount);
+      if (!res.ok) {
+        this.sendTo(ws, { type: 'error', code: 'TOO_MANY_PLAYERS', message: res.message });
+        return;
+      }
+    }
+    this.room.settings = nextSettings;
     await this.saveRoom();
     this.broadcastState();
   }
@@ -596,8 +648,9 @@ export class TycoonRoom extends DurableObject {
       return;
     }
 
-    // Fill any empty seats (1 or 2 seats in a 2- or 3-player game) with AI bots
-    const botNames = pick3Puns();
+    // Fill any empty seats with AI bots
+    const n = this.room.seats.length;
+    const botNames = pickNPuns(n);
     let botIdx = 0;
     this.room.seats.forEach((s, i) => {
       s.score = 0;
@@ -620,24 +673,42 @@ export class TycoonRoom extends DurableObject {
     });
 
     this.room.round = 1;
-    this.room.prevRoles = ['commoner', 'commoner', 'commoner', 'commoner'];
+    this.room.prevRoles = Array(n).fill('commoner');
     this.room.ranked = null;
     this.startRound();
     await this.saveRoom();
     this.broadcastState();
   }
 
+  buildDealOrder(n, prevRoles) {
+    const rules = getSeatRules(n);
+    const used = new Set();
+    const order = [];
+    for (const role of rules.finishRoles) {
+      const idx = prevRoles.findIndex((pr, i) => pr === role && !used.has(i));
+      if (idx >= 0) {
+        order.push(idx);
+        used.add(idx);
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      if (!used.has(i)) order.push(i);
+    }
+    return order;
+  }
+
   startRound() {
     const r = this.room;
+    const n = r.seats.length;
     r.pendingAction = null;
     r.turnDeadline = null;
     r.isFirstMoveOfRound = true;
     r.isRev = false;
     r.tablePlay = null;
-    r.trickPlays = [null, null, null, null];
+    r.trickPlays = Array(n).fill(null);
     r.lastTrickRecord = null;
     r.lastPlayerId = null;
-    r.passed = [false, false, false, false];
+    r.passed = Array(n).fill(false);
     r.finishOrder = [];
     r.playedCards = [];
     r.exchange = null;
@@ -651,15 +722,11 @@ export class TycoonRoom extends DurableObject {
     });
 
     const deck = cryptoShuffle(createDeck());
-    let dealOrder = [0, 1, 2, 3];
-    if (r.round > 1) {
-      dealOrder = ['tycoon', 'rich', 'poor', 'beggar'].map(role => {
-        const idx = r.prevRoles.findIndex(pr => pr === role);
-        return idx >= 0 ? idx : 0;
-      });
-    }
+    const dealOrder = r.round > 1
+      ? this.buildDealOrder(n, r.prevRoles)
+      : Array.from({ length: n }, (_, i) => i);
     deck.forEach((card, i) => {
-      r.seats[dealOrder[i % 4]].hand.push(card);
+      r.seats[dealOrder[i % n]].hand.push(card);
     });
 
     if (r.round === 1) {
@@ -690,20 +757,24 @@ export class TycoonRoom extends DurableObject {
 
   beginExchange() {
     const r = this.room;
+    const rules = getSeatRules(r.seats.length);
     const tySeat = r.prevRoles.findIndex(role => role === 'tycoon');
-    const riSeat = r.prevRoles.findIndex(role => role === 'rich');
-    const poSeat = r.prevRoles.findIndex(role => role === 'poor');
+    const rawRi = r.prevRoles.findIndex(role => role === 'rich');
+    const rawPo = r.prevRoles.findIndex(role => role === 'poor');
     const beSeat = r.prevRoles.findIndex(role => role === 'beggar');
+    const hasRP = rules.hasRichPoor && rawRi >= 0 && rawPo >= 0;
+    const riSeat = hasRP ? rawRi : -1;
+    const poSeat = hasRP ? rawPo : -1;
 
     const beToTy = this.popBest(r.seats[beSeat], 2);
-    const poToRi = this.popBest(r.seats[poSeat], 1);
+    const poToRi = hasRP ? this.popBest(r.seats[poSeat], 1) : [];
     r.seats[tySeat].hand.push(...beToTy);
-    r.seats[riSeat].hand.push(...poToRi);
+    if (hasRP) r.seats[riSeat].hand.push(...poToRi);
 
     r.exchange = {
       tySeat, riSeat, poSeat, beSeat,
       beToTy, poToRi,
-      tyDone: false, riDone: false,
+      tyDone: false, riDone: !hasRP,
       tyGiven: null, riGiven: null
     };
     r.phase = 'exchange';
@@ -714,11 +785,11 @@ export class TycoonRoom extends DurableObject {
     const r = this.room;
     if (r.phase !== 'exchange' || !r.exchange) return;
     const ex = r.exchange;
-    if (!ex.tyDone && r.seats[ex.tySeat].isBot) {
+    if (!ex.tyDone && ex.tySeat >= 0 && r.seats[ex.tySeat].isBot) {
       ex.tyGiven = this.popBotWorst(r.seats[ex.tySeat], 2);
       ex.tyDone = true;
     }
-    if (!ex.riDone && r.seats[ex.riSeat].isBot) {
+    if (!ex.riDone && ex.riSeat >= 0 && r.seats[ex.riSeat].isBot) {
       ex.riGiven = this.popBotWorst(r.seats[ex.riSeat], 1);
       ex.riDone = true;
     }
@@ -733,8 +804,8 @@ export class TycoonRoom extends DurableObject {
     const r = this.room;
     const ex = r.exchange;
     if (!ex) return;
-    if (ex.tyGiven) r.seats[ex.beSeat].hand.push(...ex.tyGiven);
-    if (ex.riGiven) r.seats[ex.poSeat].hand.push(...ex.riGiven);
+    if (ex.tyGiven && ex.beSeat >= 0) r.seats[ex.beSeat].hand.push(...ex.tyGiven);
+    if (ex.riGiven && ex.poSeat >= 0) r.seats[ex.poSeat].hand.push(...ex.riGiven);
     const beName = r.seats[ex.beSeat].name;
     r.exchange = null;
     r.turnIdx = ex.beSeat;
@@ -753,7 +824,7 @@ export class TycoonRoom extends DurableObject {
     if (r.phase !== 'exchange' || !r.exchange) return;
     const ex = r.exchange;
     const isTy = seatIdx === ex.tySeat && !ex.tyDone;
-    const isRi = seatIdx === ex.riSeat && !ex.riDone;
+    const isRi = ex.riSeat >= 0 && seatIdx === ex.riSeat && !ex.riDone;
     if (!isTy && !isRi) return;
 
     const need = isTy ? 2 : 1;
@@ -789,8 +860,9 @@ export class TycoonRoom extends DurableObject {
   }
 
   nextActive(from) {
-    for (let s = 1; s <= 4; s++) {
-      const i = (from + s) % 4;
+    const n = this.room.seats.length || 4;
+    for (let s = 1; s <= n; s++) {
+      const i = (from + s) % n;
       const p = this.room.seats[i];
       if (!p.finished && !p.bankrupt) return i;
     }
@@ -824,9 +896,9 @@ export class TycoonRoom extends DurableObject {
     } else if (r.phase === 'exchange' && r.exchange) {
       const ex = r.exchange;
       const pendingSeats = [];
-      if (!ex.tyDone) pendingSeats.push(ex.tySeat);
-      if (!ex.riDone) pendingSeats.push(ex.riSeat);
-      const anyDisconnected = pendingSeats.some(s => r.seats[s].isHuman && !connected.has(s));
+      if (!ex.tyDone && ex.tySeat >= 0) pendingSeats.push(ex.tySeat);
+      if (!ex.riDone && ex.riSeat >= 0) pendingSeats.push(ex.riSeat);
+      const anyDisconnected = pendingSeats.some(s => r.seats[s]?.isHuman && !connected.has(s));
       if (anyDisconnected) {
         r.turnDeadline = Date.now() + DISCONNECT_TAKEOVER_MS;
       } else if (r.settings.turnTimerSec > 0) {
@@ -892,6 +964,8 @@ export class TycoonRoom extends DurableObject {
 
   executePlay(pid, combo) {
     const r = this.room;
+    const n = r.seats.length;
+    const rules = getSeatRules(n);
     const p = r.seats[pid];
     r.isFirstMoveOfRound = false;
     r.turnDeadline = null;
@@ -932,22 +1006,20 @@ export class TycoonRoom extends DurableObject {
       r.finishOrder.push(pid);
       events.push({ kind: 'speech', seatIdx: pid, text: 'OUT!' });
       if (r.finishOrder.length === 1) {
-        p.roundRole = 'tycoon';
+        p.roundRole = rules.finishRoles[0];
         if (r.round > 1) {
           const defTy = r.prevRoles.findIndex(role => role === 'tycoon');
           if (defTy >= 0 && defTy !== pid && !r.seats[defTy].finished) {
             const dt = r.seats[defTy];
             dt.bankrupt = true;
-            dt.roundRole = 'beggar';
+            dt.roundRole = rules.finishRoles[n - 1];
             r.playedCards.push(...dt.hand);
             dt.hand = [];
             events.push({ kind: 'bankrupt', seatIdx: defTy, bySeatIdx: pid, text: `${dt.name} is BANKRUPT!` });
           }
         }
-      } else if (r.finishOrder.length === 2) {
-        p.roundRole = 'rich';
-      } else if (r.finishOrder.length === 3) {
-        p.roundRole = 'poor';
+      } else {
+        p.roundRole = rules.finishRoles[Math.min(r.finishOrder.length - 1, n - 1)];
       }
     }
 
@@ -956,7 +1028,8 @@ export class TycoonRoom extends DurableObject {
     const active = r.seats.filter(pl => !pl.finished && !pl.bankrupt);
     if (active.length <= 1) {
       if (active.length === 1) {
-        active[0].roundRole = r.seats.some(pl => pl.bankrupt) ? 'poor' : 'beggar';
+        const anyBankrupt = r.seats.some(pl => pl.bankrupt);
+        active[0].roundRole = rules.finishRoles[anyBankrupt ? Math.max(0, n - 2) : n - 1];
         active[0].finished = true;
         r.finishOrder.push(active[0].seatIdx);
       }
@@ -976,6 +1049,7 @@ export class TycoonRoom extends DurableObject {
 
   executePass(pid) {
     const r = this.room;
+    const n = r.seats.length;
     r.passed[pid] = true;
     r.turnDeadline = null;
     this.broadcastEvent({ kind: 'pass', seatIdx: pid });
@@ -992,7 +1066,7 @@ export class TycoonRoom extends DurableObject {
 
     let nx = this.nextActive(pid);
     let g = 0;
-    while (r.passed[nx] && g < 4) {
+    while (r.passed[nx] && g < n) {
       nx = this.nextActive(nx);
       g++;
     }
@@ -1023,13 +1097,13 @@ export class TycoonRoom extends DurableObject {
 
   finishRound() {
     const r = this.room;
+    const n = r.seats.length;
     r.pendingAction = null;
     r.turnDeadline = null;
     const isFinal = r.round >= r.settings.totalRounds;
-    const rOrder = { tycoon: 0, rich: 1, poor: 2, beggar: 3 };
 
     r.seats.forEach((p, i) => {
-      p.score += ROLE_META[p.roundRole]?.pts ?? 0;
+      p.score += getRolePoints(p.roundRole, n);
       r.prevRoles[i] = p.roundRole;
     });
 
@@ -1042,14 +1116,14 @@ export class TycoonRoom extends DurableObject {
       avatar: p.avatar,
       role: p.roundRole,
       bankrupt: p.bankrupt,
-      pts: ROLE_META[p.roundRole]?.pts ?? 0,
+      pts: getRolePoints(p.roundRole, n),
       total: p.score
     }));
 
     if (isFinal) {
-      ranked.sort((a, b) => (b.total !== a.total ? b.total - a.total : rOrder[a.role] - rOrder[b.role]));
+      ranked.sort((a, b) => (b.total !== a.total ? b.total - a.total : getRoleRankOrder(a.role, n) - getRoleRankOrder(b.role, n)));
     } else {
-      ranked.sort((a, b) => rOrder[a.role] - rOrder[b.role]);
+      ranked.sort((a, b) => getRoleRankOrder(a.role, n) - getRoleRankOrder(b.role, n));
     }
 
     r.ranked = ranked;
@@ -1081,15 +1155,16 @@ export class TycoonRoom extends DurableObject {
     if (r.phase !== 'matchEnd') return;
     if (seatIdx !== r.hostSeat) return;
 
+    const n = r.seats.length;
     const connected = this.getConnectedSeatSet();
     r.phase = 'lobby';
     r.round = 1;
     r.isRev = false;
     r.tablePlay = null;
-    r.trickPlays = [null, null, null, null];
+    r.trickPlays = Array(n).fill(null);
     r.lastTrickRecord = null;
     r.lastPlayerId = null;
-    r.passed = [false, false, false, false];
+    r.passed = Array(n).fill(false);
     r.finishOrder = [];
     r.playedCards = [];
     r.exchange = null;
@@ -1146,13 +1221,14 @@ export class TycoonRoom extends DurableObject {
       changed = true;
 
       if (act.type === 'clear_pile') {
+        const n = r.seats.length;
         r.lastTrickRecord = {
           reason: act.reason,
           plays: r.trickPlays.map((pl, i) => pl ? { name: r.seats[i].name, label: pl.label } : null).filter(Boolean)
         };
         r.tablePlay = null;
-        r.trickPlays = [null, null, null, null];
-        r.passed = [false, false, false, false];
+        r.trickPlays = Array(n).fill(null);
+        r.passed = Array(n).fill(false);
         r.turnIdx = act.nextTurnSeat;
         this.scheduleTurnAfterChange();
       } else if (act.type === 'finish_round') {
@@ -1177,11 +1253,11 @@ export class TycoonRoom extends DurableObject {
         }
       } else if (r.phase === 'exchange' && r.exchange) {
         const ex = r.exchange;
-        if (!ex.tyDone) {
+        if (!ex.tyDone && ex.tySeat >= 0) {
           ex.tyGiven = this.popBotWorst(r.seats[ex.tySeat], 2);
           ex.tyDone = true;
         }
-        if (!ex.riDone) {
+        if (!ex.riDone && ex.riSeat >= 0) {
           ex.riGiven = this.popBotWorst(r.seats[ex.riSeat], 1);
           ex.riDone = true;
         }

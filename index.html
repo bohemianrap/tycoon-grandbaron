@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/themes.css?v=24" />
-<link rel="stylesheet" href="./css/main.css?v=24" />
+<link rel="stylesheet" href="./css/themes.css?v=25" />
+<link rel="stylesheet" href="./css/main.css?v=25" />
 </head>
 <body class="mode-title" data-theme="emerald" data-felt="emerald">
 
@@ -83,7 +83,7 @@
             </svg>
           </span>
           <span class="big-btn-label font-display">PLAY</span>
-          <span id="home-play-meta" class="big-btn-tag">Medium • Bo3</span>
+          <span id="home-play-meta" class="big-btn-tag">4P • Medium • Bo3</span>
         </button>
 
         <button id="btn-title-ladder" type="button" class="big-btn throne">
@@ -111,7 +111,7 @@
           </span>
           <span class="char-wide-body">
             <span class="big-btn-label font-display">PRIVATE ROOM</span>
-            <span id="home-private-meta" class="big-btn-tag">2–4 Players • Invite Code Only</span>
+            <span id="home-private-meta" class="big-btn-tag">2–6 Players • Invite Code Only</span>
           </span>
           <span class="private-wide-pill">CODE ›</span>
         </button>
@@ -165,7 +165,7 @@
           <button id="btn-title-rules" type="button" class="rules-pill-btn">? How to Play</button>
           <button id="btn-title-tutorials" type="button" class="rules-pill-btn accent">▶ Tutorials</button>
         </div>
-        <div id="build-stamp" class="build-stamp">Build #24</div>
+        <div id="build-stamp" class="build-stamp">Build #25</div>
       </footer>
     </div>
   </section>
@@ -201,6 +201,31 @@
 
         <div class="setup-block">
           <div class="setup-block-head">
+            <span class="section-label">Table Size (Players)</span>
+            <span id="seats-desc" style="font-size:11px;color:var(--muted);">Classic 4P • 14/14/13/13 cards</span>
+          </div>
+          <div class="grid-4" id="title-seats-btns">
+            <button type="button" data-seats="3" class="lux-btn seats-btn round-choice">
+              <span class="round-choice-main">3 Players</span>
+              <span class="round-choice-sub">18 Cards Each</span>
+            </button>
+            <button type="button" data-seats="4" class="lux-btn seats-btn round-choice gold">
+              <span class="round-choice-main">4 Players</span>
+              <span class="round-choice-sub">Classic P5R</span>
+            </button>
+            <button type="button" data-seats="5" class="lux-btn seats-btn round-choice">
+              <span class="round-choice-main">5 Players</span>
+              <span class="round-choice-sub">11 Cards • Arc</span>
+            </button>
+            <button type="button" data-seats="6" class="lux-btn seats-btn round-choice">
+              <span class="round-choice-main">6 Players</span>
+              <span class="round-choice-sub">9 Cards • Arc</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setup-block">
+          <div class="setup-block-head">
             <span class="section-label">Match Length (Best of X)</span>
             <span style="font-size:11px;color:var(--muted);">Highest total score wins the table</span>
           </div>
@@ -228,14 +253,16 @@
               <button id="btn-rand-names" type="button" class="lux-btn cyan" style="padding:5px 10px;font-size:10px;">🎲 Randomize Names</button>
             </div>
           </div>
-          <div class="grid-4">
-            <div class="play-you-slot">
+          <div class="grid-3" id="play-roster-grid">
+            <div class="play-you-slot" data-roster-slot="0">
               <div id="play-avatar-preview" class="play-avatar-preview"></div>
               <div style="flex:1;min-width:0;"><label for="name-0" style="font-size:10px;color:var(--muted);font-weight:700;">YOU</label><input id="name-0" class="lux-input" type="text" maxlength="16" /></div>
             </div>
-            <div><label for="name-1" style="font-size:10px;color:#38bdf8;font-weight:700;">WEST AI</label><input id="name-1" class="lux-input" type="text" maxlength="18" /></div>
-            <div><label for="name-2" style="font-size:10px;color:#fde047;font-weight:700;">NORTH AI</label><input id="name-2" class="lux-input" type="text" maxlength="18" /></div>
-            <div><label for="name-3" style="font-size:10px;color:#f472b6;font-weight:700;">EAST AI</label><input id="name-3" class="lux-input" type="text" maxlength="18" /></div>
+            <div data-roster-slot="1"><label for="name-1" style="font-size:10px;color:#38bdf8;font-weight:700;">AI SEAT 2</label><input id="name-1" class="lux-input" type="text" maxlength="18" /></div>
+            <div data-roster-slot="2"><label for="name-2" style="font-size:10px;color:#fde047;font-weight:700;">AI SEAT 3</label><input id="name-2" class="lux-input" type="text" maxlength="18" /></div>
+            <div data-roster-slot="3"><label for="name-3" style="font-size:10px;color:#f472b6;font-weight:700;">AI SEAT 4</label><input id="name-3" class="lux-input" type="text" maxlength="18" /></div>
+            <div data-roster-slot="4" style="display:none;"><label for="name-4" style="font-size:10px;color:#fb923c;font-weight:700;">AI SEAT 5</label><input id="name-4" class="lux-input" type="text" maxlength="18" /></div>
+            <div data-roster-slot="5" style="display:none;"><label for="name-5" style="font-size:10px;color:#c084fc;font-weight:700;">AI SEAT 6</label><input id="name-5" class="lux-input" type="text" maxlength="18" /></div>
           </div>
         </div>
 
@@ -410,7 +437,21 @@
 </main>
 
 <!-- ==================== SCREEN 2: GAME TABLE ==================== -->
-<main id="game-screen">
+<main id="game-screen" data-seats="4">
+  <!-- Rotate-to-Portrait Guard (short phone landscape only; tablets & desktops play full landscape) -->
+  <div id="rotate-guard" role="dialog" aria-label="Rotate device to portrait">
+    <div class="rotate-icon-box" aria-hidden="true">
+      <svg viewBox="0 0 36 36" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="11" y="5" width="14" height="24" rx="2.5"/>
+        <line x1="16" y1="25.5" x2="20" y2="25.5"/>
+        <path d="M5 17 A12 12 0 0 1 9 8"/>
+        <polyline points="5,9 9,8 8,12"/>
+      </svg>
+    </div>
+    <h3 class="font-display rotate-title">ROTATE TO PORTRAIT</h3>
+    <p class="rotate-sub">Phones play best in Portrait so your hand and table stay crisp. Tablets &amp; desktops enjoy full Landscape.</p>
+  </div>
+
   <header class="game-header">
     <div class="game-hdr-left">
       <span id="hud-round" class="hud-pill">R1/3</span>
@@ -437,9 +478,12 @@
       <div id="desk-left"></div>
       <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;">
         <div id="cross-arena">
+          <div id="arena-geo-guide" class="arena-geo-guide" aria-hidden="true"></div>
           <div id="arm-2" class="cross-arm arm-north"></div>
           <div id="arm-1" class="cross-arm arm-west"></div>
           <div id="arm-3" class="cross-arm arm-east"></div>
+          <div id="arm-4" class="cross-arm"></div>
+          <div id="arm-5" class="cross-arm"></div>
           <div id="arm-0" class="cross-arm arm-south"></div>
           <div id="pile-empty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:20;">
             <div id="pile-callout" class="hud-pill" style="background:rgba(0,0,0,0.72);">DEALING...</div>
@@ -596,10 +640,12 @@
   <div class="lux-modal-card" style="max-width:420px;">
     <div class="modal-head"><h3>Edit Table Names</h3><button id="btn-close-names" type="button" class="close-x">✕</button></div>
     <div style="display:flex;flex-direction:column;gap:8px;">
-      <div><label style="font-size:10px;color:var(--muted);font-weight:700;">YOU</label><input id="m-name-0" class="lux-input" type="text" maxlength="16" /></div>
-      <div><label style="font-size:10px;color:#38bdf8;font-weight:700;">WEST AI</label><input id="m-name-1" class="lux-input" type="text" maxlength="18" /></div>
-      <div><label style="font-size:10px;color:#fde047;font-weight:700;">NORTH AI</label><input id="m-name-2" class="lux-input" type="text" maxlength="18" /></div>
-      <div><label style="font-size:10px;color:#f472b6;font-weight:700;">EAST AI</label><input id="m-name-3" class="lux-input" type="text" maxlength="18" /></div>
+      <div data-modal-roster-slot="0"><label style="font-size:10px;color:var(--muted);font-weight:700;">YOU</label><input id="m-name-0" class="lux-input" type="text" maxlength="16" /></div>
+      <div data-modal-roster-slot="1"><label style="font-size:10px;color:#38bdf8;font-weight:700;">AI SEAT 2</label><input id="m-name-1" class="lux-input" type="text" maxlength="18" /></div>
+      <div data-modal-roster-slot="2"><label style="font-size:10px;color:#fde047;font-weight:700;">AI SEAT 3</label><input id="m-name-2" class="lux-input" type="text" maxlength="18" /></div>
+      <div data-modal-roster-slot="3"><label style="font-size:10px;color:#f472b6;font-weight:700;">AI SEAT 4</label><input id="m-name-3" class="lux-input" type="text" maxlength="18" /></div>
+      <div data-modal-roster-slot="4" style="display:none;"><label style="font-size:10px;color:#fb923c;font-weight:700;">AI SEAT 5</label><input id="m-name-4" class="lux-input" type="text" maxlength="18" /></div>
+      <div data-modal-roster-slot="5" style="display:none;"><label style="font-size:10px;color:#c084fc;font-weight:700;">AI SEAT 6</label><input id="m-name-5" class="lux-input" type="text" maxlength="18" /></div>
     </div>
     <div style="display:flex;justify-content:space-between;margin-top:14px;">
       <button id="btn-m-rand-names" type="button" class="lux-btn cyan">Randomize</button>
@@ -683,7 +729,7 @@
   <div class="lux-modal-card" style="max-width:580px;">
     <div class="modal-head">
       <div>
-        <div id="pr-sub-kicker" style="font-size:10px;font-weight:700;letter-spacing:0.16em;color:#38bdf8;">PRIVATE INVITE TABLE • 2–4 PLAYERS</div>
+        <div id="pr-sub-kicker" style="font-size:10px;font-weight:700;letter-spacing:0.16em;color:#38bdf8;">PRIVATE INVITE TABLE • 2–6 PLAYERS</div>
         <h3 id="pr-modal-title">Private Room</h3>
       </div>
       <button id="btn-close-private-room" type="button" class="close-x">✕</button>
@@ -706,7 +752,7 @@
       <div class="pr-entry-grid">
         <div class="pr-action-box">
           <div class="section-label" style="margin-bottom:4px;">Host a New Table</div>
-          <p style="font-size:11.5px;color:var(--muted);margin:0 0 12px;line-height:1.4;">Creates a private 6-letter code. Share it with 1–3 friends. Empty seats auto-fill with AI bots.</p>
+          <p style="font-size:11.5px;color:var(--muted);margin:0 0 12px;line-height:1.4;">Creates a private 6-letter code for 3–6 seat tables. Share it with 1–5 friends; empty seats auto-fill with AI bots.</p>
           <button id="btn-pr-create" type="button" class="lux-btn gold" style="width:100%;padding:11px 14px;font-size:13px;">CREATE PRIVATE ROOM</button>
         </div>
 
@@ -738,7 +784,7 @@
       </details>
     </div>
 
-    <!-- LOBBY VIEW: 4 SEATS WITH CHARACTERS & NAMES + HOST SETTINGS -->
+    <!-- LOBBY VIEW: 3-6 SEATS WITH CHARACTERS & NAMES + HOST SETTINGS -->
     <div id="pr-lobby-view" style="display:none;">
       <div class="pr-code-bar">
         <div>
@@ -754,6 +800,15 @@
       <div id="pr-seat-grid" class="pr-seat-grid"></div>
 
       <div class="pr-settings-bar">
+        <div class="pr-setting-group">
+          <span class="pr-setting-label">Table Size</span>
+          <div class="pr-pill-row" id="pr-seats-row">
+            <button type="button" class="lux-btn pr-set-btn" data-pr-seats="3">3P</button>
+            <button type="button" class="lux-btn pr-set-btn" data-pr-seats="4">4P</button>
+            <button type="button" class="lux-btn pr-set-btn" data-pr-seats="5">5P</button>
+            <button type="button" class="lux-btn pr-set-btn" data-pr-seats="6">6P</button>
+          </div>
+        </div>
         <div class="pr-setting-group">
           <span class="pr-setting-label">Rounds</span>
           <div class="pr-pill-row" id="pr-rounds-row">
@@ -782,7 +837,7 @@
         </div>
       </div>
 
-      <div id="pr-lobby-hint" class="pr-lobby-hint">Waiting for at least 1 more friend (2–4 players)...</div>
+      <div id="pr-lobby-hint" class="pr-lobby-hint">Waiting for at least 1 more friend (2–6 players)...</div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap;">
         <button id="btn-pr-leave" type="button" class="lux-btn danger" style="padding:9px 14px;font-size:12px;">LEAVE ROOM</button>
@@ -795,6 +850,6 @@
   </div>
 </div>
 
-<script type="module" src="./js/main.js?v=24"></script>
+<script type="module" src="./js/main.js?v=25"></script>
 </body>
 </html>

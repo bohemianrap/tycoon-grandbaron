@@ -11,7 +11,8 @@ export const SUITS = [
   { key:'S', sym:'♠', color:'black' }, { key:'C', sym:'♣', color:'black' },
   { key:'D', sym:'♦', color:'red'   }, { key:'H', sym:'♥', color:'red'   }
 ];
-export const SEAT_COLORS = ['#34d399', '#38bdf8', '#fde047', '#f472b6'];
+export const VALID_PLAYER_COUNTS = [3, 4, 5, 6];
+export const SEAT_COLORS = ['#34d399', '#38bdf8', '#fde047', '#f472b6', '#fb923c', '#c084fc'];
 export const SPEED_MS = { fast: 0.55, normal: 1.0, relaxed: 1.5 };
 export const DIFF_DESC = {
   easy: 'Casual — breaks sets & misses specials',
@@ -21,13 +22,64 @@ export const DIFF_DESC = {
   expert: 'Grandmaster — card counting, win-chains & ruthless tempo'
 };
 export const ROLE_META = {
-  commoner: { label:'COMMONER', pts:0, cls:'role-commoner' },
-  tycoon:   { label:'♛ TYCOON', pts:30, cls:'role-tycoon' },
-  rich:     { label:'◆ RICH',   pts:20, cls:'role-rich' },
-  poor:     { label:'◉ POOR',   pts:10, cls:'role-poor' },
-  beggar:   { label:'▽ BEGGAR', pts:0,  cls:'role-beggar' },
-  bankrupt: { label:'✕ BANKRUPT', pts:0, cls:'role-bankrupt' }
+  commoner: { label:'COMMONER', letter:'C', pts:0,  cls:'role-commoner' },
+  upcomm:   { label:'● UP-COMM', letter:'C', pts:30, cls:'role-commoner' },
+  locomm:   { label:'○ LO-COMM', letter:'C', pts:20, cls:'role-commoner' },
+  tycoon:   { label:'♛ TYCOON', letter:'T', pts:30, cls:'role-tycoon' },
+  rich:     { label:'◆ RICH',   letter:'R', pts:20, cls:'role-rich' },
+  poor:     { label:'◉ POOR',   letter:'P', pts:10, cls:'role-poor' },
+  beggar:   { label:'▽ BEGGAR', letter:'B', pts:0,  cls:'role-beggar' },
+  bankrupt: { label:'✕ BANKRUPT', letter:'✕', pts:0, cls:'role-bankrupt' }
 };
+
+export const SEAT_RULES = {
+  3: {
+    count: 3,
+    finishRoles: ['tycoon', 'commoner', 'beggar'],
+    pts: { tycoon: 30, commoner: 15, beggar: 0 },
+    hasRichPoor: false
+  },
+  4: {
+    count: 4,
+    finishRoles: ['tycoon', 'rich', 'poor', 'beggar'],
+    pts: { tycoon: 30, rich: 20, poor: 10, beggar: 0 },
+    hasRichPoor: true
+  },
+  5: {
+    count: 5,
+    finishRoles: ['tycoon', 'rich', 'commoner', 'poor', 'beggar'],
+    pts: { tycoon: 40, rich: 30, commoner: 20, poor: 10, beggar: 0 },
+    hasRichPoor: true
+  },
+  6: {
+    count: 6,
+    finishRoles: ['tycoon', 'rich', 'upcomm', 'locomm', 'poor', 'beggar'],
+    pts: { tycoon: 50, rich: 40, upcomm: 30, locomm: 20, poor: 10, beggar: 0 },
+    hasRichPoor: true
+  }
+};
+
+export function normalizePlayerCount(n) {
+  const v = Number(n);
+  return VALID_PLAYER_COUNTS.includes(v) ? v : 4;
+}
+
+export function getSeatRules(playerCount = 4) {
+  return SEAT_RULES[normalizePlayerCount(playerCount)] || SEAT_RULES[4];
+}
+
+export function getRolePoints(role, playerCount = 4) {
+  const rules = getSeatRules(playerCount);
+  if (Object.prototype.hasOwnProperty.call(rules.pts, role)) return rules.pts[role];
+  return ROLE_META[role]?.pts ?? 0;
+}
+
+export function getRoleRankOrder(role, playerCount = 4) {
+  const rules = getSeatRules(playerCount);
+  const idx = rules.finishRoles.indexOf(role);
+  return idx >= 0 ? idx : rules.finishRoles.length;
+}
+
 export const THEMES = [
   { id:'emerald', name:'Emerald Vault', c1:'#0d3328', c2:'#d4af37' },
   { id:'noir', name:'Gilded Noir', c1:'#171411', c2:'#e5a93c' },
@@ -69,7 +121,7 @@ export const PUN_NAMES = [
 ];
 
 /* XP, LEVELING, PRESTIGE & ACHIEVEMENT CONSTANTS */
-export const XP_BASE_BY_PLACE = [120, 80, 40, 20];
+export const XP_BASE_BY_PLACE = [120, 80, 40, 20, 15, 10];
 export const XP_DIFF_MULT = { easy: 0.75, medium: 1.0, hard: 1.4, super: 2.0, expert: 2.6 };
 export const XP_ROUND_MULT = { 1: 0.5, 3: 1.0, 5: 1.4 };
 export const XP_PLAY_BONUS = {
@@ -474,13 +526,17 @@ export function getTierCardBack(tierNum) {
   return CARD_BACKS.find(b => b.unlockTier === tierNum) || null;
 }
 
-export function pick3Puns() {
+export function pickNPuns(count = 3) {
   const a = PUN_NAMES.slice();
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
   }
-  return a.slice(0, 3);
+  return a.slice(0, Math.max(1, count));
+}
+
+export function pick3Puns() {
+  return pickNPuns(3);
 }
 
 export function safeVibrate(pat) {

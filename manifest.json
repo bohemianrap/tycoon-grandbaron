@@ -1,7 +1,7 @@
 {
   "name": "TYCOON ROYALE",
   "short_name": "Tycoon Royale",
-  "description": "Offline-first, ad-free 4-player Tycoon Royale (Daifugō) card game with exact 54-card rules.",
+  "description": "Offline-first, ad-free 3–6 player Tycoon Royale (Daifugō) card game with exact 54-card rules.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
