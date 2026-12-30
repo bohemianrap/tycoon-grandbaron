@@ -19,7 +19,7 @@ export function defaultSettings() {
     names: ['YOU', p[0], p[1], p[2]],
     profile: {
       xp: 0, bestLevel: 1, devExpertUnlocked: false, devBacksUnlocked: false, devAvatarUnlocked: false,
-      achievements: [], equippedBadge: null,
+      achievements: [], equippedBadge: null, tutorialsDone: [],
       avatar: defaultAvatar()
     },
     ladder: { tier: 1, wins: 0, losses: 0, highestUnlocked: 1, clearedTiers: [], tier11Unlocked: false, apexCrown: false },
@@ -50,6 +50,9 @@ export function loadSettings() {
     prof.equippedBadge = (typeof prof.equippedBadge === 'string' && prof.achievements.includes(prof.equippedBadge))
       ? prof.equippedBadge
       : null;
+    prof.tutorialsDone = Array.isArray(prof.tutorialsDone)
+      ? Array.from(new Set(prof.tutorialsDone.filter(id => typeof id === 'string')))
+      : [];
     prof.avatar = sanitizeAvatar(prof.avatar);
     const led = {
       ...def.ledger,

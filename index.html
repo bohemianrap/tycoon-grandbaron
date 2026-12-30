@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/themes.css?v=20" />
-<link rel="stylesheet" href="./css/main.css?v=20" />
+<link rel="stylesheet" href="./css/themes.css?v=21" />
+<link rel="stylesheet" href="./css/main.css?v=21" />
 </head>
 <body class="mode-title" data-theme="emerald" data-felt="emerald">
 
@@ -161,8 +161,11 @@
           <div class="xp-bar-track"><div id="title-xp-fill" class="xp-bar-fill" style="width:0%;"></div></div>
         </div>
 
-        <button id="btn-title-rules" type="button" class="rules-pill-btn">? How to Play</button>
-        <div id="build-stamp" class="build-stamp">Build #20</div>
+        <div class="home-pill-row">
+          <button id="btn-title-rules" type="button" class="rules-pill-btn">? How to Play</button>
+          <button id="btn-title-tutorials" type="button" class="rules-pill-btn accent">▶ Tutorials</button>
+        </div>
+        <div id="build-stamp" class="build-stamp">Build #21</div>
       </footer>
     </div>
   </section>
@@ -610,28 +613,54 @@
 </div>
 
 <div id="modal-rules" class="lux-modal">
-  <div class="lux-modal-card" style="max-width:560px;">
-    <div class="modal-head"><h3>Tycoon Royale Rules</h3><button id="btn-close-rules" type="button" class="close-x">✕</button></div>
-    <div style="font-size:12.5px;line-height:1.5;color:var(--paper);">
-      <div class="grid-2" style="margin-bottom:10px;">
-        <div style="padding:8px;background:rgba(0,0,0,0.35);border-left:3px solid var(--accent-alt);border-radius:6px;">
-          <div style="color:var(--accent-alt);font-weight:700;font-size:11px;">NORMAL ORDER</div>
-          <div style="font-size:11px;">3 &lt; 4 &lt; 5 &lt; 6 &lt; 7 &lt; 8 &lt; 9 &lt; 10 &lt; J &lt; Q &lt; K &lt; A &lt; 2 &lt; Joker</div>
-        </div>
-        <div style="padding:8px;background:rgba(0,0,0,0.35);border-left:3px solid #00e5ff;border-radius:6px;">
-          <div style="color:#00e5ff;font-weight:700;font-size:11px;">REVOLUTION ORDER</div>
-          <div style="font-size:11px;">2 &lt; A &lt; K &lt; Q &lt; J &lt; 10 &lt; 9 &lt; 8 &lt; 7 &lt; 6 &lt; 5 &lt; 4 &lt; 3 &lt; Joker</div>
-        </div>
+  <div class="lux-modal-card rules-modal-card" style="max-width:640px;">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:9.5px;font-weight:800;letter-spacing:0.16em;color:var(--accent-hi);">TYCOON ROYALE ACADEMY</div>
+        <h3>How to Play &amp; Tutorials</h3>
       </div>
-      <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;">
-        <li><strong>Deck:</strong> 54 cards (52 + 2 Jokers), dealt 14/14/13/13. Round 1 lead must include <strong>3♦</strong>; Round 2+ led by <strong>Beggar</strong>.</li>
-        <li><strong>Combos:</strong> Play 1–4 of a kind only. Jokers are wild.</li>
-        <li><strong>3♠ Reversal:</strong> Beats a <strong>Single Joker ONLY</strong> and clears the table. Double Joker is unbeatable.</li>
-        <li><strong>8-Stop:</strong> Any combo of effective rank <strong>8</strong> clears the table immediately.</li>
-        <li><strong>Revolution:</strong> Any 4-of-a-kind flips rank order (Quad 8 triggers both Revolution and 8-Stop).</li>
-        <li><strong>Bankruptcy (R2+):</strong> If anyone finishes before the defending <strong>Tycoon</strong>, the Tycoon drops to <strong>Beggar (0 pts)</strong>!</li>
-        <li><strong>Scoring:</strong> ♛ Tycoon +30 • ◆ Rich +20 • ◉ Poor +10 • ▽ Beggar 0. Final standings rank by <strong>Total Score</strong>.</li>
-      </ul>
+      <button id="btn-close-rules" type="button" class="close-x">✕</button>
+    </div>
+
+    <div class="rules-tabs" role="tablist" aria-label="Rules and Tutorials">
+      <button type="button" role="tab" aria-selected="true" class="rules-tab active" data-rules-tab="guide">Visual Guide</button>
+      <button type="button" role="tab" aria-selected="false" class="rules-tab" data-rules-tab="tutorials">Tutorials</button>
+      <button type="button" role="tab" aria-selected="false" class="rules-tab" data-rules-tab="quick">Quick Ref</button>
+    </div>
+
+    <!-- TAB 1: VISUAL SLIDES WITH FAKE GAMEPLAY -->
+    <div id="rules-pane-guide" class="rules-pane active" role="tabpanel">
+      <div id="rules-guide-stage"></div>
+    </div>
+
+    <!-- TAB 2: INTERACTIVE BASICS & STRATEGY TUTORIALS -->
+    <div id="rules-pane-tutorials" class="rules-pane" role="tabpanel">
+      <div id="rules-tutorials-stage"></div>
+    </div>
+
+    <!-- TAB 3: QUICK REFERENCE CHEAT SHEET -->
+    <div id="rules-pane-quick" class="rules-pane" role="tabpanel">
+      <div style="font-size:12.5px;line-height:1.5;color:var(--paper);">
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div style="padding:8px;background:rgba(0,0,0,0.35);border-left:3px solid var(--accent-alt);border-radius:6px;">
+            <div style="color:var(--accent-alt);font-weight:700;font-size:11px;">NORMAL ORDER</div>
+            <div style="font-size:11px;">3 &lt; 4 &lt; 5 &lt; 6 &lt; 7 &lt; 8 &lt; 9 &lt; 10 &lt; J &lt; Q &lt; K &lt; A &lt; 2 &lt; Joker</div>
+          </div>
+          <div style="padding:8px;background:rgba(0,0,0,0.35);border-left:3px solid #00e5ff;border-radius:6px;">
+            <div style="color:#00e5ff;font-weight:700;font-size:11px;">REVOLUTION ORDER</div>
+            <div style="font-size:11px;">2 &lt; A &lt; K &lt; Q &lt; J &lt; 10 &lt; 9 &lt; 8 &lt; 7 &lt; 6 &lt; 5 &lt; 4 &lt; 3 &lt; Joker</div>
+          </div>
+        </div>
+        <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;">
+          <li><strong>Deck:</strong> 54 cards (52 + 2 Jokers), dealt 14/14/13/13. Round 1 lead must include <strong>3♦</strong>; Round 2+ led by <strong>Beggar</strong>.</li>
+          <li><strong>Combos:</strong> Play 1–4 of a kind only. Jokers are wild.</li>
+          <li><strong>3♠ Reversal:</strong> Beats a <strong>Single Joker ONLY</strong> and clears the table. Double Joker is unbeatable.</li>
+          <li><strong>8-Stop:</strong> Any combo of effective rank <strong>8</strong> clears the table immediately.</li>
+          <li><strong>Revolution:</strong> Any 4-of-a-kind flips rank order (Quad 8 triggers both Revolution and 8-Stop).</li>
+          <li><strong>Bankruptcy (R2+):</strong> If anyone finishes before the defending <strong>Tycoon</strong>, the Tycoon drops to <strong>Beggar (0 pts)</strong>!</li>
+          <li><strong>Scoring:</strong> ♛ Tycoon +30 • ◆ Rich +20 • ◉ Poor +10 • ▽ Beggar 0. Final standings rank by <strong>Total Score</strong>.</li>
+        </ul>
+      </div>
     </div>
   </div>
 </div>
@@ -763,6 +792,6 @@
   </div>
 </div>
 
-<script type="module" src="./js/main.js?v=20"></script>
+<script type="module" src="./js/main.js?v=21"></script>
 </body>
 </html>

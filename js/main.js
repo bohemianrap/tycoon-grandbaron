@@ -32,6 +32,7 @@ import {
   sendPlayCards, sendPassTurn, sendExchangeCards, sendNextRound, sendBackToLobby,
   leavePrivateRoom, buildInviteLink
 } from './multiplayer.js';
+import { initRulesAcademy, openRulesAcademy } from './tutorial.js';
 
 let resetConfirmArmed = false;
 let onlineTimerTick = null;
@@ -1674,8 +1675,10 @@ function initApp() {
     on('btn-close-theme', 'click', () => closeModal('modal-theme'));
     on('btn-open-back', 'click', () => openModal('modal-back'));
     on('btn-close-back', 'click', () => closeModal('modal-back'));
-    on('btn-title-rules', 'click', () => openModal('modal-rules'));
-    on('btn-open-rules', 'click', () => openModal('modal-rules'));
+    initRulesAcademy();
+    on('btn-title-rules', 'click', () => { sfx.unlock(); sfx.click(); openRulesAcademy('guide'); openModal('modal-rules'); });
+    on('btn-title-tutorials', 'click', () => { sfx.unlock(); sfx.click(); openRulesAcademy('tutorials'); openModal('modal-rules'); });
+    on('btn-open-rules', 'click', () => { sfx.unlock(); sfx.click(); openRulesAcademy('quick'); openModal('modal-rules'); });
     on('btn-close-rules', 'click', () => closeModal('modal-rules'));
     on('btn-last-trick', 'click', () => {
       const el = $('last-trick-body');
