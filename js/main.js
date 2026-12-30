@@ -32,7 +32,10 @@ import {
   sendPlayCards, sendPassTurn, sendExchangeCards, sendNextRound, sendBackToLobby,
   leavePrivateRoom, buildInviteLink
 } from './multiplayer.js';
-import { initRulesAcademy, openRulesAcademy } from './tutorial.js';
+import {
+  initRulesAcademy, openRulesAcademy,
+  handleTutorialPlay, handleTutorialPass, handleTutorialHint, exitTutorial
+} from './tutorial.js';
 
 let resetConfirmArmed = false;
 let onlineTimerTick = null;
@@ -65,6 +68,10 @@ function goToTitle(opts = {}) {
   } else {
     stopOnlineTimerTick();
   }
+  state.tutorialMode = false;
+  state.tutorialLabel = '';
+  const thud = $('tutorial-hud');
+  if (thud) { thud.style.display = 'none'; thud.innerHTML = ''; }
   stopMoneyFountain();
   clearTimers();
   closeAllModals();
@@ -1458,6 +1465,10 @@ function initApp() {
           goToTitle({ fromPop: true });
           return;
         }
+        if (state.tutorialMode) {
+          exitTutorial({ openHub: false, fromPop: true });
+          return;
+        }
         if (state.online?.active) {
           goToTitle({ fromPop: true });
           showToast('Left private room');
@@ -1595,6 +1606,10 @@ function initApp() {
     on('btn-start-match', 'click', startMatch);
     on('btn-resume', 'click', resumeLiveState);
     on('btn-exit-menu', 'click', () => {
+      if (state.tutorialMode) {
+        exitTutorial({ openHub: false });
+        return;
+      }
       if (state.online?.active) {
         goToTitle();
         showToast('Left private room');
@@ -1604,7 +1619,7 @@ function initApp() {
       goToTitle();
     });
     on('btn-fast-fwd', 'click', () => {
-      if (state.online?.active) return;
+      if (state.online?.active || state.tutorialMode) return;
       state.fastFwd = !state.fastFwd;
       renderTable();
     });
@@ -1613,7 +1628,9 @@ function initApp() {
       if (state.phase !== 'play' || state.turnIdx !== 0) return;
       const c = analyzeCombo(me.hand.filter(x => state.selectedUids.has(x.uid)));
       if (c && (!(state.round === 1 && state.isFirstMoveOfRound) || c.cards.some(is3D)) && canBeat(c, state.tablePlay, state.isRev)) {
-        if (state.online?.active) {
+        if (state.tutorialMode) {
+          handleTutorialPlay(c);
+        } else if (state.online?.active) {
           sendPlayCards(c.cards.map(x => x.uid));
           state.selectedUids.clear();
           state.hintUids.clear();
@@ -1625,7 +1642,9 @@ function initApp() {
     });
     on('btn-pass', 'click', () => {
       if (state.phase === 'play' && state.turnIdx === 0 && state.tablePlay) {
-        if (state.online?.active) {
+        if (state.tutorialMode) {
+          handleTutorialPass();
+        } else if (state.online?.active) {
           sendPassTurn();
           state.selectedUids.clear();
           state.hintUids.clear();
@@ -1638,6 +1657,10 @@ function initApp() {
     on('btn-clear', 'click', () => { state.selectedUids.clear(); state.hintUids.clear(); renderPlayerHand(); updateButtons(); });
     on('btn-hint', 'click', () => {
       if (state.phase !== 'play' || state.turnIdx !== 0) return;
+      if (state.tutorialMode) {
+        handleTutorialHint();
+        return;
+      }
       const hintPlayers = state.online?.active
         ? state.players.map((pl, idx) => idx === 0 ? pl : { ...pl, hand: { length: pl.cardCount ?? pl.hand.length } })
         : state.players;
@@ -1675,7 +1698,7 @@ function initApp() {
     on('btn-close-theme', 'click', () => closeModal('modal-theme'));
     on('btn-open-back', 'click', () => openModal('modal-back'));
     on('btn-close-back', 'click', () => closeModal('modal-back'));
-    initRulesAcademy();
+    initRulesAcademy({ goToTitle });
     on('btn-title-rules', 'click', () => { sfx.unlock(); sfx.click(); openRulesAcademy('guide'); openModal('modal-rules'); });
     on('btn-title-tutorials', 'click', () => { sfx.unlock(); sfx.click(); openRulesAcademy('tutorials'); openModal('modal-rules'); });
     on('btn-open-rules', 'click', () => { sfx.unlock(); sfx.click(); openRulesAcademy('quick'); openModal('modal-rules'); });

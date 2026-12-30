@@ -1,16 +1,26 @@
-import { RANKS } from './config.js';
-import { analyzeCombo, canBeat, is3S, is3D } from './rules.js';
-import { sfx } from './audio.js';
-import { settings, persistSettings } from './state.js';
-import { $, renderCard, showToast } from './ui.js';
+import { RANKS, SEAT_COLORS, LADDER_TIERS } from './config.js';
+import { analyzeCombo, canBeat, is3S, is3D, cardStr } from './rules.js';
+import { sfx, music } from './audio.js';
+import { settings, state, persistSettings, clearTimers } from './state.js';
+import {
+  $, renderCard, renderTable, renderPlayerHand, updateButtons,
+  setAfterHandRender, setRevolution, showRevolutionBanner, showSpeech,
+  showToast, openModal, closeModal, closeAllModals, stopMoneyFountain, navReplace
+} from './ui.js';
 
-/* ==================== CARD FACTORY FOR FAKE GAMEPLAY & TUTORIALS ==================== */
+/* ==================== CARD FACTORY FOR FAKE GAMEPLAY & LIVE TUTORIALS ==================== */
 let tutUid = 9000;
 function mkCard(rank, suit = 'S') {
   if (rank === 'JK0' || rank === 'JK') return { uid: tutUid++, rank: 'JOKER', baseVal: 13, suit: 'JR', isJoker: true, jVar: 0 };
   if (rank === 'JK1') return { uid: tutUid++, rank: 'JOKER', baseVal: 13, suit: 'JB', isJoker: true, jVar: 1 };
   const bv = RANKS.indexOf(String(rank));
   return { uid: tutUid++, rank: String(rank), baseVal: bv >= 0 ? bv : 0, suit, isJoker: false };
+}
+
+function mkFillerHand(n) {
+  const ranks = ['4', '6', '7', '9', '10', 'J', 'Q', 'K'];
+  const suits = ['S', 'H', 'D', 'C'];
+  return Array.from({ length: n }, (_, i) => mkCard(ranks[i % ranks.length], suits[i % 4]));
 }
 
 function renderMiniHand(cards, opts = {}) {
@@ -47,7 +57,7 @@ const GUIDE_SLIDES = [
     ]
   },
   {
-    kicker: 'SLIDE 2 OF 7 • SETS & TURNS',
+    kicker: 'SLIDE 2 OF 7 • SETS & +1/-1 GRAB',
     title: 'Match the Count & Beat the Rank',
     renderStage: () => `
       <div class="guide-stage">
@@ -73,8 +83,8 @@ const GUIDE_SLIDES = [
       </div>`,
     points: [
       'Play <strong>1, 2, 3, or 4 of a kind</strong> (no straights or flushes). You must match the card count on the table.',
-      'Round 1 always starts with whoever holds the <strong>3♦</strong> (they must include 3♦ in their first play).',
-      'Can\'t beat it—or want to save your strong cards? Tap <strong>PASS</strong>. If everyone passes, the last player clears the pile and gets a <strong>Free Lead</strong>!'
+      '<strong>Fast Multi-Select:</strong> Tap a card, then tap its green <strong>+1</strong> top half to grab matching ranks (or <strong>-1</strong> bottom half to deselect).',
+      'Round 1 starts with <strong>3♦</strong>. If everyone taps <strong>PASS</strong>, the last player clears the pile for a <strong>Free Lead</strong>!'
     ]
   },
   {
@@ -188,27 +198,27 @@ const GUIDE_SLIDES = [
     ]
   },
   {
-    kicker: 'SLIDE 7 OF 7 • HANDS-ON PRACTICE',
-    title: 'Try It Yourself on the Felt!',
+    kicker: 'SLIDE 7 OF 7 • LIVE TABLE PRACTICE',
+    title: 'Practice Live on the Full Table!',
     renderStage: () => `
       <div class="guide-stage ready">
         <div class="guide-ready-icon" aria-hidden="true">♠ ♥ ♣ ♦</div>
         <div class="guide-ready-title font-display">Learn by Playing</div>
-        <p class="guide-ready-sub">Walk through 5 quick <strong>Basics</strong> drills or sharpen your edge with 4 optional <strong>Strategy</strong> puzzles — your live matches stay untouched.</p>
+        <p class="guide-ready-sub">Jump onto the real 4-player table with glowing highlights, <strong>+1/-1</strong> multi-card grab coaching, and animated opponents — without touching your saved matches or stats.</p>
         <div class="guide-ready-actions">
           <button type="button" class="lux-btn gold" data-launch-tut="basics_1">▶ Start Basics Tutorial</button>
           <button type="button" class="lux-btn cyan" data-launch-tut="strat_1">♟ Try Strategy Puzzles</button>
         </div>
       </div>`,
     points: [
-      '<strong>Basics (5 short drills):</strong> 3♦ Lead, Matching Sets &amp; Wild Jokers, 8-Stop, 3♠ Snipe, and Revolution.',
+      '<strong>Basics (5 live drills):</strong> 3♦ Lead, Multi-Card <code>+1/-1</code> &amp; Wild Jokers, 8-Stop, 3♠ Snipe, and Revolution.',
       '<strong>Strategy (4 optional puzzles):</strong> Smart Passing, 8-Stop Win-Chains, Bankruptcy Hunting, and Pro Tycoon Exchanges.',
       'Need a quick reminder mid-match? Use the <strong>Quick Ref</strong> tab anytime.'
     ]
   }
 ];
 
-/* ==================== PLAYABLE INTERACTIVE TUTORIALS ==================== */
+/* ==================== LIVE FULL-TABLE INTERACTIVE TUTORIAL LESSONS ==================== */
 const TUTORIAL_LESSONS = [
   /* ----- BASICS TRACK (5 LESSONS) ----- */
   {
@@ -216,40 +226,61 @@ const TUTORIAL_LESSONS = [
     track: 'basics',
     num: 1,
     title: '3♦ Lead & Beating a Card',
-    summary: 'Open Round 1 with 3♦, then beat an opponent\'s single card.',
+    summary: 'Open Round 1 with 3♦ on the live table, then beat West\'s play.',
     steps: [
       {
         badge: 'STEP 1/2 • ROUND 1 LEAD',
-        coach: 'Round 1 always starts with the <strong>3♦</strong>. Tap <strong>3♦</strong> in your hand, then tap <strong>PLAY</strong>.',
-        hand: () => [mkCard('3', 'D'), mkCard('5', 'C'), mkCard('9', 'H'), mkCard('Q', 'S')],
-        table: null,
-        tableBy: null,
-        isRev: false,
+        round: 1,
         must3D: true,
+        isRev: false,
         allowPass: false,
-        hintLabel: 'Select 3♦ and tap PLAY.',
+        hand: () => [mkCard('3', 'D'), mkCard('5', 'C'), mkCard('9', 'H'), mkCard('Q', 'S')],
+        oppCounts: [7, 8, 7],
+        tablePlay: null,
+        tablePid: null,
+        hintLabel: 'Tap 3♦ in your hand, then tap PLAY.',
+        getGuidance(sel) {
+          if (sel.some(is3D)) {
+            return { text: '<strong>3♦</strong> is selected! Now tap the glowing <strong>PLAY</strong> button to lead Round 1.', glowBtn: 'btn-play' };
+          }
+          return {
+            text: 'Welcome to the table! Round 1 always opens with <strong>3♦</strong>. Tap the highlighted <strong>3♦</strong> in your hand.',
+            glowFn: c => is3D(c)
+          };
+        },
         validatePlay(combo) {
           if (combo.cards.some(is3D)) {
-            return { ok: true, msg: 'Nice! 3♦ kicks off Round 1 cleanly.' };
+            return { ok: true, msg: 'Nice! 3♦ kicks off Round 1 and lands in the center arena.' };
           }
-          return { ok: false, msg: 'In Round 1, the opening play must include 3♦! Tap 3♦.' };
+          return { ok: false, msg: 'In Round 1, your opening play must include 3♦! Tap 3♦.' };
         }
       },
       {
         badge: 'STEP 2/2 • BEATING A SINGLE',
-        coach: 'West answered with <strong>9♣</strong>. You must play a single card stronger than 9. Play your <strong>Q♠</strong>!',
-        hand: () => [mkCard('5', 'C'), mkCard('9', 'H'), mkCard('Q', 'S')],
-        table: () => [mkCard('9', 'C')],
-        tableBy: 'West AI',
-        isRev: false,
+        round: 1,
         must3D: false,
+        isRev: false,
         allowPass: false,
-        hintLabel: 'Select Q♠ (beats 9♣) and tap PLAY.',
+        hand: () => [mkCard('5', 'C'), mkCard('9', 'H'), mkCard('Q', 'S')],
+        oppCounts: [6, 8, 7],
+        tablePlay: () => [mkCard('9', 'C')],
+        tablePid: 1,
+        tableSpeech: '9♣!',
+        hintLabel: 'Tap Q♠ (stronger than 9♣), then tap PLAY.',
+        getGuidance(sel) {
+          if (sel.length === 1 && sel[0].baseVal === RANKS.indexOf('Q')) {
+            return { text: '<strong>Q♠</strong> beats 9♣! Tap <strong>PLAY Q♠</strong> to take control of the trick.', glowBtn: 'btn-play' };
+          }
+          return {
+            text: 'West just played <strong>9♣</strong> (marked <em>TO BEAT</em>). Lower cards are dimmed — tap your glowing <strong>Q♠</strong> to beat it!',
+            glowFn: c => c.baseVal === RANKS.indexOf('Q')
+          };
+        },
         validatePlay(combo) {
           if (combo.count === 1 && combo.effectiveBaseVal === RANKS.indexOf('Q')) {
-            return { ok: true, msg: 'Boom! Q♠ beats 9♣ and takes control of the trick!' };
+            return { ok: true, msg: 'Boom! Q♠ beats 9♣ and puts you in the lead!' };
           }
-          return { ok: false, msg: 'Select Q♠ to beat West\'s 9♣.' };
+          return { ok: false, msg: 'Tap Q♠ to beat West\'s 9♣.' };
         }
       }
     ]
@@ -258,45 +289,82 @@ const TUTORIAL_LESSONS = [
     id: 'basics_2',
     track: 'basics',
     num: 2,
-    title: 'Matching Pairs & Wild Jokers',
-    summary: 'Match a 2-card pair, then pair a wild Joker with an Ace.',
+    title: 'Multi-Card +1/-1 Grab & Wild Jokers',
+    summary: 'Master the +1/-1 split selector for pairs, then pair a wild Joker.',
     steps: [
       {
-        badge: 'STEP 1/2 • MATCHING PAIRS',
-        coach: 'North played a <strong>Pair of 6s</strong>. Select BOTH <strong>10s</strong> to beat it (your lone 2♥ can\'t beat a pair!).',
-        hand: () => [mkCard('5', 'H'), mkCard('10', 'S'), mkCard('10', 'C'), mkCard('A', 'C'), mkCard('JK0'), mkCard('2', 'H')],
-        table: () => [mkCard('6', 'S'), mkCard('6', 'D')],
-        tableBy: 'North AI',
-        isRev: false,
+        badge: 'STEP 1/2 • +1 / -1 MULTI-CARD GRAB',
+        round: 1,
         must3D: false,
+        isRev: false,
         allowPass: false,
-        hintLabel: 'Tap 10♠ and 10♣ together, then tap PLAY.',
+        hand: () => [mkCard('5', 'H'), mkCard('10', 'S'), mkCard('10', 'C'), mkCard('A', 'C'), mkCard('JK0'), mkCard('2', 'H')],
+        oppCounts: [6, 5, 7],
+        tablePlay: () => [mkCard('6', 'S'), mkCard('6', 'D')],
+        tablePid: 2,
+        tableSpeech: 'PAIR OF 6s!',
+        hintLabel: 'Tap a 10, then tap the green +1 top half on that 10 to grab both 10s, then PLAY!',
+        getGuidance(sel) {
+          const tens = sel.filter(c => !c.isJoker && c.baseVal === RANKS.indexOf('10'));
+          if (tens.length === 2 && sel.length === 2) {
+            return { text: 'Both <strong>10s</strong> grabbed! Tap <strong>PLAY PAIR OF 10s</strong> to crush North\'s 6s.', glowBtn: 'btn-play' };
+          }
+          if (tens.length === 1 && sel.length === 1) {
+            return {
+              text: 'See the <strong>+1 / -1</strong> split on your 10? Tap the glowing <strong>+1</strong> (top half) to grab your second 10 — or <strong>-1</strong> (bottom half) to deselect!',
+              glowAdd: true
+            };
+          }
+          return {
+            text: 'North played a <strong>Pair of 6s</strong> — you must match 2 cards! Tap either glowing <strong>10</strong> first.',
+            glowFn: c => !c.isJoker && c.baseVal === RANKS.indexOf('10')
+          };
+        },
         validatePlay(combo) {
           if (combo.count === 2 && combo.effectiveBaseVal === RANKS.indexOf('10') && !combo.cards.some(c => c.isJoker)) {
-            return { ok: true, msg: 'Great! Pair of 10s beats Pair of 6s — and you saved your Joker!' };
+            return { ok: true, msg: 'Slick! You used +1 to grab Pair of 10s and saved your wild Joker!' };
           }
           if (combo.cards.some(c => c.isJoker)) {
-            return { ok: false, msg: 'Save your Joker for the next turn! Use your natural Pair of 10s (10♠ + 10♣) here.' };
+            return { ok: false, msg: 'Save your Joker for Step 2! Tap a 10 and use +1 to grab your natural Pair of 10s.' };
           }
-          return { ok: false, msg: 'Tap both 10♠ and 10♣ to play a Pair of 10s.' };
+          return { ok: false, msg: 'Tap a 10, then tap +1 on its top half to select both 10s!' };
         }
       },
       {
         badge: 'STEP 2/2 • WILD JOKER PAIR',
-        coach: 'East countered with a <strong>Pair of Queens</strong>! Combine your <strong>A♣ + JOKER</strong> to make a wild <strong>Pair of Aces</strong>.',
-        hand: () => [mkCard('5', 'H'), mkCard('A', 'C'), mkCard('JK0'), mkCard('2', 'H')],
-        table: () => [mkCard('Q', 'H'), mkCard('Q', 'C')],
-        tableBy: 'East AI',
-        isRev: false,
+        round: 1,
         must3D: false,
+        isRev: false,
         allowPass: false,
-        hintLabel: 'Select A♣ and JOKER together to form a Pair of Aces.',
+        hand: () => [mkCard('5', 'H'), mkCard('A', 'C'), mkCard('JK0'), mkCard('2', 'H')],
+        oppCounts: [6, 5, 5],
+        tablePlay: () => [mkCard('Q', 'H'), mkCard('Q', 'C')],
+        tablePid: 3,
+        tableSpeech: 'PAIR OF Qs!',
+        hintLabel: 'Tap A♣ and JOKER together to make a wild Pair of Aces.',
+        getGuidance(sel) {
+          const hasA = sel.some(c => !c.isJoker && c.baseVal === RANKS.indexOf('A'));
+          const hasJ = sel.some(c => c.isJoker);
+          if (sel.length === 2 && hasA && hasJ) {
+            return { text: 'Wild <strong>Pair of Aces</strong> ready! Tap <strong>PLAY PAIR OF As</strong>!', glowBtn: 'btn-play' };
+          }
+          if (hasA && !hasJ) {
+            return { text: 'Now tap your glowing <strong>JOKER</strong> to pair it with A♣ as a wild Ace!', glowFn: c => c.isJoker };
+          }
+          if (hasJ && !hasA) {
+            return { text: 'Now tap <strong>A♣</strong> so your Joker becomes a second Ace!', glowFn: c => !c.isJoker && c.baseVal === RANKS.indexOf('A') };
+          }
+          return {
+            text: 'East dropped a <strong>Pair of Queens</strong>! No natural pair? Combine <strong>A♣ + JOKER</strong> to forge a wild Pair of Aces.',
+            glowFn: c => c.isJoker || c.baseVal === RANKS.indexOf('A')
+          };
+        },
         validatePlay(combo) {
           if (combo.count === 2 && combo.cards.some(c => c.isJoker) && combo.effectiveBaseVal === RANKS.indexOf('A')) {
             return { ok: true, msg: 'Wild Pair of Aces crushes the Queens — and you still kept your 2♥!' };
           }
           if (combo.count === 2 && combo.effectiveBaseVal === RANKS.indexOf('2')) {
-            return { ok: false, msg: '2♥ + Joker works too, but try A♣ + Joker here so you keep your mighty 2♥!' };
+            return { ok: false, msg: 'Try pairing A♣ + JOKER instead so you hang onto your mighty 2♥!' };
           }
           return { ok: false, msg: 'Select A♣ and JOKER together, then tap PLAY.' };
         }
@@ -308,40 +376,61 @@ const TUTORIAL_LESSONS = [
     track: 'basics',
     num: 3,
     title: 'Clearing the Pile with 8-Stop',
-    summary: 'Drop an 8 to wipe the table instantly and take a Free Lead.',
+    summary: 'Drop an 8 to wipe the center arena instantly and earn a Free Lead.',
     steps: [
       {
         badge: 'STEP 1/2 • TRIGGER 8-STOP',
-        coach: 'West played <strong>7♠</strong>. Drop your <strong>8♥</strong> to trigger an <strong>8-STOP</strong> and clear the pile immediately!',
-        hand: () => [mkCard('4', 'D'), mkCard('8', 'H'), mkCard('K', 'C'), mkCard('2', 'S')],
-        table: () => [mkCard('7', 'S')],
-        tableBy: 'West AI',
-        isRev: false,
+        round: 1,
         must3D: false,
+        isRev: false,
         allowPass: false,
-        hintLabel: 'Tap 8♥ and hit PLAY to trigger 8-Stop.',
+        hand: () => [mkCard('4', 'D'), mkCard('8', 'H'), mkCard('K', 'C'), mkCard('2', 'S')],
+        oppCounts: [5, 6, 5],
+        tablePlay: () => [mkCard('7', 'S')],
+        tablePid: 1,
+        tableSpeech: '7♠!',
+        hintLabel: 'Tap 8♥ and hit 8-STOP! to wipe the table instantly.',
+        getGuidance(sel) {
+          if (sel.length === 1 && sel[0].baseVal === RANKS.indexOf('8')) {
+            return { text: 'Notice the Play button changed to <strong>8-STOP!</strong> — tap it to clear the pile immediately!', glowBtn: 'btn-play' };
+          }
+          return {
+            text: 'West played <strong>7♠</strong>. Tap your <strong>8♥</strong> (with the red STOP badge) to wipe the table right away!',
+            glowFn: c => c.baseVal === RANKS.indexOf('8')
+          };
+        },
         validatePlay(combo) {
           if (combo.isEight) {
-            return { ok: true, msg: '8-STOP! The pile vanishes instantly — you keep the lead!', sfxName: 'stop8' };
+            return { ok: true, msg: '8-STOP! The pile wipes instantly and you keep the lead!', effect: 'stop8' };
           }
-          return { ok: false, msg: 'Play your 8♥ instead of spending a higher card — 8 clears the table right away!' };
+          return { ok: false, msg: 'Play 8♥ instead of spending a higher card — 8 clears the table immediately!' };
         }
       },
       {
         badge: 'STEP 2/2 • FREE LEAD',
-        coach: 'The table is clear and it\'s your <strong>Free Lead</strong>! Dump your weakest card (<strong>4♦</strong>) safely.',
-        hand: () => [mkCard('4', 'D'), mkCard('K', 'C'), mkCard('2', 'S')],
-        table: null,
-        tableBy: null,
-        isRev: false,
+        round: 1,
         must3D: false,
+        isRev: false,
         allowPass: false,
-        hintLabel: 'Select 4♦ to shed your weakest card on a Free Lead.',
+        hand: () => [mkCard('4', 'D'), mkCard('K', 'C'), mkCard('2', 'S')],
+        oppCounts: [5, 6, 5],
+        tablePlay: null,
+        tablePid: null,
+        hintLabel: 'Select 4♦ and tap PLAY to shed your weakest card on a Free Lead.',
+        getGuidance(sel) {
+          if (sel.length === 1 && sel[0].baseVal === RANKS.indexOf('4')) {
+            return { text: 'Tap <strong>PLAY 4♦</strong> to dump your weak card safely!', glowBtn: 'btn-play' };
+          }
+          return {
+            text: 'The arena cleared — it\'s your <strong>FREE LEAD</strong>! Dump your weakest card (<strong>4♦</strong>) while saving K♣ and 2♠.',
+            glowFn: c => c.baseVal === RANKS.indexOf('4')
+          };
+        },
         validatePlay(combo) {
           if (combo.count === 1 && combo.effectiveBaseVal === RANKS.indexOf('4')) {
-            return { ok: true, msg: 'Smart! Using 8-Stop to shed weak cards is a core Tycoon skill.' };
+            return { ok: true, msg: 'Smart! Using 8-Stop to dump weak cards is a cornerstone Tycoon move.' };
           }
-          return { ok: false, msg: 'On a Free Lead, shed your weakest card (4♦) while holding onto your K and 2!' };
+          return { ok: false, msg: 'On a Free Lead, shed your weakest card (4♦) while keeping K♣ and 2♠!' };
         }
       }
     ]
@@ -351,21 +440,32 @@ const TUTORIAL_LESSONS = [
     track: 'basics',
     num: 4,
     title: 'Sniping a Joker with 3♠',
-    summary: 'Turn the weakest card in the deck into a Joker killer.',
+    summary: 'Turn the lowest card in the deck into an instant Joker killer.',
     steps: [
       {
         badge: 'STEP 1/1 • 3♠ REVERSAL',
-        coach: 'North just slammed a <strong>Single Joker</strong>! Even your 2♣ can\'t touch it — tap <strong>3♠</strong> to pull off a <strong>3♠ SNIPE!</strong>',
-        hand: () => [mkCard('3', 'S'), mkCard('7', 'D'), mkCard('A', 'H'), mkCard('2', 'C')],
-        table: () => [mkCard('JK0')],
-        tableBy: 'North AI',
-        isRev: false,
+        round: 1,
         must3D: false,
+        isRev: false,
         allowPass: false,
-        hintLabel: 'Select 3♠ and tap PLAY to snipe the Single Joker!',
+        hand: () => [mkCard('3', 'S'), mkCard('7', 'D'), mkCard('A', 'H'), mkCard('2', 'C')],
+        oppCounts: [4, 3, 5],
+        tablePlay: () => [mkCard('JK0')],
+        tablePid: 2,
+        tableSpeech: 'JOKER!',
+        hintLabel: 'Tap the glowing 3♠ and hit 3♠ REVERSAL!',
+        getGuidance(sel) {
+          if (sel.length === 1 && is3S(sel[0])) {
+            return { text: 'Hit <strong>3♠ REVERSAL!</strong> to crush North\'s Single Joker and clear the table!', glowBtn: 'btn-play' };
+          }
+          return {
+            text: 'North slammed a <strong>Single Joker</strong>! Even your 2♣ is dimmed — ONLY <strong>3♠</strong> glows cyan. Tap <strong>3♠</strong>!',
+            glowFn: c => is3S(c)
+          };
+        },
         validatePlay(combo) {
           if (combo.isSingle3S) {
-            return { ok: true, msg: '3♠ SNIPE! You crushed the Joker, cleared the table, and stole the lead!', sfxName: 'snipe' };
+            return { ok: true, msg: '3♠ SNIPE! You crushed the Joker, wiped the arena, and stole the lead!', effect: 'snipe' };
           }
           return { ok: false, msg: 'Only 3♠ can beat a Single Joker! Tap 3♠.' };
         }
@@ -376,41 +476,73 @@ const TUTORIAL_LESSONS = [
     id: 'basics_5',
     track: 'basics',
     num: 5,
-    title: 'Triggering a Revolution',
-    summary: 'Play 4-of-a-kind to flip card order and make 3s unstoppable.',
+    title: 'Triggering a Revolution (+1 Quad)',
+    summary: 'Grab 4-of-a-kind with +1 to flip rank order and dominate with 3s.',
     steps: [
       {
-        badge: 'STEP 1/2 • QUAD REVOLUTION',
-        coach: 'Your hand is full of low cards — turn the tables! Select all <strong>four 5s</strong> and slam them down for a <strong>REVOLUTION!</strong>',
-        hand: () => [mkCard('3', 'C'), mkCard('3', 'H'), mkCard('5', 'S'), mkCard('5', 'H'), mkCard('5', 'D'), mkCard('5', 'C')],
-        table: null,
-        tableBy: null,
-        isRev: false,
+        badge: 'STEP 1/2 • QUAD +1 GRAB',
+        round: 1,
         must3D: false,
+        isRev: false,
         allowPass: false,
-        hintLabel: 'Select all four 5s (5♠ 5♥ 5♦ 5♣) and tap PLAY.',
+        hand: () => [mkCard('3', 'C'), mkCard('3', 'H'), mkCard('5', 'S'), mkCard('5', 'H'), mkCard('5', 'D'), mkCard('5', 'C')],
+        oppCounts: [4, 5, 4],
+        tablePlay: null,
+        tablePid: null,
+        hintLabel: 'Tap a 5, then tap +1 three times to select all four 5s, and hit REVOLUTION!',
+        getGuidance(sel) {
+          const fives = sel.filter(c => !c.isJoker && c.baseVal === RANKS.indexOf('5'));
+          if (fives.length === 4) {
+            return { text: 'All 4 fives locked in! Slam <strong>REVOLUTION!</strong> to flip the entire deck!', glowBtn: 'btn-play' };
+          }
+          if (fives.length >= 1 && fives.length < 4 && sel.length === fives.length) {
+            const left = 4 - fives.length;
+            return {
+              text: `${fives.length}/4 fives selected — tap the glowing <strong>+1</strong> top half ${left === 1 ? '1 more time' : `${left} more times`} to grab all four 5s!`,
+              glowAdd: true
+            };
+          }
+          return {
+            text: 'Your hand is full of low cards — flip the game! Tap any <strong>5</strong>, then use <strong>+1</strong> to grab all four 5s.',
+            glowFn: c => !c.isJoker && c.baseVal === RANKS.indexOf('5')
+          };
+        },
         validatePlay(combo) {
           if (combo.isQuad) {
-            return { ok: true, msg: '⚡ REVOLUTION! Ranks just flipped — now 3s beat Aces and 2s!', sfxName: 'rev' };
+            return { ok: true, msg: '⚡ REVOLUTION! Notice the glowing cyan border — now 3s beat Aces and 2s!', effect: 'rev' };
           }
-          return { ok: false, msg: 'Select all 4 fives together to trigger a Revolution!' };
+          return { ok: false, msg: 'Select all four 5s together (tap a 5, then tap +1 until all 4 are lifted) to trigger Revolution!' };
         }
       },
       {
-        badge: 'STEP 2/2 • DOMINATE WITH 3s',
-        coach: '⚡ <strong>REVOLUTION ACTIVE!</strong> East played a <strong>Pair of 6s</strong>. In Revolution, <strong>3s are the strongest regular cards</strong> — play your <strong>Pair of 3s</strong> to go out!',
-        hand: () => [mkCard('3', 'C'), mkCard('3', 'H')],
-        table: () => [mkCard('6', 'D'), mkCard('6', 'S')],
-        tableBy: 'East AI',
-        isRev: true,
+        badge: 'STEP 2/2 • DOMINATE IN REVOLUTION',
+        round: 1,
         must3D: false,
+        isRev: true,
         allowPass: false,
-        hintLabel: 'Select both 3s (3♣ + 3♥) — they beat Pair of 6s during Revolution!',
+        hand: () => [mkCard('3', 'C'), mkCard('3', 'H')],
+        oppCounts: [4, 5, 2],
+        tablePlay: () => [mkCard('6', 'D'), mkCard('6', 'S')],
+        tablePid: 3,
+        tableSpeech: 'PAIR OF 6s!',
+        hintLabel: 'Tap a 3, tap +1 to grab both 3s, and PLAY to finish your hand!',
+        getGuidance(sel) {
+          if (sel.length === 2) {
+            return { text: 'Pair of 3s is unstoppable in Revolution! Tap <strong>PLAY PAIR OF 3s</strong> to go OUT!', glowBtn: 'btn-play' };
+          }
+          if (sel.length === 1) {
+            return { text: 'Tap <strong>+1</strong> on your 3 to grab the second 3!', glowAdd: true };
+          }
+          return {
+            text: '⚡ <strong>REVOLUTION ACTIVE!</strong> East played Pair of 6s — tap a <strong>3</strong> and use <strong>+1</strong> to dominate with Pair of 3s!',
+            glowFn: c => c.baseVal === RANKS.indexOf('3')
+          };
+        },
         validatePlay(combo) {
           if (combo.count === 2 && combo.effectiveBaseVal === RANKS.indexOf('3')) {
-            return { ok: true, msg: 'OUT! You flipped a weak hand into a Revolution victory!', sfxName: 'win' };
+            return { ok: true, msg: 'OUT! You turned a low hand into a Revolution victory!', effect: 'win' };
           }
-          return { ok: false, msg: 'Select both 3♣ and 3♥ and tap PLAY!' };
+          return { ok: false, msg: 'Grab both 3s with +1 and tap PLAY!' };
         }
       }
     ]
@@ -422,43 +554,66 @@ const TUTORIAL_LESSONS = [
     track: 'strategy',
     num: 1,
     title: 'Patience: Passing Smart',
-    summary: 'Know when to pass instead of burning your 2 too early.',
+    summary: 'Know when to PASS instead of burning your 2 too early.',
     steps: [
       {
-        badge: 'PUZZLE 1/2 • HOLD YOUR FIRE',
-        coach: 'West plays <strong>K♠</strong>. You have two pairs (<strong>4s</strong> &amp; <strong>7s</strong>) plus a lone <strong>2♦</strong>. Should you burn 2♦ now or <strong>PASS</strong> to protect your pairs?',
-        hand: () => [mkCard('4', 'C'), mkCard('4', 'D'), mkCard('7', 'H'), mkCard('7', 'S'), mkCard('2', 'D')],
-        table: () => [mkCard('K', 'S')],
-        tableBy: 'West AI',
-        isRev: false,
+        badge: 'STRATEGY 1/2 • HOLD YOUR FIRE',
+        round: 1,
         must3D: false,
+        isRev: false,
         allowPass: true,
-        hintLabel: 'Tap PASS! Burning 2♦ on a King wastes your only control card.',
+        hand: () => [mkCard('4', 'C'), mkCard('4', 'D'), mkCard('7', 'H'), mkCard('7', 'S'), mkCard('2', 'D')],
+        oppCounts: [5, 6, 5],
+        tablePlay: () => [mkCard('K', 'S')],
+        tablePid: 1,
+        tableSpeech: 'K♠!',
+        hintLabel: 'Tap PASS! Burning 2♦ on a single King wastes your only stopper.',
+        getGuidance(_sel, hintShown) {
+          return {
+            text: 'West plays <strong>K♠</strong>. You have two pairs (<strong>4s</strong> &amp; <strong>7s</strong>) plus one <strong>2♦</strong>. Should you burn 2♦ now or <strong>PASS</strong> to keep control for later?',
+            glowBtn: hintShown ? 'btn-pass' : null
+          };
+        },
         validatePlay() {
-          return { ok: false, msg: 'Careful! Spending 2♦ on a lone King leaves you with no stopper later — and opponents may still hold Jokers. Try tapping PASS!' };
+          return { ok: false, msg: 'Careful! Burning 2♦ on a lone King leaves you helpless later (and Jokers may still be out). Tap PASS instead!', nudgeBtn: 'btn-pass' };
         },
         validatePass() {
-          return { ok: true, msg: 'Smart pass! Opponents fight over singles and burn their high cards for you.' };
+          return { ok: true, msg: 'Smart pass! Let opponents burn their Aces & 2s fighting over singles.' };
         }
       },
       {
-        badge: 'PUZZLE 2/2 • STRIKE ON PAIRS',
-        coach: 'Your patience paid off — West now leads a <strong>Pair of 5s</strong>! Play your <strong>Pair of 7s</strong> to dump cards while keeping <strong>2♦</strong> in reserve.',
-        hand: () => [mkCard('4', 'C'), mkCard('4', 'D'), mkCard('7', 'H'), mkCard('7', 'S'), mkCard('2', 'D')],
-        table: () => [mkCard('5', 'C'), mkCard('5', 'D')],
-        tableBy: 'West AI',
-        isRev: false,
+        badge: 'STRATEGY 2/2 • STRIKE ON PAIRS',
+        round: 1,
         must3D: false,
+        isRev: false,
         allowPass: true,
-        hintLabel: 'Select 7♥ and 7♠ to beat the Pair of 5s.',
+        hand: () => [mkCard('4', 'C'), mkCard('4', 'D'), mkCard('7', 'H'), mkCard('7', 'S'), mkCard('2', 'D')],
+        oppCounts: [3, 5, 4],
+        tablePlay: () => [mkCard('5', 'C'), mkCard('5', 'D')],
+        tablePid: 1,
+        tableSpeech: 'PAIR OF 5s!',
+        hintLabel: 'Tap a 7, tap +1 to grab both 7s, and PLAY Pair of 7s!',
+        getGuidance(sel) {
+          const sevens = sel.filter(c => c.baseVal === RANKS.indexOf('7'));
+          if (sevens.length === 2) {
+            return { text: 'Tap <strong>PLAY PAIR OF 7s</strong> to shed your pair while keeping 2♦ safe!', glowBtn: 'btn-play' };
+          }
+          if (sevens.length === 1) {
+            return { text: 'Tap <strong>+1</strong> on your 7 to grab the pair!', glowAdd: true };
+          }
+          return {
+            text: 'Patience paid off — West leads a <strong>Pair of 5s</strong>! Grab both <strong>7s</strong> (with <strong>+1</strong>) and beat it cleanly.',
+            glowFn: c => c.baseVal === RANKS.indexOf('7')
+          };
+        },
         validatePlay(combo) {
           if (combo.count === 2 && combo.effectiveBaseVal === RANKS.indexOf('7')) {
-            return { ok: true, msg: 'Textbook tempo! You shed your 7s cleanly and still own 2♦ for the endgame.' };
+            return { ok: true, msg: 'Textbook tempo! You cleared your 7s and still hold 2♦ for the endgame.' };
           }
-          return { ok: false, msg: 'Select both 7♥ and 7♠ to beat the Pair of 5s.' };
+          return { ok: false, msg: 'Select both 7♥ and 7♠ (tap a 7 then +1) to beat Pair of 5s!' };
         },
         validatePass() {
-          return { ok: false, msg: 'Don\'t pass up a free Pair window — beat the 5s with your Pair of 7s!' };
+          return { ok: false, msg: 'Don\'t pass up a clean Pair window — beat the 5s with your Pair of 7s!' };
         }
       }
     ]
@@ -468,21 +623,32 @@ const TUTORIAL_LESSONS = [
     track: 'strategy',
     num: 2,
     title: 'The 8-Stop Win-Chain',
-    summary: 'Spot a guaranteed unblockable finish using 8-Stop as a bridge.',
+    summary: 'Spot an unblockable 8-Stop bridge instead of risking a high single.',
     steps: [
       {
-        badge: 'PUZZLE 1/2 • SPOT THE GUARANTEED WIN',
-        coach: 'You have 3 cards left (<strong>8♦, 5♠, 5♥</strong>) plus <strong>K♠</strong>, and North plays <strong>7♣</strong>. Playing K♠ risks getting beaten by an Ace/2! Find the <strong>unblockable</strong> play.',
-        hand: () => [mkCard('5', 'S'), mkCard('5', 'H'), mkCard('8', 'D'), mkCard('K', 'S')],
-        table: () => [mkCard('7', 'C')],
-        tableBy: 'North AI',
-        isRev: false,
+        badge: 'STRATEGY 1/2 • UNBLOCKABLE BRIDGE',
+        round: 1,
         must3D: false,
+        isRev: false,
         allowPass: true,
-        hintLabel: 'Play 8♦! It clears the pile immediately with zero counterplay.',
+        hand: () => [mkCard('5', 'S'), mkCard('5', 'H'), mkCard('8', 'D'), mkCard('K', 'S')],
+        oppCounts: [3, 2, 3],
+        tablePlay: () => [mkCard('7', 'C')],
+        tablePid: 2,
+        tableSpeech: '7♣!',
+        hintLabel: 'Play 8♦! Unlike K♠, nobody can beat an 8-Stop.',
+        getGuidance(sel, hintShown) {
+          if (sel.length === 1 && sel[0].baseVal === RANKS.indexOf('8')) {
+            return { text: 'Hit <strong>8-STOP!</strong> to wipe the arena with zero counterplay!', glowBtn: 'btn-play' };
+          }
+          return {
+            text: 'North plays <strong>7♣</strong>. Playing K♠ risks getting crushed by an Ace or 2! Find the <strong>unblockable</strong> play that guarantees your Free Lead.',
+            glowFn: hintShown ? (c => c.baseVal === RANKS.indexOf('8')) : null
+          };
+        },
         validatePlay(combo) {
           if (combo.isEight) {
-            return { ok: true, msg: 'Brilliant! 8-STOP guarantees the lead right back — nobody can interrupt you!', sfxName: 'stop8' };
+            return { ok: true, msg: 'Brilliant! 8-STOP clears the table immediately — nobody can interrupt you!', effect: 'stop8' };
           }
           return { ok: false, msg: 'K♠ can be beaten by an Ace, 2, or Joker — trapping your Pair of 5s! Play 8♦ to wipe the pile unblockably.' };
         },
@@ -491,20 +657,34 @@ const TUTORIAL_LESSONS = [
         }
       },
       {
-        badge: 'PUZZLE 2/2 • UNLOAD THE PAIR FIRST',
-        coach: 'Free Lead with <strong>5♠, 5♥, K♠</strong>! Dump your <strong>Pair of 5s</strong> now (harder to get rid of later) and keep <strong>K♠</strong> as your closer.',
-        hand: () => [mkCard('5', 'S'), mkCard('5', 'H'), mkCard('K', 'S')],
-        table: null,
-        tableBy: null,
-        isRev: false,
+        badge: 'STRATEGY 2/2 • CLEAR LOW PAIR FIRST',
+        round: 1,
         must3D: false,
+        isRev: false,
         allowPass: false,
-        hintLabel: 'Select 5♠ and 5♥ together to clear your weakest pair on a Free Lead.',
+        hand: () => [mkCard('5', 'S'), mkCard('5', 'H'), mkCard('K', 'S')],
+        oppCounts: [3, 2, 3],
+        tablePlay: null,
+        tablePid: null,
+        hintLabel: 'Grab both 5s with +1 and dump them on your Free Lead!',
+        getGuidance(sel, hintShown) {
+          const fives = sel.filter(c => c.baseVal === RANKS.indexOf('5'));
+          if (fives.length === 2) {
+            return { text: 'Tap <strong>PLAY PAIR OF 5s</strong> to unload the low pair first!', glowBtn: 'btn-play' };
+          }
+          if (fives.length === 1) {
+            return { text: 'Tap <strong>+1</strong> on your 5 to grab both 5s!', glowAdd: true };
+          }
+          return {
+            text: 'Free Lead with <strong>5♠, 5♥, K♠</strong>! Unload your harder-to-shed <strong>Pair of 5s</strong> first and keep K♠ as your closer.',
+            glowFn: hintShown ? (c => c.baseVal === RANKS.indexOf('5')) : null
+          };
+        },
         validatePlay(combo) {
           if (combo.count === 2 && combo.effectiveBaseVal === RANKS.indexOf('5')) {
-            return { ok: true, msg: 'Pro finish! Always clear low pairs on Free Leads so you never get stuck with them.' };
+            return { ok: true, msg: 'Pro finish! Always unload low pairs on Free Leads so you never get stuck with them.' };
           }
-          return { ok: false, msg: 'Leading K♠ leaves you stuck with low 5s! Clear Pair of 5s on your Free Lead instead.' };
+          return { ok: false, msg: 'Leading K♠ leaves you trapped with low 5s! Clear Pair of 5s on your Free Lead instead.' };
         }
       }
     ]
@@ -513,44 +693,74 @@ const TUTORIAL_LESSONS = [
     id: 'strat_3',
     track: 'strategy',
     num: 3,
-    title: 'Hunting Bankruptcy (R2+)',
+    title: 'Hunting Bankruptcy (Round 2+)',
     summary: 'Deny the defending Tycoon to drop them straight to 0 points.',
     steps: [
       {
-        badge: 'PUZZLE 1/2 • DENY THE TYCOON',
-        coach: 'Round 2! North is the defending <strong>♛ TYCOON</strong> (only 2 cards left!). West plays <strong>Pair of 9s</strong>. If you play Jacks, North will crush them and escape. Slam your <strong>Pair of 2s</strong> to lock everyone out!',
-        hand: () => [mkCard('J', 'S'), mkCard('J', 'H'), mkCard('2', 'C'), mkCard('2', 'D')],
-        table: () => [mkCard('9', 'C'), mkCard('9', 'D')],
-        tableBy: 'West AI',
-        isRev: false,
+        badge: 'STRATEGY 1/2 • DENY THE TYCOON',
+        round: 2,
+        prevRoles: ['poor', 'beggar', 'tycoon', 'rich'],
         must3D: false,
+        isRev: false,
         allowPass: true,
-        hintLabel: 'Play 2♣ + 2♦ immediately to freeze out the Tycoon!',
+        hand: () => [mkCard('J', 'S'), mkCard('J', 'H'), mkCard('2', 'C'), mkCard('2', 'D')],
+        oppCounts: [4, 2, 5],
+        tablePlay: () => [mkCard('9', 'C'), mkCard('9', 'D')],
+        tablePid: 1,
+        tableSpeech: 'PAIR OF 9s!',
+        hintLabel: 'Grab both 2s (tap a 2, then +1) and slam Pair of 2s to freeze out North!',
+        getGuidance(sel, hintShown) {
+          const twos = sel.filter(c => c.baseVal === RANKS.indexOf('2'));
+          if (twos.length === 2) {
+            return { text: 'Slam <strong>PLAY PAIR OF 2s</strong> to lock out the defending Tycoon!', glowBtn: 'btn-play' };
+          }
+          if (twos.length === 1) {
+            return { text: 'Tap <strong>+1</strong> on your 2 to grab the Pair of 2s!', glowAdd: true };
+          }
+          return {
+            text: 'Round 2! North is defending <strong>♛ TYCOON</strong> with only <strong>2 cards left</strong>! West played Pair of 9s — slam your unbeatable pair so North can\'t escape!',
+            glowFn: hintShown ? (c => c.baseVal === RANKS.indexOf('2')) : null
+          };
+        },
         validatePlay(combo) {
           if (combo.count === 2 && combo.effectiveBaseVal === RANKS.indexOf('2')) {
-            return { ok: true, msg: 'Ruthless! Pair of 2s freezes the whole table — everyone passes!' };
+            return { ok: true, msg: 'Ruthless! Pair of 2s freezes the whole table — everyone passes!', effect: 'allPass' };
           }
-          return { ok: false, msg: 'Pair of Jacks is too risky — the defending Tycoon holds high cards! Slam 2♣ + 2♦ to lock down the lead.' };
+          return { ok: false, msg: 'Pair of Jacks is too risky — the defending Tycoon holds high pairs! Slam 2♣ + 2♦ to lock down the lead.' };
         },
         validatePass() {
           return { ok: false, msg: 'Passing hands the round to the defending Tycoon! Slam 2♣ + 2♦!' };
         }
       },
       {
-        badge: 'PUZZLE 2/2 • TRIGGER BANKRUPTCY!',
-        coach: 'Everyone passed! Finish your hand with <strong>Pair of Jacks</strong> to go out BEFORE the Tycoon and trigger <strong>BANKRUPTCY</strong>!',
-        hand: () => [mkCard('J', 'S'), mkCard('J', 'H')],
-        table: null,
-        tableBy: null,
-        isRev: false,
+        badge: 'STRATEGY 2/2 • TRIGGER BANKRUPTCY!',
+        round: 2,
+        prevRoles: ['poor', 'beggar', 'tycoon', 'rich'],
         must3D: false,
+        isRev: false,
         allowPass: false,
-        hintLabel: 'Play J♠ + J♥ to go out first and Bankrupt the Tycoon!',
+        hand: () => [mkCard('J', 'S'), mkCard('J', 'H')],
+        oppCounts: [4, 2, 5],
+        tablePlay: null,
+        tablePid: null,
+        hintLabel: 'Grab both Jacks with +1 and PLAY to finish first and Bankrupt North!',
+        getGuidance(sel) {
+          if (sel.length === 2) {
+            return { text: 'Tap <strong>PLAY PAIR OF Js</strong> to go out first and BANKRUPT North!', glowBtn: 'btn-play' };
+          }
+          if (sel.length === 1) {
+            return { text: 'Tap <strong>+1</strong> to grab both Jacks!', glowAdd: true };
+          }
+          return {
+            text: 'Everyone passed! Finish with your <strong>Pair of Jacks</strong> to go out BEFORE the Tycoon and trigger <strong>BANKRUPTCY</strong>!',
+            glowFn: c => c.baseVal === RANKS.indexOf('J')
+          };
+        },
         validatePlay(combo) {
           if (combo.count === 2 && combo.effectiveBaseVal === RANKS.indexOf('J')) {
-            return { ok: true, msg: '✕ BANKRUPTCY! You stole Tycoon (+30) and knocked North down to 0 pts!', sfxName: 'win' };
+            return { ok: true, msg: '✕ BANKRUPTCY! You claimed Tycoon (+30) and dropped North straight to 0 pts!', effect: 'bankruptNorth' };
           }
-          return { ok: false, msg: 'Play both Jacks (J♠ + J♥) together to finish the round!' };
+          return { ok: false, msg: 'Grab both Jacks with +1 and tap PLAY to finish the round!' };
         }
       }
     ]
@@ -560,22 +770,20 @@ const TUTORIAL_LESSONS = [
     track: 'strategy',
     num: 4,
     title: 'Pro Card Exchange (Tycoon)',
-    summary: 'Choose the right 2 cards to return without giving away 3♠ or breaking sets.',
+    summary: 'Practice the real Round 2 Exchange modal — keep 3♠ and your sets!',
     steps: [
       {
         badge: 'EXCHANGE PUZZLE • RETURN 2 CARDS',
-        coach: 'You\'re <strong>♛ TYCOON</strong> in Round 2 and must send <strong>2 cards</strong> back to the Beggar. Keep your <strong>3♠</strong> (Joker sniper!) and your <strong>Triple 5s</strong> — send back your 2 weakest orphan singles!',
         mode: 'exchange',
         needCount: 2,
+        round: 2,
+        prevRoles: ['tycoon', 'rich', 'poor', 'beggar'],
         hand: () => [
           mkCard('3', 'S'), mkCard('4', 'D'), mkCard('5', 'C'), mkCard('5', 'H'),
           mkCard('5', 'D'), mkCard('6', 'C'), mkCard('J', 'S'), mkCard('A', 'H'), mkCard('2', 'D')
         ],
-        table: null,
-        tableBy: null,
-        isRev: false,
-        must3D: false,
-        allowPass: false,
+        oppCounts: [13, 13, 13],
+        coach: 'You\'re <strong>♛ TYCOON</strong> in Round 2 and must return <strong>2 cards</strong> to the Beggar. Keep your <strong>3♠</strong> (Joker sniper!) and your <strong>Triple 5s</strong> — send back your 2 weakest orphan singles!',
         hintLabel: 'Select 4♦ and 6♣ — never return 3♠ or break your Triple 5s!',
         validateExchange(chosen) {
           if (chosen.length !== 2) return { ok: false, msg: 'Pick exactly 2 cards to return to the Beggar.' };
@@ -604,13 +812,13 @@ let activeTab = 'guide'; // 'guide' | 'tutorials' | 'quick'
 let slideIdx = 0;
 let activeLesson = null;
 let activeStepIdx = 0;
-let curHand = [];
-let curTable = null;
-let curTableBy = null;
-let selectedUids = new Set();
-let feedback = null; // { kind: 'ok'|'err'|'hint', text }
 let stepCleared = false;
 let lessonCompleted = false;
+let hintShown = false;
+let hudFeedback = null; // { kind: 'ok'|'err'|'hint', text }
+let nudgeBtnId = null;
+let goToTitleCb = null;
+let exchangePicked = new Set();
 
 function getCompletedIds() {
   if (!settings.profile) settings.profile = {};
@@ -626,7 +834,7 @@ function markLessonComplete(id) {
   }
 }
 
-/* ==================== RENDERING: TABS & VISUAL GUIDE ==================== */
+/* ==================== RULES MODAL: TABS, VISUAL GUIDE & TUTORIAL PICKER ==================== */
 export function setRulesTab(tab) {
   activeTab = (tab === 'tutorials' || tab === 'quick') ? tab : 'guide';
   document.querySelectorAll('.rules-tab').forEach(btn => {
@@ -639,7 +847,7 @@ export function setRulesTab(tab) {
     if (pane) pane.classList.toggle('active', t === activeTab);
   });
   if (activeTab === 'guide') renderGuideSlide();
-  else if (activeTab === 'tutorials') renderTutorialsPane();
+  else if (activeTab === 'tutorials') renderTutorialHub();
 }
 
 export function renderGuideSlide() {
@@ -664,7 +872,7 @@ export function renderGuideSlide() {
       <div class="guide-dots">${dots}</div>
       ${slideIdx < GUIDE_SLIDES.length - 1
         ? `<button type="button" id="btn-guide-next" class="lux-btn gold">Next ›</button>`
-        : `<button type="button" id="btn-guide-try" class="lux-btn gold">Try Tutorial ▶</button>`}
+        : `<button type="button" id="btn-guide-try" class="lux-btn gold">Try Live Tutorial ▶</button>`}
     </div>
   `;
 
@@ -673,7 +881,7 @@ export function renderGuideSlide() {
   const tryBtn = $('btn-guide-try');
   if (prev) prev.onclick = () => { sfx.unlock(); sfx.click(); if (slideIdx > 0) { slideIdx--; renderGuideSlide(); } };
   if (next) next.onclick = () => { sfx.unlock(); sfx.click(); if (slideIdx < GUIDE_SLIDES.length - 1) { slideIdx++; renderGuideSlide(); } };
-  if (tryBtn) tryBtn.onclick = () => { sfx.unlock(); sfx.click(); launchTutorial('basics_1'); };
+  if (tryBtn) tryBtn.onclick = () => { sfx.unlock(); sfx.click(); launchLiveTutorial('basics_1'); };
   wrap.querySelectorAll('[data-guide-dot]').forEach(btn => {
     btn.addEventListener('click', () => {
       sfx.unlock(); sfx.click();
@@ -684,35 +892,14 @@ export function renderGuideSlide() {
   wrap.querySelectorAll('[data-launch-tut]').forEach(btn => {
     btn.addEventListener('click', () => {
       sfx.unlock(); sfx.click();
-      launchTutorial(btn.dataset.launchTut);
+      launchLiveTutorial(btn.dataset.launchTut);
     });
   });
 }
 
-/* ==================== RENDERING: TUTORIAL HUB & PLAYABLE BOARD ==================== */
-export function launchTutorial(lessonId) {
-  const found = TUTORIAL_LESSONS.find(l => l.id === lessonId);
-  if (!found) return;
-  activeTab = 'tutorials';
-  activeLesson = found;
-  activeStepIdx = 0;
-  loadCurrentStep();
-  setRulesTab('tutorials');
-}
-
-function loadCurrentStep() {
-  if (!activeLesson) return;
-  const st = activeLesson.steps[activeStepIdx];
-  curHand = st.hand();
-  curTable = st.table ? analyzeCombo(st.table()) : null;
-  curTableBy = st.tableBy || null;
-  selectedUids = new Set();
-  feedback = null;
-  stepCleared = false;
-  lessonCompleted = false;
-}
-
-function renderTutorialHub(container) {
+export function renderTutorialHub() {
+  const container = $('rules-tutorials-stage');
+  if (!container) return;
   const done = getCompletedIds();
   const basics = TUTORIAL_LESSONS.filter(l => l.track === 'basics');
   const strats = TUTORIAL_LESSONS.filter(l => l.track === 'strategy');
@@ -727,16 +914,21 @@ function renderTutorialHub(container) {
         <span class="tut-lesson-title">${l.title}</span>
         <span class="tut-lesson-sub">${l.summary}</span>
       </span>
-      <span class="tut-lesson-go">${isDone ? 'REPLAY' : 'START ▶'}</span>
+      <span class="tut-lesson-go">${isDone ? 'REPLAY' : 'PLAY ▶'}</span>
     </button>`;
   };
 
   container.innerHTML = `
+    <div class="tut-live-note">
+      <span>★</span>
+      <span>Tutorials run <strong>live on the full game table</strong> with glowing highlights and <strong>+1 / -1</strong> multi-card guidance. Your saved matches &amp; stats are never affected.</span>
+    </div>
+
     <div class="tut-track">
       <div class="tut-track-head">
         <div>
           <span class="section-label">Basics Tutorial</span>
-          <span class="tut-track-desc">Step-by-step hands-on drills for new players</span>
+          <span class="tut-track-desc">5 live table drills covering every core rule</span>
         </div>
         <span class="tut-prog-pill">${bDone}/${basics.length} DONE</span>
       </div>
@@ -747,7 +939,7 @@ function renderTutorialHub(container) {
       <div class="tut-track-head">
         <div>
           <span class="section-label" style="color:#7dd3fc;">Strategy Tutorials <em class="tut-opt-badge">OPTIONAL</em></span>
-          <span class="tut-track-desc">Tactical puzzles for Hard AI &amp; Throne Run</span>
+          <span class="tut-track-desc">4 tactical puzzles for Hard AI &amp; Throne Run</span>
         </div>
         <span class="tut-prog-pill cyan">${sDone}/${strats.length} DONE</span>
       </div>
@@ -758,222 +950,494 @@ function renderTutorialHub(container) {
   container.querySelectorAll('[data-tut-open]').forEach(btn => {
     btn.addEventListener('click', () => {
       sfx.unlock(); sfx.click();
-      launchTutorial(btn.dataset.tutOpen);
+      launchLiveTutorial(btn.dataset.tutOpen);
     });
   });
 }
 
-function renderTutorialBoard(container) {
-  const lesson = activeLesson;
-  const st = lesson.steps[activeStepIdx];
-  const isExchange = st.mode === 'exchange';
-  const selCards = curHand.filter(c => selectedUids.has(c.uid));
-  const selCombo = !isExchange ? analyzeCombo(selCards) : null;
-  const legalNow = isExchange
-    ? selCards.length === (st.needCount || 2)
-    : !!(selCombo && (!st.must3D || selCombo.cards.some(is3D)) && canBeat(selCombo, curTable, st.isRev));
+/* ==================== LIVE FULL-TABLE TUTORIAL ENGINE ==================== */
+function clearTutorialSpotlights() {
+  document.querySelectorAll('.tut-glow-card, .tut-glow-add, .tut-glow-btn').forEach(el => {
+    el.classList.remove('tut-glow-card', 'tut-glow-add', 'tut-glow-btn');
+  });
+}
 
-  const nextLessonIdx = TUTORIAL_LESSONS.findIndex(l => l.id === lesson.id) + 1;
-  const nextLesson = nextLessonIdx > 0 && nextLessonIdx < TUTORIAL_LESSONS.length ? TUTORIAL_LESSONS[nextLessonIdx] : null;
+function buildTutorialPlayers(step) {
+  const tier1 = LADDER_TIERS[0];
+  const oppNames = ['Coach Sam', 'Tutor Nancy', 'Dealer Queenie'];
+  const counts = step.oppCounts || [6, 6, 6];
+  const roles = step.prevRoles || ['commoner', 'commoner', 'commoner', 'commoner'];
+  const scores = step.round > 1
+    ? roles.map(r => r === 'tycoon' ? 30 : r === 'rich' ? 20 : r === 'poor' ? 10 : 0)
+    : [0, 0, 0, 0];
 
-  const tableHTML = curTable
-    ? `<div class="tut-pile-box">
-         <span class="tut-pile-who">${curTableBy || 'OPPONENT'} PLAYED</span>
-         ${renderMiniHand(curTable.cards, { overlap: -22 })}
-         <span class="tut-pile-lbl">${curTable.label}</span>
-       </div>`
-    : `<div class="tut-pile-empty">
-         <span>${isExchange ? 'EXCHANGE: SELECT 2 CARDS TO RETURN' : (st.must3D ? 'ROUND 1 LEAD (INCLUDE 3♦)' : 'TABLE CLEAR — FREE LEAD')}</span>
-       </div>`;
+  return [0, 1, 2, 3].map(id => ({
+    id,
+    name: id === 0 ? (settings.names[0] || 'YOU') : oppNames[id - 1],
+    color: SEAT_COLORS[id],
+    isHuman: id === 0,
+    px: id === 0 ? null : (tier1?.px?.[id - 1] || null),
+    aiDiff: null,
+    aiStyle: 'balanced',
+    hand: id === 0 ? step.hand() : mkFillerHand(counts[id - 1]),
+    score: scores[id],
+    finished: false,
+    bankrupt: false,
+    roundRole: 'commoner'
+  }));
+}
 
-  const fbHTML = feedback
-    ? `<div class="tut-feedback ${feedback.kind}">${feedback.text}</div>`
-    : '';
+export function launchLiveTutorial(lessonId) {
+  const found = TUTORIAL_LESSONS.find(l => l.id === lessonId);
+  if (!found) return;
+  sfx.unlock();
+  if (music.enabled && !music.running) music.start();
+  stopMoneyFountain();
+  clearTimers();
+  closeAllModals();
 
-  const actionsHTML = stepCleared
-    ? (lessonCompleted
-      ? `<div class="tut-actions-row">
-           <button type="button" id="btn-tut-hub2" class="lux-btn">← All Lessons</button>
-           ${nextLesson ? `<button type="button" id="btn-tut-next-lesson" class="lux-btn gold">Next: ${nextLesson.title} ▶</button>` : `<button type="button" id="btn-tut-done-close" class="lux-btn gold">Done! Play Now ▶</button>`}
-         </div>`
-      : `<div class="tut-actions-row">
-           <button type="button" id="btn-tut-next-step" class="lux-btn gold" style="padding:9px 22px;">Next Step ▶</button>
-         </div>`)
-    : `<div class="tut-actions-row">
-         <button type="button" id="btn-tut-play" class="lux-btn gold" ${legalNow ? '' : 'disabled'}>
-           ${isExchange ? `SEND ${selCards.length}/${st.needCount || 2}` : (legalNow && selCombo ? `PLAY ${selCombo.label}` : 'PLAY')}
-         </button>
-         ${st.allowPass ? `<button type="button" id="btn-tut-pass" class="lux-btn danger">PASS</button>` : ''}
-         <button type="button" id="btn-tut-hint" class="lux-btn cyan">HINT</button>
-         <button type="button" id="btn-tut-clear" class="lux-btn" ${selectedUids.size ? '' : 'disabled'}>✕</button>
-       </div>`;
+  activeLesson = found;
+  activeStepIdx = 0;
+  state.tutorialMode = true;
+  state.tutorialLabel = `${found.track === 'strategy' ? 'STRATEGY' : 'BASICS'} ${found.num}/${found.track === 'strategy' ? 4 : 5}`;
+  state.ladderTier = null;
+  state.fastFwd = false;
+  if (state.online) state.online.active = false;
 
-  container.innerHTML = `
-    <div class="tut-board-top">
-      <button type="button" id="btn-tut-back" class="lux-btn" style="padding:5px 10px;font-size:10px;">← All Lessons</button>
-      <div class="tut-board-meta">
+  document.body.className = 'mode-game tutorial-active';
+  navReplace('game');
+  setAfterHandRender(syncLiveTutorialGuidance);
+  loadLiveStep();
+}
+
+function loadLiveStep() {
+  if (!activeLesson) return;
+  const st = activeLesson.steps[activeStepIdx];
+  clearTimers();
+  clearTutorialSpotlights();
+  closeModal('modal-exchange', { skipNav: true });
+
+  stepCleared = false;
+  lessonCompleted = false;
+  hintShown = false;
+  hudFeedback = null;
+  nudgeBtnId = null;
+  exchangePicked = new Set();
+
+  state.round = st.round || 1;
+  state.totalRounds = st.round > 1 ? 3 : 1;
+  state.isFirstMoveOfRound = !!st.must3D;
+  state.prevRoles = st.prevRoles ? st.prevRoles.slice() : ['commoner', 'commoner', 'commoner', 'commoner'];
+  state.players = buildTutorialPlayers(st);
+  state.turnIdx = 0;
+  state.passed = [false, false, false, false];
+  state.finishOrder = [];
+  state.playedCards = [];
+  state.selectedUids.clear();
+  state.hintUids.clear();
+  state.trickPlays = [null, null, null, null];
+  state.lastTrickRecord = null;
+  state.lastAnimatedId = null;
+  state.lastPlayerId = null;
+  setRevolution(!!st.isRev);
+
+  if (st.mode === 'exchange') {
+    state.phase = 'exchange';
+    state.tablePlay = null;
+    renderTable();
+    renderTutorialHUD();
+    openTutorialExchangeModal(st);
+    return;
+  }
+
+  state.phase = 'play';
+  if (st.tablePlay) {
+    const tp = analyzeCombo(st.tablePlay());
+    const pid = st.tablePid ?? 1;
+    state.tablePlay = tp;
+    state.trickPlays[pid] = tp;
+    state.lastPlayerId = pid;
+    state.lastAnimatedId = pid;
+    if (st.tableSpeech) showSpeech(pid, st.tableSpeech);
+  } else {
+    state.tablePlay = null;
+  }
+
+  renderTable();
+  syncLiveTutorialGuidance();
+}
+
+function syncLiveTutorialGuidance() {
+  if (!state.tutorialMode || !activeLesson) return;
+  const st = activeLesson.steps[activeStepIdx];
+  if (!st || st.mode === 'exchange') return;
+
+  clearTutorialSpotlights();
+  const me = state.players[0];
+  const sel = me ? me.hand.filter(c => state.selectedUids.has(c.uid)) : [];
+
+  if (!stepCleared && typeof st.getGuidance === 'function') {
+    const g = st.getGuidance(sel, hintShown) || {};
+    renderTutorialHUD(g.text);
+
+    // Highlight specific cards in #player-hand
+    if (typeof g.glowFn === 'function') {
+      const handEl = $('player-hand');
+      if (handEl && me) {
+        me.hand.forEach(c => {
+          if (g.glowFn(c) && !state.selectedUids.has(c.uid)) {
+            const cardEl = handEl.querySelector(`.p-card[data-uid="${c.uid}"]`);
+            if (cardEl) cardEl.classList.add('tut-glow-card');
+          }
+        });
+      }
+    }
+
+    // Highlight the +1 top-half button on currently selected card(s)
+    if (g.glowAdd) {
+      const addZone = document.querySelector('#player-hand .p-card.selected .sel-split-top[data-zone="add"]');
+      if (addZone) addZone.classList.add('tut-glow-add');
+    }
+
+    // Highlight target action button (PLAY or PASS)
+    const btnId = nudgeBtnId || g.glowBtn;
+    if (btnId) {
+      const b = $(btnId);
+      if (b && !b.disabled) b.classList.add('tut-glow-btn');
+    }
+  } else {
+    renderTutorialHUD();
+  }
+}
+
+function renderTutorialHUD(overrideCoachText) {
+  const hud = $('tutorial-hud');
+  if (!hud) return;
+  if (!state.tutorialMode || !activeLesson) {
+    hud.style.display = 'none';
+    hud.innerHTML = '';
+    return;
+  }
+
+  const st = activeLesson.steps[activeStepIdx];
+  const nextIdx = TUTORIAL_LESSONS.findIndex(l => l.id === activeLesson.id) + 1;
+  const nextLesson = nextIdx > 0 && nextIdx < TUTORIAL_LESSONS.length ? TUTORIAL_LESSONS[nextIdx] : null;
+  const coachText = overrideCoachText || st.coach || '';
+
+  let footerHTML = '';
+  if (hudFeedback) {
+    footerHTML += `<div class="tut-hud-fb ${hudFeedback.kind}">${hudFeedback.text}</div>`;
+  }
+  if (stepCleared) {
+    if (lessonCompleted) {
+      footerHTML += `<div class="tut-hud-cta">
+        <button type="button" id="btn-hud-lessons" class="lux-btn" style="padding:6px 12px;font-size:11px;">← All Lessons</button>
+        ${nextLesson
+          ? `<button type="button" id="btn-hud-next-lesson" class="lux-btn gold" style="padding:6px 14px;font-size:11px;">Next: ${nextLesson.title} ▶</button>`
+          : `<button type="button" id="btn-hud-finish" class="lux-btn gold" style="padding:6px 14px;font-size:11px;">Done! Back to Menu ▶</button>`}
+      </div>`;
+    } else {
+      footerHTML += `<div class="tut-hud-cta">
+        <button type="button" id="btn-hud-next-step" class="lux-btn gold" style="padding:7px 18px;font-size:12px;">Next Step ▶</button>
+      </div>`;
+    }
+  }
+
+  hud.style.display = 'flex';
+  hud.innerHTML = `
+    <div class="tut-hud-top">
+      <div class="tut-hud-title-row">
         <span class="tut-step-badge ${st.isRev ? 'rev' : ''}">${st.badge}</span>
-        <strong>${lesson.title}</strong>
+        <strong class="tut-hud-name">${activeLesson.title}</strong>
+      </div>
+      <div class="tut-hud-btns">
+        ${!stepCleared && st.mode !== 'exchange' ? `<button type="button" id="btn-hud-hint" class="lux-btn cyan" style="padding:4px 9px;font-size:10px;">💡 HINT</button>` : ''}
+        <button type="button" id="btn-hud-exit" class="lux-btn" style="padding:4px 9px;font-size:10px;">← LESSONS</button>
       </div>
     </div>
-
-    <div class="tut-coach-box">
-      <span class="tut-coach-icon" aria-hidden="true">${lesson.track === 'strategy' ? '♟' : '★'}</span>
-      <div class="tut-coach-text">${st.coach}</div>
-    </div>
-
-    <div class="tut-felt-arena ${st.isRev ? 'rev' : ''}">
-      ${st.isRev ? '<div class="tut-rev-ribbon">⚡ REVOLUTION ORDER: 3 IS STRONGEST • 2 IS WEAKEST</div>' : ''}
-      ${tableHTML}
-      ${fbHTML}
-      <div class="tut-hand-label">YOUR HAND (TAP CARDS TO SELECT)</div>
-      <div class="tut-hand-row" id="tut-hand-cards">
-        ${curHand.map(c => renderCard(c, { selected: selectedUids.has(c.uid) })).join('')}
-      </div>
-    </div>
-
-    ${actionsHTML}
+    ${coachText ? `<div class="tut-hud-coach">${coachText}</div>` : ''}
+    ${footerHTML}
   `;
 
-  const backBtn = $('btn-tut-back');
-  if (backBtn) backBtn.onclick = () => { sfx.unlock(); sfx.click(); activeLesson = null; renderTutorialsPane(); };
-
-  const hub2 = $('btn-tut-hub2');
-  if (hub2) hub2.onclick = () => { sfx.unlock(); sfx.click(); activeLesson = null; renderTutorialsPane(); };
-
-  const nextLessonBtn = $('btn-tut-next-lesson');
-  if (nextLessonBtn && nextLesson) nextLessonBtn.onclick = () => { sfx.unlock(); sfx.click(); launchTutorial(nextLesson.id); };
-
-  const doneClose = $('btn-tut-done-close');
-  if (doneClose) doneClose.onclick = () => {
-    sfx.unlock(); sfx.click();
-    activeLesson = null;
-    const closeRules = $('btn-close-rules');
-    if (closeRules) closeRules.click();
-  };
-
-  const nextStepBtn = $('btn-tut-next-step');
+  const exitBtn = $('btn-hud-exit');
+  if (exitBtn) exitBtn.onclick = () => { sfx.unlock(); sfx.click(); exitTutorial({ openHub: true }); };
+  const lessonsBtn = $('btn-hud-lessons');
+  if (lessonsBtn) lessonsBtn.onclick = () => { sfx.unlock(); sfx.click(); exitTutorial({ openHub: true }); };
+  const hintBtn = $('btn-hud-hint');
+  if (hintBtn) hintBtn.onclick = () => handleTutorialHint();
+  const nextStepBtn = $('btn-hud-next-step');
   if (nextStepBtn) nextStepBtn.onclick = () => {
     sfx.unlock(); sfx.click();
     activeStepIdx++;
-    loadCurrentStep();
-    renderTutorialsPane();
+    loadLiveStep();
   };
+  const nextLessonBtn = $('btn-hud-next-lesson');
+  if (nextLessonBtn && nextLesson) nextLessonBtn.onclick = () => {
+    sfx.unlock(); sfx.click();
+    launchLiveTutorial(nextLesson.id);
+  };
+  const finishBtn = $('btn-hud-finish');
+  if (finishBtn) finishBtn.onclick = () => {
+    sfx.unlock(); sfx.click();
+    exitTutorial({ openHub: false });
+  };
+}
 
-  const handEl = $('tut-hand-cards');
-  if (handEl && !stepCleared) {
-    handEl.querySelectorAll('.p-card').forEach(el => {
-      el.addEventListener('click', () => {
-        const uid = Number(el.dataset.uid);
-        const card = curHand.find(c => c.uid === uid);
-        if (!card) return;
+function openTutorialExchangeModal(st) {
+  const desc = $('exchange-desc');
+  const cardsEl = $('exchange-cards');
+  const okBtn = $('btn-exchange-ok');
+  const need = st.needCount || 2;
+  const myHand = state.players[0].hand.slice().sort((a, b) => cardStr(a, false) - cardStr(b, false));
+
+  const renderExchangeBody = () => {
+    const fb = hudFeedback
+      ? `<div class="tut-hud-fb ${hudFeedback.kind}" style="margin-top:8px;">${hudFeedback.text}</div>`
+      : '';
+    if (desc) {
+      desc.innerHTML = `
+        <div class="tut-ex-head">
+          <span class="tut-step-badge">${st.badge}</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="btn-ex-hint" class="lux-btn cyan" style="padding:3px 8px;font-size:10px;">💡 HINT</button>
+            <button type="button" id="btn-ex-back" class="lux-btn" style="padding:3px 8px;font-size:10px;">← LESSONS</button>
+          </div>
+        </div>
+        <div style="margin-top:6px;">${st.coach}</div>
+        ${fb}
+      `;
+      const exHint = $('btn-ex-hint');
+      if (exHint) exHint.onclick = () => {
         sfx.unlock(); sfx.click();
-        if (selectedUids.has(uid)) {
-          selectedUids.delete(uid);
-        } else if (isExchange) {
-          if (selectedUids.size < (st.needCount || 2)) selectedUids.add(uid);
-        } else {
-          const sc = curHand.filter(c => selectedUids.has(c.uid));
-          const nonJ = sc.find(c => !c.isJoker);
-          if (sc.length > 0 && !card.isJoker && nonJ && nonJ.baseVal !== card.baseVal) selectedUids.clear();
-          selectedUids.add(uid);
-        }
-        renderTutorialsPane();
+        hudFeedback = { kind: 'hint', text: `💡 Hint: ${st.hintLabel}` };
+        renderExchangeBody();
+      };
+      const exBack = $('btn-ex-back');
+      if (exBack) exBack.onclick = () => {
+        sfx.unlock(); sfx.click();
+        exitTutorial({ openHub: true });
+      };
+    }
+
+    if (cardsEl) {
+      cardsEl.innerHTML = myHand.map(c => renderCard(c, { selected: exchangePicked.has(c.uid) })).join('');
+      cardsEl.querySelectorAll('.p-card').forEach(el => {
+        el.addEventListener('click', () => {
+          if (stepCleared) return;
+          sfx.unlock(); sfx.click();
+          const uid = Number(el.dataset.uid);
+          if (exchangePicked.has(uid)) exchangePicked.delete(uid);
+          else if (exchangePicked.size < need) exchangePicked.add(uid);
+          renderExchangeBody();
+        });
       });
-    });
-  }
+    }
 
-  const playBtn = $('btn-tut-play');
-  if (playBtn) playBtn.onclick = () => {
-    sfx.unlock();
-    const chosen = curHand.filter(c => selectedUids.has(c.uid));
-    if (isExchange) {
-      const res = st.validateExchange(chosen);
-      handleStepResult(res, chosen);
-    } else {
-      const combo = analyzeCombo(chosen);
-      if (!combo) return;
-      const res = st.validatePlay(combo);
-      handleStepResult(res, chosen);
+    if (okBtn) {
+      if (stepCleared) {
+        okBtn.disabled = false;
+        okBtn.textContent = 'DONE! BACK TO LESSONS ▶';
+        okBtn.classList.add('tut-glow-btn');
+        okBtn.onclick = () => {
+          sfx.unlock(); sfx.click();
+          exitTutorial({ openHub: true });
+        };
+      } else {
+        okBtn.disabled = exchangePicked.size !== need;
+        okBtn.textContent = `CONFIRM (${exchangePicked.size}/${need})`;
+        okBtn.classList.toggle('tut-glow-btn', exchangePicked.size === need);
+        okBtn.onclick = () => {
+          sfx.unlock();
+          const chosen = myHand.filter(c => exchangePicked.has(c.uid));
+          const res = st.validateExchange(chosen);
+          if (res.ok) {
+            sfx.levelUp();
+            stepCleared = true;
+            lessonCompleted = true;
+            markLessonComplete(activeLesson.id);
+            hudFeedback = { kind: 'ok', text: `✓ ${res.msg}` };
+            showToast(`★ Tutorial Complete: ${activeLesson.title}!`, 1800);
+          } else {
+            sfx.pass();
+            exchangePicked.clear();
+            hudFeedback = { kind: 'err', text: res.msg };
+          }
+          renderExchangeBody();
+        };
+      }
     }
   };
 
-  const passBtn = $('btn-tut-pass');
-  if (passBtn) passBtn.onclick = () => {
-    sfx.unlock();
-    if (typeof st.validatePass === 'function') {
-      const res = st.validatePass();
-      handleStepResult(res, []);
-    }
-  };
-
-  const hintBtn = $('btn-tut-hint');
-  if (hintBtn) hintBtn.onclick = () => {
-    sfx.unlock(); sfx.click();
-    feedback = { kind: 'hint', text: `💡 Hint: ${st.hintLabel}` };
-    renderTutorialsPane();
-  };
-
-  const clrBtn = $('btn-tut-clear');
-  if (clrBtn) clrBtn.onclick = () => {
-    sfx.unlock(); sfx.click();
-    selectedUids.clear();
-    renderTutorialsPane();
-  };
+  renderExchangeBody();
+  openModal('modal-exchange', { skipNav: true });
 }
 
-function handleStepResult(res, playedCards) {
-  if (!res) return;
-  if (res.ok) {
-    if (res.sfxName === 'stop8') sfx.stop8();
-    else if (res.sfxName === 'snipe') sfx.snipe();
-    else if (res.sfxName === 'rev') sfx.rev();
-    else if (res.sfxName === 'win') sfx.levelUp();
-    else sfx.card();
+/* ==================== GAMEPLAY HOOKS CALLED FROM MAIN.JS ==================== */
+export function handleTutorialPlay(combo) {
+  if (!state.tutorialMode || !activeLesson || stepCleared) return;
+  const st = activeLesson.steps[activeStepIdx];
+  if (!st || typeof st.validatePlay !== 'function') return;
 
-    const playedUids = new Set(playedCards.map(c => c.uid));
-    curHand = curHand.filter(c => !playedUids.has(c.uid));
-    selectedUids.clear();
-    if (playedCards.length > 0 && activeLesson.steps[activeStepIdx].mode !== 'exchange') {
-      curTable = analyzeCombo(playedCards);
-      curTableBy = 'YOU';
-    }
-    stepCleared = true;
-    feedback = { kind: 'ok', text: `✓ ${res.msg}` };
-    if (activeStepIdx >= activeLesson.steps.length - 1) {
-      lessonCompleted = true;
-      markLessonComplete(activeLesson.id);
-      showToast(`★ Tutorial Complete: ${activeLesson.title}!`, 1800);
-    }
-  } else {
+  const res = st.validatePlay(combo);
+  if (!res.ok) {
     sfx.pass();
-    selectedUids.clear();
-    feedback = { kind: 'err', text: res.msg };
+    state.selectedUids.clear();
+    hudFeedback = { kind: 'err', text: res.msg };
+    nudgeBtnId = res.nudgeBtn || null;
+    renderPlayerHand();
+    updateButtons();
+    syncLiveTutorialGuidance();
+    return;
   }
-  renderTutorialsPane();
+
+  // Play succeeded! Animate real cards onto the full table
+  nudgeBtnId = null;
+  const me = state.players[0];
+  const uids = new Set(combo.cards.map(c => c.uid));
+  me.hand = me.hand.filter(c => !uids.has(c.uid));
+  state.selectedUids.clear();
+  state.hintUids.clear();
+  state.tablePlay = combo;
+  state.trickPlays[0] = combo;
+  state.lastPlayerId = 0;
+  state.lastAnimatedId = 0;
+  state.isFirstMoveOfRound = false;
+
+  if (res.effect === 'stop8') {
+    sfx.stop8();
+    showSpeech(0, '8-STOP!');
+  } else if (res.effect === 'snipe') {
+    sfx.snipe();
+    showSpeech(0, '3♠ SNIPE!');
+  } else if (res.effect === 'rev') {
+    sfx.rev();
+    setRevolution(true);
+    showRevolutionBanner(true);
+  } else if (res.effect === 'allPass') {
+    sfx.card();
+    state.passed = [false, true, true, true];
+    showSpeech(1, 'PASS');
+    showSpeech(2, 'PASS');
+    showSpeech(3, 'PASS');
+  } else if (res.effect === 'bankruptNorth') {
+    sfx.bankrupt();
+    me.finished = true;
+    me.roundRole = 'tycoon';
+    state.players[2].bankrupt = true;
+    state.players[2].roundRole = 'beggar';
+    state.players[2].hand = [];
+    showSpeech(0, 'OUT!');
+    showSpeech(2, 'BANKRUPT!');
+  } else if (res.effect === 'win') {
+    sfx.levelUp();
+    me.finished = true;
+    me.roundRole = 'tycoon';
+    showSpeech(0, 'OUT!');
+  } else {
+    sfx.card();
+  }
+
+  stepCleared = true;
+  hudFeedback = { kind: 'ok', text: `✓ ${res.msg}` };
+  if (activeStepIdx >= activeLesson.steps.length - 1) {
+    lessonCompleted = true;
+    markLessonComplete(activeLesson.id);
+    showToast(`★ Tutorial Complete: ${activeLesson.title}!`, 1800);
+  }
+
+  clearTutorialSpotlights();
+  renderTable();
+  renderTutorialHUD();
 }
 
-export function renderTutorialsPane() {
-  const wrap = $('rules-tutorials-stage');
-  if (!wrap) return;
-  if (activeLesson) renderTutorialBoard(wrap);
-  else renderTutorialHub(wrap);
+export function handleTutorialPass() {
+  if (!state.tutorialMode || !activeLesson || stepCleared) return;
+  const st = activeLesson.steps[activeStepIdx];
+  if (!st || !st.allowPass || typeof st.validatePass !== 'function') {
+    sfx.pass();
+    hudFeedback = { kind: 'err', text: 'Try making a play instead of passing in this drill!' };
+    renderTutorialHUD();
+    return;
+  }
+
+  const res = st.validatePass();
+  if (!res.ok) {
+    sfx.pass();
+    hudFeedback = { kind: 'err', text: res.msg };
+    renderTutorialHUD();
+    return;
+  }
+
+  sfx.pass();
+  nudgeBtnId = null;
+  state.selectedUids.clear();
+  state.passed[0] = true;
+  showSpeech(0, 'PASS');
+  stepCleared = true;
+  hudFeedback = { kind: 'ok', text: `✓ ${res.msg}` };
+  if (activeStepIdx >= activeLesson.steps.length - 1) {
+    lessonCompleted = true;
+    markLessonComplete(activeLesson.id);
+    showToast(`★ Tutorial Complete: ${activeLesson.title}!`, 1800);
+  }
+
+  clearTutorialSpotlights();
+  renderTable();
+  renderTutorialHUD();
+}
+
+export function handleTutorialHint() {
+  if (!state.tutorialMode || !activeLesson || stepCleared) return;
+  const st = activeLesson.steps[activeStepIdx];
+  if (!st) return;
+  sfx.unlock();
+  sfx.click();
+  hintShown = true;
+  hudFeedback = { kind: 'hint', text: `💡 Hint: ${st.hintLabel}` };
+  syncLiveTutorialGuidance();
+}
+
+export function exitTutorial({ openHub = false, fromPop = false } = {}) {
+  clearTimers();
+  clearTutorialSpotlights();
+  setAfterHandRender(null);
+  state.tutorialMode = false;
+  state.tutorialLabel = '';
+  activeLesson = null;
+  stepCleared = false;
+  lessonCompleted = false;
+  hudFeedback = null;
+  nudgeBtnId = null;
+
+  const hud = $('tutorial-hud');
+  if (hud) {
+    hud.style.display = 'none';
+    hud.innerHTML = '';
+  }
+  document.body.classList.remove('tutorial-active');
+
+  if (typeof goToTitleCb === 'function') {
+    goToTitleCb({ fromPop, skipNavPop: openHub && !fromPop });
+  }
+  if (openHub) {
+    openRulesAcademy('tutorials');
+    openModal('modal-rules', { replaceNav: !fromPop });
+  }
 }
 
 export function openRulesAcademy(initialTab = 'guide') {
-  activeLesson = null;
   if (initialTab === 'guide') slideIdx = 0;
   setRulesTab(initialTab);
 }
 
-export function initRulesAcademy() {
+export function initRulesAcademy(opts = {}) {
+  if (opts && typeof opts.goToTitle === 'function') goToTitleCb = opts.goToTitle;
   document.querySelectorAll('.rules-tab').forEach(btn => {
     btn.addEventListener('click', () => {
       sfx.unlock(); sfx.click();
-      activeLesson = null;
       setRulesTab(btn.dataset.rulesTab);
     });
   });
   renderGuideSlide();
-  renderTutorialsPane();
+  renderTutorialHub();
 }

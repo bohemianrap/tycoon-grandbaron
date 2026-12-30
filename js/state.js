@@ -142,6 +142,7 @@ export function getPlayerAvatar() {
 
 export const state = {
   difficulty: 'medium', totalRounds: 3, ladderTier: null, fastFwd: false,
+  tutorialMode: false, tutorialLabel: '',
   round: 1, humanTycoonRounds: 0, matchBonuses: emptyMatchBonuses(),
   isFirstMoveOfRound: true, isRev: false, sortAsc: true,
   players: [], prevRoles: ['commoner', 'commoner', 'commoner', 'commoner'],
@@ -183,6 +184,7 @@ export function nextActive(from) {
 }
 
 export function saveLiveState() {
+  if (state.tutorialMode) return;
   if (state.online && state.online.active) return;
   if (!state.players || state.players.length !== 4) return;
   const isSaveable =
