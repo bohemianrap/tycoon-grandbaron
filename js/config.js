@@ -3,6 +3,8 @@ import { renderCharacterPortrait } from './portraits.js';
 /* ==================== 1. CONSTANTS & PURE HELPERS ==================== */
 export const SAVE_KEY = 'tycoon_gb_settings_v2';
 export const LIVE_KEY = 'tycoon_gb_live_v2';
+export const ONLINE_SERVER_STORAGE_KEY = 'tycoon_gb_online_server_v1';
+export const DEFAULT_ONLINE_SERVER_URL = ''; // Paste your https://tycoon-grandbaron-rooms.<subdomain>.workers.dev URL after Cloudflare deploy
 
 export const RANKS = ['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
 export const SUITS = [

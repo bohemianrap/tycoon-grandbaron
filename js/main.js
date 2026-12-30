@@ -14,7 +14,7 @@ import {
   saveLiveState, clearLiveState, readLiveState
 } from './state.js';
 import {
-  $, on, showToast, showRevolutionBanner, setRevolution, showSpeech,
+  $, on, escapeHtml, showToast, showRevolutionBanner, setRevolution, showSpeech,
   startMoneyFountain, stopMoneyFountain, openModal, closeModal, closeAllModals,
   navInit, navReplace, navPopIf, navConsumeSuppressedPop, navSyncDepthFromState, getOpenDismissibleModals,
   checkLiveState, setTitleView, setOptionsTab, renderHomeSummaries, renderOptionsPreview, renderPlayerAvatarSlots,
@@ -25,11 +25,45 @@ import {
   renderBGMUI, syncVolumeUI, renderFrontUI, renderBackUI, showCardBackUnlockPopup, renderLadderModal, renderLedger,
   syncSpeedUI, syncRoundsUI, syncSpecialArtUI, syncSfxUI, syncMusicUI, syncNamesUI
 } from './ui.js';
+import {
+  setMultiplayerHandlers, getOnlineServerUrl, getCustomServerUrl, setCustomServerUrl,
+  cleanRoomCode, isValidRoomCode, createPrivateRoom, joinPrivateRoom,
+  syncOnlineProfile, sendLobbySettings, sendToggleReady, sendStartOnlineMatch,
+  sendPlayCards, sendPassTurn, sendExchangeCards, sendNextRound, sendBackToLobby,
+  leavePrivateRoom, buildInviteLink
+} from './multiplayer.js';
 
 let resetConfirmArmed = false;
+let onlineTimerTick = null;
+
+function stopOnlineTimerTick() {
+  if (onlineTimerTick) {
+    clearInterval(onlineTimerTick);
+    onlineTimerTick = null;
+  }
+  const ht = $('hud-timer');
+  if (ht) {
+    ht.style.display = 'none';
+    ht.classList.remove('urgent');
+  }
+}
+
+function resetOnlineState() {
+  stopOnlineTimerTick();
+  state.online = {
+    active: false, roomCode: null, mySeat: 0, hostSeat: 0,
+    status: 'idle', turnDeadline: null, serverOffsetMs: 0, lastSnapshot: null
+  };
+}
 
 /* ==================== MATCH LIFECYCLE ==================== */
 function goToTitle(opts = {}) {
+  if (state.online && state.online.active && !opts.keepOnline) {
+    leavePrivateRoom();
+    resetOnlineState();
+  } else {
+    stopOnlineTimerTick();
+  }
   stopMoneyFountain();
   clearTimers();
   closeAllModals();
@@ -47,6 +81,10 @@ function goToTitle(opts = {}) {
 }
 
 function startMatch() {
+  if (state.online && state.online.active) {
+    leavePrivateRoom();
+    resetOnlineState();
+  }
   sfx.unlock();
   for (let i = 0; i < 4; i++) {
     const inp = $(`name-${i}`);
@@ -84,6 +122,10 @@ function startMatch() {
 }
 
 function startLadderMatch(tierNum) {
+  if (state.online && state.online.active) {
+    leavePrivateRoom();
+    resetOnlineState();
+  }
   sfx.unlock();
   if (music.enabled && !music.running) music.start();
   stopMoneyFountain();
@@ -799,6 +841,484 @@ function finishRound() {
   }
 }
 
+/* ==================== PRIVATE ROOM ONLINE MULTIPLAYER ==================== */
+function toLocalSeat(serverSeat, mySeat) {
+  if (typeof serverSeat !== 'number') return null;
+  return ((serverSeat - mySeat) % 4 + 4) % 4;
+}
+
+function setPrivateRoomBanner(text = '', isError = false) {
+  const el = $('pr-status-banner');
+  if (!el) return;
+  if (!text) {
+    el.style.display = 'none';
+    el.textContent = '';
+    el.classList.remove('err');
+    return;
+  }
+  el.style.display = 'block';
+  el.textContent = text;
+  el.classList.toggle('err', !!isError);
+}
+
+function renderPrivateServerConfigUI() {
+  const url = getOnlineServerUrl();
+  const custom = getCustomServerUrl();
+  const pill = $('pr-server-pill');
+  const inp = $('pr-server-input');
+  const details = $('pr-server-details');
+  if (pill) {
+    if (url) {
+      pill.textContent = url.includes('localhost') ? 'Local Dev' : 'Connected URL';
+      pill.classList.add('ok');
+    } else {
+      pill.textContent = 'Not Set';
+      pill.classList.remove('ok');
+    }
+  }
+  if (inp && document.activeElement !== inp) {
+    inp.value = custom || url || '';
+  }
+  if (details && !url) {
+    details.open = true;
+  }
+}
+
+function showPrivateRoomEntryView() {
+  const entry = $('pr-entry-view');
+  const lobby = $('pr-lobby-view');
+  const title = $('pr-modal-title');
+  if (entry) entry.style.display = 'block';
+  if (lobby) lobby.style.display = 'none';
+  if (title) title.textContent = 'Private Room';
+  renderPlayerAvatarSlots();
+  renderPrivateServerConfigUI();
+}
+
+function renderPrivateLobby(snap) {
+  const entry = $('pr-entry-view');
+  const lobby = $('pr-lobby-view');
+  const title = $('pr-modal-title');
+  if (entry) entry.style.display = 'none';
+  if (lobby) lobby.style.display = 'block';
+  if (title) title.textContent = `Room ${snap.code}`;
+
+  const codeEl = $('pr-lobby-code');
+  if (codeEl) codeEl.textContent = snap.code;
+
+  const isHost = snap.mySeat === snap.hostSeat;
+  const grid = $('pr-seat-grid');
+  if (grid) {
+    grid.innerHTML = snap.seats.map((s) => {
+      if (!s.occupied) {
+        return `<div class="pr-seat-card is-empty">
+          <div class="pr-seat-empty-icon">🤖</div>
+          <div class="pr-seat-info">
+            <div class="pr-seat-name-row"><span class="pr-seat-name" style="color:var(--muted);">Open Seat ${s.seatIdx + 1}</span></div>
+            <div class="pr-seat-pills"><span class="pr-pill bot">AI Bot Fill</span></div>
+          </div>
+        </div>`;
+      }
+      const isMe = s.seatIdx === snap.mySeat;
+      const isSeatHost = s.seatIdx === snap.hostSeat;
+      const avHtml = s.avatar ? renderPlayerAvatar(s.avatar, 46) : '';
+      const badge = s.badgeId ? getAchievementById(s.badgeId) : null;
+      const lvLabel = s.prestige > 0 ? `★${s.prestige}` : `LV ${s.level || 1}`;
+      return `<div class="pr-seat-card ${isMe ? 'is-me' : ''}">
+        <div class="pr-seat-av">${avHtml}</div>
+        <div class="pr-seat-info">
+          <div class="pr-seat-name-row">
+            <span class="pr-seat-name">${escapeHtml(s.name)}</span>
+            ${isMe ? `<span style="font-size:9px;color:#6ee7b7;font-weight:800;">(YOU)</span>` : ''}
+          </div>
+          <div class="pr-seat-pills">
+            <span class="xp-lv-pill" style="padding:0 5px;font-size:8.5px;">${lvLabel}</span>
+            ${isSeatHost ? `<span class="pr-pill host">👑 Host</span>` : ''}
+            ${s.ready ? `<span class="pr-pill ready">✓ Ready</span>` : `<span class="pr-pill wait">Not Ready</span>`}
+            ${s.connected === false ? `<span class="pr-pill offline">Offline</span>` : ''}
+            ${badge ? `<span class="hud-badge-pill rarity-${badge.rarity}" style="font-size:8.5px;padding:1px 5px;">${badge.icon} ${escapeHtml(badge.name)}</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Sync lobby settings pills (editable by host only)
+  const st = snap.settings || { totalRounds: 3, botDiff: 'medium', turnTimerSec: 0 };
+  document.querySelectorAll('[data-pr-rounds]').forEach(btn => {
+    const active = Number(btn.dataset.prRounds) === Number(st.totalRounds);
+    btn.classList.toggle('gold', active);
+    btn.disabled = !isHost;
+  });
+  document.querySelectorAll('[data-pr-diff]').forEach(btn => {
+    const active = btn.dataset.prDiff === st.botDiff;
+    btn.classList.toggle('gold', active);
+    btn.disabled = !isHost;
+  });
+  document.querySelectorAll('[data-pr-timer]').forEach(btn => {
+    const active = Number(btn.dataset.prTimer) === Number(st.turnTimerSec);
+    btn.classList.toggle('cyan', active);
+    btn.disabled = !isHost;
+  });
+
+  const humans = snap.seats.filter(s => s.occupied && s.isHuman);
+  const botFill = 4 - humans.length;
+  const unready = humans.filter(s => s.seatIdx !== snap.hostSeat && !s.ready);
+  const mySeatObj = snap.seats[snap.mySeat];
+
+  const hint = $('pr-lobby-hint');
+  if (hint) {
+    if (humans.length < 2) {
+      hint.textContent = `Share code ${snap.code} — need at least 1 more player (2–4 players).`;
+    } else if (unready.length > 0) {
+      hint.textContent = `Waiting for ${unready.map(u => u.name).join(', ')} to click Ready.`;
+    } else if (botFill > 0) {
+      hint.textContent = `${humans.length} players ready + ${botFill} AI bot${botFill > 1 ? 's' : ''} (${st.botDiff.toUpperCase()}) will fill empty seats.`;
+    } else {
+      hint.textContent = '4/4 players ready — full human table!';
+    }
+  }
+
+  const btnReady = $('btn-pr-ready');
+  const btnStart = $('btn-pr-start');
+  if (btnReady) {
+    btnReady.style.display = isHost ? 'none' : 'inline-flex';
+    btnReady.textContent = mySeatObj?.ready ? '✓ READY (TAP TO UNREADY)' : 'READY UP';
+    btnReady.classList.toggle('gold', !mySeatObj?.ready);
+    btnReady.classList.toggle('cyan', !!mySeatObj?.ready);
+  }
+  if (btnStart) {
+    btnStart.style.display = isHost ? 'inline-flex' : 'none';
+    btnStart.disabled = humans.length < 2 || unready.length > 0;
+  }
+}
+
+function updateOnlineTimerHud() {
+  const ht = $('hud-timer');
+  if (!ht) return;
+  const deadline = state.online?.turnDeadline;
+  if (!state.online?.active || !deadline || (state.phase !== 'play' && state.phase !== 'exchange')) {
+    ht.style.display = 'none';
+    ht.classList.remove('urgent');
+    return;
+  }
+  const nowServer = Date.now() + (state.online.serverOffsetMs || 0);
+  const remSec = Math.max(0, Math.ceil((deadline - nowServer) / 1000));
+  ht.style.display = 'inline-flex';
+  ht.textContent = `⏱ ${remSec}s`;
+  ht.classList.toggle('urgent', remSec <= 10);
+}
+
+function syncOnlineTimerLoop(deadline) {
+  state.online.turnDeadline = deadline || null;
+  updateOnlineTimerHud();
+  if (deadline && !onlineTimerTick) {
+    onlineTimerTick = setInterval(updateOnlineTimerHud, 500);
+  } else if (!deadline && onlineTimerTick) {
+    stopOnlineTimerTick();
+  }
+}
+
+function renderOnlineExchangeModal(snap) {
+  const ex = snap.myExchange;
+  if (!ex) return;
+  const desc = $('exchange-desc');
+  const cardsEl = $('exchange-cards');
+  const okBtn = $('btn-exchange-ok');
+
+  if (!ex.waiting && (ex.role === 'tycoon' || ex.role === 'rich')) {
+    const need = ex.need || 1;
+    const rec = ex.received || [];
+    if (desc) {
+      desc.innerHTML = `Received: <strong>${rec.map(c => c.isJoker ? 'JOKER' : c.rank).join(', ')}</strong>. Pick <strong>${need}</strong> card${need > 1 ? 's' : ''} to send back:`;
+    }
+    const picked = new Set();
+    if (okBtn) {
+      okBtn.textContent = 'CONFIRM';
+      okBtn.disabled = true;
+    }
+    if (cardsEl) {
+      const sorted = (snap.myHand || []).slice().sort((a, b) => cardStr(a, false) - cardStr(b, false));
+      cardsEl.innerHTML = sorted.map(c => renderCard(c)).join('');
+      cardsEl.querySelectorAll('.p-card').forEach(el => el.addEventListener('click', () => {
+        const uid = Number(el.dataset.uid);
+        if (picked.has(uid)) { picked.delete(uid); el.classList.remove('selected'); }
+        else if (picked.size < need) { picked.add(uid); el.classList.add('selected'); }
+        if (okBtn) okBtn.disabled = picked.size !== need;
+      }));
+    }
+    if (okBtn) {
+      okBtn.onclick = () => {
+        if (picked.size !== need) return;
+        okBtn.disabled = true;
+        okBtn.textContent = 'SENDING...';
+        sendExchangeCards(Array.from(picked));
+      };
+    }
+  } else {
+    const waitingNames = (ex.waitingFor || []).map(escapeHtml).join(' & ');
+    const gaveList = (ex.gave || []).map(c => c.isJoker ? 'JOKER' : c.rank).join(', ');
+    if (desc) {
+      desc.innerHTML = gaveList
+        ? `As <strong>${escapeHtml((ex.role || '').toUpperCase())}</strong>, you gave <strong>${gaveList}</strong>. Waiting for <strong>${waitingNames || 'Tycoon / Rich'}</strong> to choose returns...`
+        : `Exchange submitted! Waiting for <strong>${waitingNames || 'other player'}</strong>...`;
+    }
+    if (cardsEl) {
+      cardsEl.innerHTML = (ex.gave || []).map(c => renderCard(c)).join('');
+    }
+    if (okBtn) {
+      okBtn.textContent = 'WAITING...';
+      okBtn.disabled = true;
+      okBtn.onclick = null;
+    }
+  }
+  openModal('modal-exchange', { skipNav: true });
+}
+
+function renderOnlineStandingsModal(snap) {
+  const isFinal = snap.phase === 'matchEnd';
+  const ranked = snap.ranked || [];
+  const isHost = snap.mySeat === snap.hostSeat;
+  const sSub = $('standings-sub'), sTitle = $('standings-title'), sList = $('standings-list'), sXp = $('standings-xp');
+
+  if (sSub) {
+    sSub.textContent = isFinal
+      ? `PRIVATE ROOM ${snap.code} • FINAL STANDINGS`
+      : `PRIVATE ROOM ${snap.code} • ROUND ${snap.round} OF ${snap.totalRounds} COMPLETE`;
+  }
+  if (sTitle) {
+    sTitle.textContent = isFinal && ranked[0] ? `${ranked[0].name} WINS!` : 'ROUND STANDINGS';
+  }
+  const medals = ['🏆', '🥈', '🥉', '4.'];
+  if (sList) {
+    sList.innerHTML = ranked.map((r, i) => {
+      const m = ROLE_META[r.bankrupt ? 'bankrupt' : r.role] || ROLE_META.commoner;
+      const isMe = r.seatIdx === snap.mySeat;
+      const rowBorder = i === 0
+        ? 'var(--accent-alt)'
+        : (isMe ? 'rgba(52,211,153,0.68)' : 'rgba(255,255,255,0.12)');
+      const rowBg = isMe
+        ? 'linear-gradient(135deg, rgba(16,185,129,0.16), rgba(0,0,0,0.46))'
+        : 'rgba(0,0,0,0.42)';
+      const avHtml = r.avatar
+        ? `<span class="standings-avatar-wrap">${renderPlayerAvatar(r.avatar, 28, { role: r.bankrupt ? 'bankrupt' : r.role })}</span>`
+        : '';
+      return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:9px;background:${rowBg};border:1.5px solid ${rowBorder};">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;">
+          <span style="font-size:15px;font-weight:800;">${medals[i]}</span>
+          ${avHtml}
+          <span style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(r.name)}${isMe ? ' (YOU)' : ''}</span>
+          <span class="role-badge ${m.cls}">${m.label}</span>
+          ${r.isBot ? `<span class="opp-mini-tag bot">BOT</span>` : ''}
+          ${isFinal && i === 0 ? `<span class="role-badge role-tycoon">CHAMPION</span>` : ''}
+        </div>
+        <div style="text-align:right;font-size:12px;">
+          <div style="color:var(--accent-alt);font-weight:800;">${r.total} PTS</div>
+          <div style="color:var(--muted);font-size:10px;">+${r.pts}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  if (sXp) {
+    sXp.style.display = 'none';
+    sXp.innerHTML = '';
+  }
+
+  const nb = $('btn-standings-next'), mb = $('btn-standings-menu'), cb = $('btn-close-standings');
+  const myVoted = Array.isArray(snap.nextRoundVotes) && snap.nextRoundVotes.includes(snap.mySeat);
+
+  if (nb) {
+    if (isFinal) {
+      nb.textContent = isHost ? 'BACK TO LOBBY (REMATCH) ▶' : 'WAITING FOR HOST...';
+      nb.disabled = !isHost;
+      nb.onclick = () => {
+        if (!isHost) return;
+        stopMoneyFountain();
+        sendBackToLobby();
+      };
+    } else {
+      nb.textContent = isHost
+        ? `START ROUND ${snap.round + 1} ▶`
+        : (myVoted ? '✓ READY — WAITING...' : `READY FOR ROUND ${snap.round + 1} ▶`);
+      nb.disabled = !isHost && myVoted;
+      nb.onclick = () => {
+        sendNextRound();
+      };
+    }
+  }
+  if (mb) {
+    mb.style.display = isFinal ? 'inline-flex' : 'none';
+    mb.textContent = 'LEAVE ROOM';
+    mb.onclick = () => {
+      stopMoneyFountain();
+      closeModal('modal-standings', { skipNav: true });
+      goToTitle();
+    };
+  }
+  if (cb) {
+    cb.onclick = () => {
+      if (isFinal) {
+        stopMoneyFountain();
+        closeModal('modal-standings', { skipNav: true });
+        goToTitle();
+      } else if (isHost) {
+        sendNextRound();
+      }
+    };
+  }
+
+  openModal('modal-standings', { skipNav: true });
+  if (isFinal && ranked[0] && ranked[0].seatIdx === snap.mySeat) {
+    const sc = $('standings-card');
+    if (sc) sc.classList.add('victory-glow');
+    sfx.championFanfare();
+    startMoneyFountain();
+  } else {
+    stopMoneyFountain();
+  }
+}
+
+function applyOnlineRoomState(snap) {
+  const mySeat = snap.mySeat;
+  const prevPhase = state.online.lastSnapshot?.phase;
+  state.online.active = true;
+  state.online.roomCode = snap.code;
+  state.online.mySeat = mySeat;
+  state.online.hostSeat = snap.hostSeat;
+  state.online.serverOffsetMs = snap.serverNow ? (snap.serverNow - Date.now()) : 0;
+  state.online.lastSnapshot = snap;
+
+  if (snap.phase === 'lobby') {
+    stopMoneyFountain();
+    stopOnlineTimerTick();
+    setRevolution(false);
+    closeModal('modal-standings', { skipNav: true });
+    closeModal('modal-exchange', { skipNav: true });
+    state.phase = 'title';
+    document.body.className = 'mode-title';
+    setPrivateRoomBanner('');
+    renderPrivateLobby(snap);
+    openModal('modal-private-room', { skipNav: true });
+    return;
+  }
+
+  // Active match phases: exchange | play | roundEnd | matchEnd
+  closeModal('modal-private-room', { skipNav: true });
+  clearTimers();
+  state.ladderTier = null;
+  state.fastFwd = false;
+  state.difficulty = snap.settings?.botDiff || 'medium';
+  state.round = snap.round;
+  state.totalRounds = snap.totalRounds;
+  state.isFirstMoveOfRound = !!snap.isFirstMoveOfRound;
+  state.isRev = !!snap.isRev;
+  state.phase = snap.phase === 'matchEnd' ? 'roundEnd' : snap.phase;
+  state.tablePlay = snap.tablePlay || null;
+  state.lastTrickRecord = snap.lastTrickRecord || null;
+  state.playedCards = snap.playedCards || [];
+
+  // Rotate seats clockwise so local player is ALWAYS South (local slot 0)
+  const rotatedPlayers = [0, 1, 2, 3].map((localSlot) => {
+    const serverSeat = (mySeat + localSlot) % 4;
+    const s = snap.seats[serverSeat];
+    return {
+      id: localSlot,
+      serverSeat,
+      name: s.name,
+      color: SEAT_COLORS[localSlot],
+      isHuman: s.isHuman,
+      isBot: s.isBot,
+      connected: s.connected,
+      avatar: localSlot === 0 ? getPlayerAvatar() : s.avatar,
+      badgeId: s.badgeId,
+      level: s.level,
+      prestige: s.prestige,
+      px: null,
+      aiDiff: null,
+      aiStyle: s.aiStyle || 'balanced',
+      hand: localSlot === 0 ? (snap.myHand || []) : [],
+      cardCount: localSlot === 0 ? (snap.myHand || []).length : s.cardCount,
+      score: s.score,
+      finished: s.finished,
+      bankrupt: s.bankrupt,
+      roundRole: s.roundRole
+    };
+  });
+
+  state.players = rotatedPlayers;
+  state.prevRoles = [0, 1, 2, 3].map(ls => snap.prevRoles[(mySeat + ls) % 4] || 'commoner');
+  state.trickPlays = [0, 1, 2, 3].map(ls => snap.trickPlays[(mySeat + ls) % 4] || null);
+  state.passed = [0, 1, 2, 3].map(ls => !!snap.passed[(mySeat + ls) % 4]);
+  state.turnIdx = toLocalSeat(snap.turnIdx, mySeat) ?? 0;
+  state.lastPlayerId = typeof snap.lastPlayerId === 'number' ? toLocalSeat(snap.lastPlayerId, mySeat) : null;
+  state.finishOrder = (snap.finishOrder || []).map(s => toLocalSeat(s, mySeat));
+
+  // Keep only selected card UIDs that are still in local player's hand
+  const handUids = new Set((snap.myHand || []).map(c => c.uid));
+  for (const uid of Array.from(state.selectedUids)) {
+    if (!handUids.has(uid)) state.selectedUids.delete(uid);
+  }
+  state.hintUids.clear();
+
+  document.body.className = `mode-game${state.isRev ? ' revolution' : ''}`;
+  setRevolution(state.isRev);
+  if (prevPhase === 'lobby' && music.enabled && !music.running) music.start();
+  renderTable();
+  syncOnlineTimerLoop(snap.turnDeadline);
+
+  if (snap.phase === 'exchange') {
+    closeModal('modal-standings', { skipNav: true });
+    renderOnlineExchangeModal(snap);
+  } else {
+    closeModal('modal-exchange', { skipNav: true });
+  }
+
+  if (snap.phase === 'roundEnd' || snap.phase === 'matchEnd') {
+    renderOnlineStandingsModal(snap);
+  } else {
+    closeModal('modal-standings', { skipNav: true });
+  }
+}
+
+function handleOnlineGameEvent(ev) {
+  if (!ev || !state.online.active) return;
+  const mySeat = state.online.mySeat;
+  const localSeat = typeof ev.seatIdx === 'number' ? toLocalSeat(ev.seatIdx, mySeat) : null;
+  switch (ev.kind) {
+    case 'play':
+      sfx.card();
+      if (localSeat !== null) state.lastAnimatedId = localSeat;
+      break;
+    case 'pass':
+      sfx.pass();
+      if (localSeat !== null) showSpeech(localSeat, 'PASS');
+      break;
+    case 'speech':
+      if (ev.sfx && typeof sfx[ev.sfx] === 'function') sfx[ev.sfx]();
+      if (localSeat !== null && ev.text) showSpeech(localSeat, ev.text);
+      break;
+    case 'revolution':
+      sfx.rev();
+      showRevolutionBanner(!!ev.on);
+      break;
+    case 'bankrupt':
+      sfx.bankrupt();
+      if (localSeat !== null) showSpeech(localSeat, 'BANKRUPT!');
+      if (ev.text) showToast(ev.text, 2600);
+      break;
+    case 'round_start':
+      sfx.card();
+      if (ev.text) showToast(ev.text, 2400);
+      break;
+    case 'exchange_done':
+    case 'toast':
+      if (ev.text) showToast(ev.text, 2400);
+      break;
+    default:
+      break;
+  }
+}
+
 /* ==================== SAFE ISOLATED INITIALIZATION ==================== */
 function initApp() {
   try {
@@ -868,6 +1388,7 @@ function initApp() {
       sfx.unlock();
       sfx.click();
       saveCharacterStudioDraft();
+      syncOnlineProfile();
     });
     on('btn-char-revert', 'click', () => {
       sfx.unlock();
@@ -906,6 +1427,7 @@ function initApp() {
         sfx.unlock();
         sfx.click();
         saveCharacterStudioDraft();
+        syncOnlineProfile();
       }
     });
     window.addEventListener('popstate', (e) => {
@@ -918,7 +1440,13 @@ function initApp() {
       }
       const openDismissible = getOpenDismissibleModals();
       if (openDismissible.length > 0) {
-        closeModal(openDismissible[openDismissible.length - 1], { fromPop: true });
+        const topId = openDismissible[openDismissible.length - 1];
+        if (topId === 'modal-private-room' && state.online?.active && state.phase === 'title') {
+          leavePrivateRoom();
+          resetOnlineState();
+          showPrivateRoomEntryView();
+        }
+        closeModal(topId, { fromPop: true });
         return;
       }
       if (state.phase !== 'title') {
@@ -927,6 +1455,11 @@ function initApp() {
           stopMoneyFountain();
           closeModal('modal-standings', { fromPop: true });
           goToTitle({ fromPop: true });
+          return;
+        }
+        if (state.online?.active) {
+          goToTitle({ fromPop: true });
+          showToast('Left private room');
           return;
         }
         saveLiveState();
@@ -943,7 +1476,13 @@ function initApp() {
       if (e.key !== 'Escape') return;
       const openDismissible = getOpenDismissibleModals();
       if (openDismissible.length > 0) {
-        closeModal(openDismissible[openDismissible.length - 1]);
+        const topId = openDismissible[openDismissible.length - 1];
+        if (topId === 'modal-private-room' && state.online?.active && state.phase === 'title') {
+          leavePrivateRoom();
+          resetOnlineState();
+          showPrivateRoomEntryView();
+        }
+        closeModal(topId);
         return;
       }
       if (state.phase !== 'title') return;
@@ -1054,23 +1593,56 @@ function initApp() {
   try {
     on('btn-start-match', 'click', startMatch);
     on('btn-resume', 'click', resumeLiveState);
-    on('btn-exit-menu', 'click', () => { saveLiveState(); goToTitle(); });
-    on('btn-fast-fwd', 'click', () => { state.fastFwd = !state.fastFwd; renderTable(); });
+    on('btn-exit-menu', 'click', () => {
+      if (state.online?.active) {
+        goToTitle();
+        showToast('Left private room');
+        return;
+      }
+      saveLiveState();
+      goToTitle();
+    });
+    on('btn-fast-fwd', 'click', () => {
+      if (state.online?.active) return;
+      state.fastFwd = !state.fastFwd;
+      renderTable();
+    });
     on('btn-play', 'click', () => {
       const me = state.players[0];
       if (state.phase !== 'play' || state.turnIdx !== 0) return;
       const c = analyzeCombo(me.hand.filter(x => state.selectedUids.has(x.uid)));
       if (c && (!(state.round === 1 && state.isFirstMoveOfRound) || c.cards.some(is3D)) && canBeat(c, state.tablePlay, state.isRev)) {
-        executePlay(0, c);
+        if (state.online?.active) {
+          sendPlayCards(c.cards.map(x => x.uid));
+          state.selectedUids.clear();
+          state.hintUids.clear();
+          updateButtons();
+        } else {
+          executePlay(0, c);
+        }
       }
     });
-    on('btn-pass', 'click', () => { if (state.phase === 'play' && state.turnIdx === 0 && state.tablePlay) executePass(0); });
+    on('btn-pass', 'click', () => {
+      if (state.phase === 'play' && state.turnIdx === 0 && state.tablePlay) {
+        if (state.online?.active) {
+          sendPassTurn();
+          state.selectedUids.clear();
+          state.hintUids.clear();
+          updateButtons();
+        } else {
+          executePass(0);
+        }
+      }
+    });
     on('btn-clear', 'click', () => { state.selectedUids.clear(); state.hintUids.clear(); renderPlayerHand(); updateButtons(); });
     on('btn-hint', 'click', () => {
       if (state.phase !== 'play' || state.turnIdx !== 0) return;
+      const hintPlayers = state.online?.active
+        ? state.players.map((pl, idx) => idx === 0 ? pl : { ...pl, hand: { length: pl.cardCount ?? pl.hand.length } })
+        : state.players;
       const mv = aiPickMove(state.players[0], 'expert', {
         round: state.round, isFirstMoveOfRound: state.isFirstMoveOfRound,
-        tablePlay: state.tablePlay, isRev: state.isRev, players: state.players,
+        tablePlay: state.tablePlay, isRev: state.isRev, players: hintPlayers,
         unseenJokers: unseenJokers(), playedCards: state.playedCards, prevRoles: state.prevRoles
       });
       state.hintUids.clear();
@@ -1110,8 +1682,8 @@ function initApp() {
       if (el) {
         el.innerHTML = !state.lastTrickRecord
           ? 'No trick has cleared yet this round.'
-          : `<div style="margin-bottom:6px;color:var(--accent-alt);font-weight:700;">Ended by: ${state.lastTrickRecord.reason}</div>` +
-            state.lastTrickRecord.plays.map(pl => `<div style="padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.1);"><strong>${pl.name}:</strong> ${pl.label}</div>`).join('');
+          : `<div style="margin-bottom:6px;color:var(--accent-alt);font-weight:700;">Ended by: ${escapeHtml(state.lastTrickRecord.reason)}</div>` +
+            state.lastTrickRecord.plays.map(pl => `<div style="padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.1);"><strong>${escapeHtml(pl.name)}:</strong> ${escapeHtml(pl.label)}</div>`).join('');
       }
       openModal('modal-last');
     });
@@ -1183,6 +1755,181 @@ function initApp() {
       showToast('✓ Names updated!');
     });
   } catch (e) { console.error('Modal init error:', e); }
+
+  try {
+    setMultiplayerHandlers({
+      onRoomState: (snap) => applyOnlineRoomState(snap),
+      onGameEvent: (ev) => handleOnlineGameEvent(ev),
+      onJoined: (info) => {
+        if (info?.reconnected) showToast(`Reconnected to Room ${info.roomCode}!`);
+      },
+      onStatusChange: (st, detail) => {
+        state.online.status = st;
+        if (st === 'connecting') setPrivateRoomBanner(detail || 'Connecting to room...', false);
+        else if (st === 'reconnecting') setPrivateRoomBanner(detail || 'Reconnecting...', false);
+        else if (st === 'connected') setPrivateRoomBanner('');
+      },
+      onError: (msg) => {
+        setPrivateRoomBanner(msg, true);
+        showToast(msg, 2800);
+        if (!state.online.active || state.online.lastSnapshot?.phase === 'lobby') {
+          if (!state.online.active) showPrivateRoomEntryView();
+        }
+      }
+    });
+
+    const openPrivateRoomModal = (prefillCode = '') => {
+      sfx.unlock();
+      sfx.click();
+      setPrivateRoomBanner('');
+      if (state.online.active && state.online.lastSnapshot?.phase === 'lobby') {
+        renderPrivateLobby(state.online.lastSnapshot);
+      } else {
+        showPrivateRoomEntryView();
+        const codeInput = $('pr-code-input');
+        if (codeInput && prefillCode) codeInput.value = cleanRoomCode(prefillCode);
+      }
+      openModal('modal-private-room');
+    };
+
+    on('btn-nav-private-room', 'click', () => openPrivateRoomModal());
+    on('btn-close-private-room', 'click', () => {
+      sfx.click();
+      if (state.online?.active && state.phase === 'title') {
+        leavePrivateRoom();
+        resetOnlineState();
+        showPrivateRoomEntryView();
+      }
+      closeModal('modal-private-room');
+    });
+    on('btn-pr-edit-char', 'click', () => {
+      sfx.unlock();
+      sfx.click();
+      closeModal('modal-private-room');
+      initCharacterStudioDraft();
+      setOptionsTab('character');
+      setTitleView('options');
+    });
+
+    const codeInp = $('pr-code-input');
+    if (codeInp) {
+      codeInp.addEventListener('input', () => {
+        codeInp.value = cleanRoomCode(codeInp.value);
+      });
+      codeInp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          $('btn-pr-join')?.click();
+        }
+      });
+    }
+
+    on('btn-pr-create', 'click', async () => {
+      sfx.unlock();
+      sfx.click();
+      setPrivateRoomBanner('');
+      const rounds = [1, 3, 5].includes(Number(settings.totalRounds)) ? Number(settings.totalRounds) : 3;
+      const diff = ['easy', 'medium', 'hard', 'super', 'expert'].includes(state.difficulty) ? state.difficulty : 'medium';
+      await createPrivateRoom({ totalRounds: rounds, botDiff: diff, turnTimerSec: 0 });
+    });
+
+    on('btn-pr-join', 'click', () => {
+      sfx.unlock();
+      sfx.click();
+      setPrivateRoomBanner('');
+      const raw = $('pr-code-input')?.value || '';
+      const cleaned = cleanRoomCode(raw);
+      if ($('pr-code-input')) $('pr-code-input').value = cleaned;
+      if (!isValidRoomCode(cleaned)) {
+        setPrivateRoomBanner('Enter a valid 6-character room code (letters & numbers, no 0/O/1/I/L).', true);
+        $('pr-code-input')?.focus();
+        return;
+      }
+      joinPrivateRoom(cleaned);
+    });
+
+    on('btn-pr-save-server', 'click', () => {
+      sfx.unlock();
+      sfx.click();
+      const raw = $('pr-server-input')?.value || '';
+      const saved = setCustomServerUrl(raw);
+      renderPrivateServerConfigUI();
+      if (saved) {
+        setPrivateRoomBanner(`Server URL saved: ${saved}`, false);
+        showToast('✓ Server URL saved!');
+      } else {
+        setPrivateRoomBanner('Please enter a valid https://...workers.dev URL.', true);
+      }
+    });
+
+    on('btn-pr-clear-server', 'click', () => {
+      sfx.unlock();
+      sfx.click();
+      setCustomServerUrl('');
+      renderPrivateServerConfigUI();
+      setPrivateRoomBanner('');
+      showToast('Server URL reset to default');
+    });
+
+    const copyText = async (txt, okMsg) => {
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast(okMsg);
+      } catch {
+        showToast(txt, 3200);
+      }
+    };
+    on('btn-pr-copy-code', 'click', () => {
+      sfx.click();
+      if (state.online.roomCode) copyText(state.online.roomCode, `Copied Room Code: ${state.online.roomCode}`);
+    });
+    on('btn-pr-copy-link', 'click', () => {
+      sfx.click();
+      if (state.online.roomCode) copyText(buildInviteLink(state.online.roomCode), 'Copied Invite Link!');
+    });
+
+    document.querySelectorAll('[data-pr-rounds]').forEach(btn => btn.addEventListener('click', () => {
+      sfx.click();
+      sendLobbySettings({ totalRounds: Number(btn.dataset.prRounds) });
+    }));
+    document.querySelectorAll('[data-pr-diff]').forEach(btn => btn.addEventListener('click', () => {
+      sfx.click();
+      sendLobbySettings({ botDiff: btn.dataset.prDiff });
+    }));
+    document.querySelectorAll('[data-pr-timer]').forEach(btn => btn.addEventListener('click', () => {
+      sfx.click();
+      sendLobbySettings({ turnTimerSec: Number(btn.dataset.prTimer) });
+    }));
+
+    on('btn-pr-ready', 'click', () => {
+      sfx.unlock();
+      sfx.click();
+      sendToggleReady();
+    });
+    on('btn-pr-start', 'click', () => {
+      sfx.unlock();
+      sfx.click();
+      sendStartOnlineMatch();
+    });
+    on('btn-pr-leave', 'click', () => {
+      sfx.click();
+      leavePrivateRoom();
+      resetOnlineState();
+      setPrivateRoomBanner('');
+      showPrivateRoomEntryView();
+      showToast('Left private room');
+    });
+
+    // Auto-open Private Room modal when opened via ?room=XXXXXX invite link
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const inviteCode = cleanRoomCode(params.get('room') || '');
+      if (isValidRoomCode(inviteCode)) {
+        openPrivateRoomModal(inviteCode);
+        setPrivateRoomBanner(`Invite code ${inviteCode} ready — tap JOIN to enter the room!`, false);
+      }
+    } catch {}
+  } catch (e) { console.error('Private Room init error:', e); }
 
   try {
     window.addEventListener('resize', () => { if (state.players.length) layoutPlayerHand(); });

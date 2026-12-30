@@ -145,7 +145,11 @@ export const state = {
   turnIdx: 0, tablePlay: null, trickPlays: [null, null, null, null], lastTrickRecord: null,
   lastAnimatedId: null, lastPlayerId: null, passed: [false, false, false, false],
   finishOrder: [], playedCards: [], selectedUids: new Set(), hintUids: new Set(),
-  roundBadges: [], phase: 'title', timers: []
+  roundBadges: [], phase: 'title', timers: [],
+  online: {
+    active: false, roomCode: null, mySeat: 0, hostSeat: 0,
+    status: 'idle', turnDeadline: null, serverOffsetMs: 0, lastSnapshot: null
+  }
 };
 
 export function schedule(fn, ms) {
@@ -176,6 +180,7 @@ export function nextActive(from) {
 }
 
 export function saveLiveState() {
+  if (state.online && state.online.active) return;
   if (!state.players || state.players.length !== 4) return;
   const isSaveable =
     state.phase === 'play' ||

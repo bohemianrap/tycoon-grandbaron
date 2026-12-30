@@ -92,9 +92,19 @@ export function stopMoneyFountain() {
   if (c) c.classList.remove('victory-glow');
 }
 
+export function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 const DISMISSIBLE_MODALS = new Set([
   'modal-ladder', 'modal-rules', 'modal-ledger',
-  'modal-theme', 'modal-back', 'modal-names', 'modal-last'
+  'modal-theme', 'modal-back', 'modal-names', 'modal-last',
+  'modal-private-room'
 ]);
 let navDepth = 0;
 let suppressNextPop = 0;
@@ -217,6 +227,10 @@ export function renderPlayerAvatarSlots() {
   if (playAv) playAv.innerHTML = renderPlayerAvatar(av, 38);
   const optAv = $('opt-preview-avatar');
   if (optAv) optAv.innerHTML = renderPlayerAvatar(av, 58);
+  const prAv = $('pr-entry-avatar');
+  if (prAv) prAv.innerHTML = renderPlayerAvatar(av, 50);
+  const prName = $('pr-entry-name');
+  if (prName) prName.textContent = settings.names?.[0] || 'YOU';
   const pAv = $('p-avatar');
   if (pAv) {
     const me = state.players[0];
@@ -347,17 +361,33 @@ export function buildAIPod(p, compact) {
   const rKey = p.bankrupt ? 'bankrupt' : (p.finished ? p.roundRole : state.prevRoles[p.id]);
   const rMeta = ROLE_META[rKey] || ROLE_META.commoner;
   const back = getBackSVG(settings.cardBack);
-  const n = p.hand.length;
+  const n = typeof p.cardCount === 'number' ? p.cardCount : p.hand.length;
   const cardW = compact ? 16 : 24;
   const cardH = compact ? 23 : 34;
   const maxRowW = compact ? 86 : 176;
   const idealStep = compact ? 8 : 13;
   const step = n > 1 ? Math.min(idealStep, (maxRowW - cardW) / (n - 1)) : 0;
   const ml = n > 1 ? (step - cardW).toFixed(1) : '0';
-  const av = p.px ? makePixelAvatar(p.px, compact ? 26 : 36) : '';
+
+  let av = '';
+  if (p.avatar) {
+    let oppExpr = null;
+    if (p.bankrupt) oppExpr = 'sweat';
+    else if (p.finished && p.roundRole === 'tycoon') oppExpr = 'grin';
+    else if (state.isRev) oppExpr = 'fierce';
+    av = renderPlayerAvatar(p.avatar, compact ? 28 : 38, { role: rKey, overrideExpr: oppExpr });
+  } else if (p.px) {
+    av = makePixelAvatar(p.px, compact ? 26 : 36);
+  }
+
   const stMeta = p.aiStyle && p.aiStyle !== 'balanced' ? AI_STYLE_META[p.aiStyle] : null;
   const stylePill = stMeta
     ? `<span class="style-mini-pill" style="border-color:${stMeta.color};color:${stMeta.color};" title="${stMeta.label}: ${stMeta.desc}">${stMeta.icon}${compact ? '' : ` ${stMeta.short}`}</span>`
+    : '';
+  const onlineTag = state.online?.active
+    ? (p.isBot
+      ? `<span class="opp-mini-tag bot">BOT</span>`
+      : (p.connected === false ? `<span class="opp-mini-tag offline">OFFLINE</span>` : ''))
     : '';
   const status = p.bankrupt ? `<span class="role-badge role-bankrupt">BANKRUPT</span>`
     : p.finished ? `<span class="role-badge role-tycoon">OUT</span>`
@@ -366,13 +396,13 @@ export function buildAIPod(p, compact) {
     <div class="speech-toast sp-${p.id}"></div>
     <div style="display:flex;align-items:center;gap:5px;min-width:0;">
       ${av}
-      <span style="font-weight:700;font-size:${compact ? 10.5 : 12.5}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;">${p.name}</span>
+      <span style="font-weight:700;font-size:${compact ? 10.5 : 12.5}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;">${escapeHtml(p.name)}</span>
       <span style="font-weight:800;font-size:12px;color:${p.color};background:rgba(0,0,0,0.6);padding:0 5px;border-radius:4px;">${n}</span>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
       <div style="display:flex;align-items:center;gap:3px;min-width:0;">
         <span class="role-badge ${rMeta.cls}" style="font-size:8px;">${rMeta.label}</span>
-        ${stylePill}
+        ${onlineTag}${stylePill}
       </div>
       <span style="font-size:10px;font-weight:700;color:var(--accent-alt);">${p.score}P</span>
     </div>
@@ -487,9 +517,12 @@ export function renderPlayerHand() {
 
 export function renderTable() {
   if (!state.players.length) return;
+  const isOnline = !!(state.online && state.online.active);
   const hr = $('hud-round');
   if (hr) {
-    if (state.ladderTier) {
+    if (isOnline && state.online.roomCode) {
+      hr.textContent = `ROOM ${state.online.roomCode} • R${state.round}/${state.totalRounds}`;
+    } else if (state.ladderTier) {
       const tInfo = getLadderTierInfo(state.ladderTier);
       const bo = tInfo.bestOf || 1;
       hr.textContent = bo > 1
@@ -521,7 +554,7 @@ export function renderTable() {
       const win = state.lastPlayerId === pid && !!state.tablePlay;
       arm.classList.add(win ? 'is-winning' : 'is-prev');
       const cHTML = play.cards.map((c, i) => `<div style="margin-left:${i === 0 ? 0 : -26}px;">${renderCard(c, { center: true })}</div>`).join('');
-      const tag = `<div style="display:flex;align-items:center;gap:3px;${m.after ? 'margin-top:2px;' : 'margin-bottom:2px;'}"><span class="arm-tag" style="background:${p.color};color:#000;">${m.arr} ${p.name}</span>${win ? `<span class="to-beat-pill">TO BEAT</span>` : ''}</div>`;
+      const tag = `<div style="display:flex;align-items:center;gap:3px;${m.after ? 'margin-top:2px;' : 'margin-bottom:2px;'}"><span class="arm-tag" style="background:${p.color};color:#000;">${m.arr} ${escapeHtml(p.name)}</span>${win ? `<span class="to-beat-pill">TO BEAT</span>` : ''}</div>`;
       arm.innerHTML = m.after
         ? `<div class="arm-cards-wrap ${state.lastAnimatedId === pid ? `fly-${m.dir}` : ''}">${cHTML}</div>${tag}`
         : `${tag}<div class="arm-cards-wrap ${state.lastAnimatedId === pid ? `fly-${m.dir}` : ''}">${cHTML}</div>`;
@@ -548,7 +581,7 @@ export function renderTable() {
     if (stPill) stPill.style.opacity = '0';
     const ap = state.players[state.turnIdx];
     if (callout) {
-      callout.textContent = ap?.isHuman
+      callout.textContent = state.turnIdx === 0
         ? (state.round === 1 && state.isFirstMoveOfRound ? 'YOUR LEAD (3♦)' : 'FREE LEAD')
         : `${ap?.name || '...'} LEADS`;
     }
@@ -581,9 +614,11 @@ export function renderTable() {
   const pf = $('p-pass-flag'); if (pf) pf.style.display = state.passed[0] ? 'inline-block' : 'none';
   const ff = $('btn-fast-fwd');
   if (ff) {
-    ff.style.display = (me.finished || me.bankrupt) && state.phase === 'play' ? 'inline-flex' : 'none';
+    ff.style.display = (!isOnline && (me.finished || me.bankrupt) && state.phase === 'play') ? 'inline-flex' : 'none';
     ff.textContent = state.fastFwd ? '⏸ 1x SPEED' : '⏩ FAST FORWARD';
   }
+  const editNamesBtn = $('btn-edit-names');
+  if (editNamesBtn) editNamesBtn.style.display = isOnline ? 'none' : '';
 
   renderPlayerAvatarSlots();
   renderPlayerHand();
