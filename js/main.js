@@ -1026,10 +1026,12 @@ function renderPrivateLobby(snap) {
 
   const hint = $('pr-lobby-hint');
   if (hint) {
-    if (humans.length < 2) {
-      hint.textContent = `Share code ${snap.code} — need at least 1 more player (2–${totalSeats} players).`;
+    if (humans.length < 1) {
+      hint.textContent = `Share code ${snap.code} to invite friends.`;
     } else if (unready.length > 0) {
       hint.textContent = `Waiting for ${unready.map(u => u.name).join(', ')} to click Ready.`;
+    } else if (humans.length === 1 && botFill > 0) {
+      hint.textContent = `Solo ready! Share code ${snap.code} to invite friends, or start now with ${botFill} AI bot${botFill > 1 ? 's' : ''} (${st.botDiff.toUpperCase()}).`;
     } else if (botFill > 0) {
       hint.textContent = `${humans.length} players ready + ${botFill} AI bot${botFill > 1 ? 's' : ''} (${st.botDiff.toUpperCase()}) will fill empty seats.`;
     } else {
@@ -1047,7 +1049,7 @@ function renderPrivateLobby(snap) {
   }
   if (btnStart) {
     btnStart.style.display = isHost ? 'inline-flex' : 'none';
-    btnStart.disabled = humans.length < 2 || unready.length > 0;
+    btnStart.disabled = humans.length < 1 || unready.length > 0;
   }
 }
 

@@ -638,8 +638,8 @@ export class TycoonRoom extends DurableObject {
       return;
     }
     const humans = this.room.seats.filter(s => s.occupied && s.isHuman);
-    if (humans.length < 2) {
-      this.sendTo(ws, { type: 'error', code: 'NEED_PLAYERS', message: 'Wait for at least 2 players to join before starting.' });
+    if (humans.length < 1) {
+      this.sendTo(ws, { type: 'error', code: 'NEED_PLAYERS', message: 'At least 1 human player is required to start.' });
       return;
     }
     const unready = humans.filter(s => s.seatIdx !== this.room.hostSeat && !s.ready);
