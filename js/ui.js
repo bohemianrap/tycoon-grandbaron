@@ -447,6 +447,11 @@ export function updateButtons() {
   const bc = $('btn-clear'); if (bc) bc.disabled = state.selectedUids.size === 0;
 }
 
+let afterHandRenderHook = null;
+export function setAfterHandRender(fn) {
+  afterHandRenderHook = typeof fn === 'function' ? fn : null;
+}
+
 export function renderPlayerHand() {
   const me = state.players[0], handEl = $('player-hand');
   if (!me || !handEl) return;
@@ -509,10 +514,12 @@ export function renderPlayerHand() {
       }
       renderPlayerHand();
       updateButtons();
+      if (afterHandRenderHook) afterHandRenderHook();
     });
   });
   const bp = $('btn-pass');
   if (bp) bp.classList.toggle('pass-pulse', passOnly);
+  if (afterHandRenderHook) afterHandRenderHook();
 }
 
 export function renderTable() {
@@ -520,7 +527,9 @@ export function renderTable() {
   const isOnline = !!(state.online && state.online.active);
   const hr = $('hud-round');
   if (hr) {
-    if (isOnline && state.online.roomCode) {
+    if (state.tutorialMode) {
+      hr.textContent = state.tutorialLabel || 'TUTORIAL';
+    } else if (isOnline && state.online.roomCode) {
       hr.textContent = `ROOM ${state.online.roomCode} • R${state.round}/${state.totalRounds}`;
     } else if (state.ladderTier) {
       const tInfo = getLadderTierInfo(state.ladderTier);
