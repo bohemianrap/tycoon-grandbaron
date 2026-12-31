@@ -30,7 +30,7 @@ import {
   updateButtons, renderXPUI, syncDifficultyUI, renderThemeUI, renderFeltUI,
   renderBGMUI, syncVolumeUI, renderFrontUI, renderBackUI, showCardBackUnlockPopup, renderLadderModal, renderLedger,
   syncSpeedUI, syncRoundsUI, syncSeatsUI, syncHouseRulesUI, openHouseRuleInfo, openActiveHouseRulesInfo,
-  syncSpecialArtUI, syncSfxUI, syncMusicUI, syncNamesUI
+  syncSpecialArtUI, syncFourColorUI, syncSfxUI, syncMusicUI, syncNamesUI
 } from './ui.js';
 import {
   setMultiplayerHandlers, getOnlineServerUrl, getCustomServerUrl, setCustomServerUrl,
@@ -1537,6 +1537,7 @@ function initApp() {
     syncHouseRulesUI();
     syncSpeedUI();
     syncSpecialArtUI();
+    syncFourColorUI();
     syncSfxUI();
     syncMusicUI();
     syncNamesUI();
@@ -1573,7 +1574,6 @@ function initApp() {
     on('btn-nav-play', 'click', () => { sfx.unlock(); sfx.click(); setTitleView('play'); });
     on('btn-nav-character', 'click', openCharacterStudio);
     on('btn-nav-options', 'click', () => { sfx.unlock(); sfx.click(); setOptionsTab('cards'); setTitleView('options'); });
-    on('btn-home-avatar', 'click', openCharacterStudio);
     on('btn-play-customize', 'click', openCharacterStudio);
     on('play-avatar-preview', 'click', openCharacterStudio);
     on('btn-play-back', 'click', () => { sfx.unlock(); sfx.click(); setTitleView('home'); });
@@ -1755,7 +1755,7 @@ function initApp() {
       settings.houseRules = { ...DEFAULT_HOUSE_RULES };
       persistSettings();
       syncHouseRulesUI();
-      showToast('House Rules cleared (Classic P5R)');
+      showToast('House Rules cleared (Classic Rules)');
     });
     document.querySelectorAll('.rnd-btn').forEach(b => b.addEventListener('click', () => {
       sfx.unlock(); sfx.click();
@@ -1778,6 +1778,16 @@ function initApp() {
     };
     on('btn-title-special', 'click', togSp);
     on('btn-modal-special', 'click', togSp);
+    const tog4c = () => {
+      sfx.unlock(); sfx.click();
+      settings.fourColor = !settings.fourColor;
+      persistSettings();
+      syncFourColorUI();
+      renderFrontUI();
+      if (state.players.length) renderTable();
+    };
+    on('btn-title-fourcolor', 'click', tog4c);
+    on('btn-modal-fourcolor', 'click', tog4c);
     const togSfx = () => {
       sfx.muted = !sfx.muted;
       settings.sfxMuted = sfx.muted;

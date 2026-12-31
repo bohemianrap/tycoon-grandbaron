@@ -32,6 +32,29 @@ let svgUid = 0;
 const nextUid = (p) => `cf_${p}_${++svgUid}`;
 const isRed = (s) => s === 'H' || s === 'D';
 
+/* High-contrast 4-color suit palettes tuned per card surface so Clubs (♣) & Diamonds (♦)
+   remain unmistakable on black/dark, emerald, sapphire, burgundy, and vintage parchment decks. */
+const FOUR_COLOR_PALETTES = {
+  light:      { S: '#111827', H: '#d90429', D: '#1d4ed8', C: '#047857' },
+  linen:      { S: '#18181b', H: '#c8102e', D: '#1d4ed8', C: '#15803d' },
+  dark:       { S: '#f8fafc', H: '#ff2442', D: '#38bdf8', C: '#22c55e' },
+  emerald:    { S: '#fef9e7', H: '#ff5268', D: '#38bdf8', C: '#4ade80' },
+  sapphire:   { S: '#ffffff', H: '#ff3b57', D: '#67e8f9', C: '#34d399' },
+  burgundy:   { S: '#fff7ed', H: '#ff5c77', D: '#60a5fa', C: '#4ade80' },
+  cyber:      { S: '#f8fafc', H: '#ff2a85', D: '#00e5ff', C: '#39ff88' },
+  faro:       { S: '#251e18', H: '#d63b2d', D: '#1d4f91', C: '#1b6b42' },
+  faro_faded: { S: '#3d342b', H: '#bf4c3f', D: '#345b8a', C: '#34694c' },
+  faro_proof: { S: '#1c1611', H: '#db2f22', D: '#17488a', C: '#14663c' }
+};
+
+function suitInk(suit, blackInk, redInk, fourColor, paletteKey = 'light') {
+  if (fourColor) {
+    const pal = FOUR_COLOR_PALETTES[paletteKey] || FOUR_COLOR_PALETTES.light;
+    return pal[suit] || blackInk;
+  }
+  return isRed(suit) ? redInk : blackInk;
+}
+
 function suitPath(suit, x, y, size, fill, extra = '', set = 'classic') {
   const map = set === 'sharp' ? SHARP_SUITS : (set === 'folk' ? FOLK_SUITS : CLASSIC_SUITS);
   const scale = size / 100;
@@ -141,9 +164,7 @@ function drawFaroPips(rank, suit, ink, cxOffset = 0) {
 }
 
 // Matching 1865 woodcut heraldic court plate for Jack (cohesive with woodblock King & Queen)
-function drawFaroJackPlate(suit, cfg) {
-  const red = isRed(suit);
-  const ink = red ? cfg.redInk : cfg.blackInk;
+function drawFaroJackPlate(suit, cfg, ink) {
   const dx = cfg.ledgerRail ? 9 : 0;
   const x = cfg.ledgerRail ? 23 : 6.5;
   const w = cfg.ledgerRail ? 50 : 67;
@@ -163,22 +184,21 @@ function drawFaroJackPlate(suit, cfg) {
   </g>`;
 }
 
-function renderFaroCard(rank, suit, special, cfg) {
+function renderFaroCard(rank, suit, special, cfg, opts = {}) {
   const isAceSpades = rank === 'A' && suit === 'S';
   const isKing = rank === 'K';
   const isQueen = rank === 'Q';
   const isJack = rank === 'J';
   const isPhotoCourt = isKing || isQueen;
   const imgSrc = isAceSpades ? FARO_ASSETS.ace : (isKing ? FARO_ASSETS.king : (isQueen ? FARO_ASSETS.queen : FARO_ASSETS.paper));
-  const red = isRed(suit);
-  const ink = red ? cfg.redInk : cfg.blackInk;
+  const ink = suitInk(suit, cfg.blackInk, cfg.redInk, !!opts.fourColor, cfg.fourColorPalette || 'faro');
   const artShift = cfg.ledgerRail ? 'transform: translateX(9px) scale(0.92); transform-origin: center;' : '';
 
   let centerInk = '';
   if (special && special.is8) {
     centerInk = '';
   } else if (isJack) {
-    centerInk = drawFaroJackPlate(suit, cfg);
+    centerInk = drawFaroJackPlate(suit, cfg, ink);
   } else if (!isAceSpades && !isPhotoCourt) {
     centerInk = drawFaroPips(rank, suit, ink, cfg.ledgerRail ? 9 : 0);
   }
@@ -232,6 +252,7 @@ export const CARD_FRONTS = [
     name: 'Classic Parlour',
     group: 'Classic',
     isDark: false,
+    fourColorPalette: 'light',
     render: null // Uses original Golden Master card renderer
   },
 
@@ -241,8 +262,9 @@ export const CARD_FRONTS = [
     name: 'Matte Obsidian',
     group: 'Dark',
     isDark: true,
-    render(rank, suit, special) {
-      const ink = isRed(suit) ? '#ef233c' : '#f8fafc';
+    fourColorPalette: 'dark',
+    render(rank, suit, special, opts = {}) {
+      const ink = suitInk(suit, '#f8fafc', '#ef233c', !!opts.fourColor, 'dark');
       const g = nextUid('mobs');
       return `<svg class="cf-svg" viewBox="0 0 80 116" preserveAspectRatio="none">
         <defs>
@@ -263,8 +285,9 @@ export const CARD_FRONTS = [
     name: 'Dark Ledger Rail',
     group: 'Dark',
     isDark: true,
-    render(rank, suit, special) {
-      const ink = isRed(suit) ? '#ff2442' : '#ffffff';
+    fourColorPalette: 'dark',
+    render(rank, suit, special, opts = {}) {
+      const ink = suitInk(suit, '#ffffff', '#ff2442', !!opts.fourColor, 'dark');
       return `<svg class="cf-svg" viewBox="0 0 80 116" preserveAspectRatio="none">
         <rect width="80" height="116" fill="#08090c"/>
         <rect x="0" y="0" width="23" height="116" fill="#15171f"/>
@@ -284,8 +307,9 @@ export const CARD_FRONTS = [
     name: 'Neon Wireframe',
     group: 'Dark',
     isDark: true,
-    render(rank, suit, special) {
-      const ink = isRed(suit) ? '#ff2442' : '#ffffff';
+    fourColorPalette: 'dark',
+    render(rank, suit, special, opts = {}) {
+      const ink = suitInk(suit, '#ffffff', '#ff2442', !!opts.fourColor, 'dark');
       const f = nextUid('nwf');
       return `<svg class="cf-svg" viewBox="0 0 80 116" preserveAspectRatio="none">
         <defs>
@@ -308,10 +332,14 @@ export const CARD_FRONTS = [
     name: 'Noir Spotlight',
     group: 'Dark',
     isDark: true,
-    render(rank, suit, special) {
+    fourColorPalette: 'dark',
+    render(rank, suit, special, opts = {}) {
+      const fc = !!opts.fourColor;
       const red = isRed(suit);
-      const ink = red ? '#ff2442' : '#ffffff';
-      const beam = red ? '#ef233c' : '#ffffff';
+      const ink = suitInk(suit, '#ffffff', '#ff2442', fc, 'dark');
+      const beam = fc ? ink : (red ? '#ef233c' : '#ffffff');
+      const borderStroke = fc ? ink : (red ? 'rgba(239,35,60,0.55)' : 'rgba(255,255,255,0.34)');
+      const borderOp = fc ? ' stroke-opacity="0.52"' : '';
       const g = nextUid('nsg');
       return `<svg class="cf-svg" viewBox="0 0 80 116" preserveAspectRatio="none">
         <defs>
@@ -328,7 +356,7 @@ export const CARD_FRONTS = [
         ${special?.is8 ? '' : `${suitPath(suit, 46, 65, 38, '#000000', 'opacity="0.85"')}${suitPath(suit, 40, 57, 38, ink)}`}
         ${cornerIndex(rank, suit, ink, { x: 13.5, y: 19.5, font: 'Georgia, serif', weight: 900 })}
         ${specialOverlaySVG(special, 40, true)}
-        <rect x="1.2" y="1.2" width="77.6" height="113.6" rx="6" fill="none" stroke="${red ? 'rgba(239,35,60,0.55)' : 'rgba(255,255,255,0.34)'}" stroke-width="1.4"/>
+        <rect x="1.2" y="1.2" width="77.6" height="113.6" rx="6" fill="none" stroke="${borderStroke}"${borderOp} stroke-width="1.4"/>
       </svg>`;
     }
   },
@@ -339,8 +367,9 @@ export const CARD_FRONTS = [
     name: 'Matte Alabaster',
     group: 'Light',
     isDark: false,
-    render(rank, suit, special) {
-      const ink = isRed(suit) ? '#d90429' : '#111318';
+    fourColorPalette: 'light',
+    render(rank, suit, special, opts = {}) {
+      const ink = suitInk(suit, '#111318', '#d90429', !!opts.fourColor, 'light');
       const g = nextUid('mal');
       return `<svg class="cf-svg" viewBox="0 0 80 116" preserveAspectRatio="none">
         <defs>
@@ -361,8 +390,9 @@ export const CARD_FRONTS = [
     name: 'Light Ledger Rail',
     group: 'Light',
     isDark: false,
-    render(rank, suit, special) {
-      const ink = isRed(suit) ? '#d90429' : '#111318';
+    fourColorPalette: 'light',
+    render(rank, suit, special, opts = {}) {
+      const ink = suitInk(suit, '#111318', '#d90429', !!opts.fourColor, 'light');
       return `<svg class="cf-svg" viewBox="0 0 80 116" preserveAspectRatio="none">
         <rect width="80" height="116" fill="#fbfaf6"/>
         <rect x="0" y="0" width="23" height="116" fill="#ebe7dc"/>
@@ -382,8 +412,9 @@ export const CARD_FRONTS = [
     name: 'Warm Cream Linen',
     group: 'Light',
     isDark: false,
-    render(rank, suit, special) {
-      const ink = isRed(suit) ? '#c8102e' : '#18181b';
+    fourColorPalette: 'linen',
+    render(rank, suit, special, opts = {}) {
+      const ink = suitInk(suit, '#18181b', '#c8102e', !!opts.fourColor, 'linen');
       const pat = nextUid('wcl');
       return `<svg class="cf-svg" viewBox="0 0 80 116" preserveAspectRatio="none">
         <defs>
@@ -405,8 +436,9 @@ export const CARD_FRONTS = [
     name: 'Emerald Vault',
     group: 'Colored',
     isDark: true,
-    render(rank, suit, special) {
-      const ink = isRed(suit) ? '#ff5268' : '#fef9e7';
+    fourColorPalette: 'emerald',
+    render(rank, suit, special, opts = {}) {
+      const ink = suitInk(suit, '#fef9e7', '#ff5268', !!opts.fourColor, 'emerald');
       const g = nextUid('emv');
       return `<svg class="cf-svg" viewBox="0 0 80 116" preserveAspectRatio="none">
         <defs>
@@ -429,8 +461,9 @@ export const CARD_FRONTS = [
     name: 'Royal Sapphire',
     group: 'Colored',
     isDark: true,
-    render(rank, suit, special) {
-      const ink = isRed(suit) ? '#ff3b57' : '#ffffff';
+    fourColorPalette: 'sapphire',
+    render(rank, suit, special, opts = {}) {
+      const ink = suitInk(suit, '#ffffff', '#ff3b57', !!opts.fourColor, 'sapphire');
       const g = nextUid('rsd');
       return `<svg class="cf-svg" viewBox="0 0 80 116" preserveAspectRatio="none">
         <defs>
@@ -453,8 +486,9 @@ export const CARD_FRONTS = [
     name: 'Imperial Burgundy',
     group: 'Colored',
     isDark: true,
-    render(rank, suit, special) {
-      const ink = isRed(suit) ? '#fbbf24' : '#fff7ed';
+    fourColorPalette: 'burgundy',
+    render(rank, suit, special, opts = {}) {
+      const ink = suitInk(suit, '#fff7ed', '#fbbf24', !!opts.fourColor, 'burgundy');
       const g = nextUid('ibg');
       return `<svg class="cf-svg" viewBox="0 0 80 116" preserveAspectRatio="none">
         <defs>
@@ -476,6 +510,8 @@ export const CARD_FRONTS = [
     name: 'Four-Color Pro',
     group: 'Colored',
     isDark: false,
+    alwaysFourColor: true,
+    fourColorPalette: 'light',
     render(rank, suit, special) {
       const colors = { S: '#111827', H: '#dc143c', D: '#1d4ed8', C: '#059669' };
       const ink = colors[suit];
@@ -494,6 +530,8 @@ export const CARD_FRONTS = [
     name: 'Four-Color Rail',
     group: 'Colored',
     isDark: false,
+    alwaysFourColor: true,
+    fourColorPalette: 'light',
     render(rank, suit, special) {
       const colors = { S: '#111827', H: '#dc143c', D: '#1d4ed8', C: '#047857' };
       const ink = colors[suit];
@@ -515,8 +553,9 @@ export const CARD_FRONTS = [
     name: 'Cyber Wireframe',
     group: 'Colored',
     isDark: true,
-    render(rank, suit, special) {
-      const ink = isRed(suit) ? '#ff2a85' : '#00e5ff';
+    fourColorPalette: 'cyber',
+    render(rank, suit, special, opts = {}) {
+      const ink = suitInk(suit, '#00e5ff', '#ff2a85', !!opts.fourColor, 'cyber');
       const f = nextUid('cnwf');
       return `<svg class="cf-svg" viewBox="0 0 80 116" preserveAspectRatio="none">
         <defs>
@@ -541,13 +580,15 @@ export const CARD_FRONTS = [
     name: '1865 Faro Classic',
     group: 'Woodblock',
     isDark: false,
-    render(rank, suit, special) {
+    fourColorPalette: 'faro',
+    render(rank, suit, special, opts = {}) {
       return renderFaroCard(rank, suit, special, {
         filter: 'none',
         blackInk: '#251e18',
         redInk: '#d63b2d',
+        fourColorPalette: 'faro',
         border: 'rgba(145,132,108,0.55)'
-      });
+      }, opts);
     }
   },
   {
@@ -555,14 +596,16 @@ export const CARD_FRONTS = [
     name: 'Sun-Faded Saloon',
     group: 'Woodblock',
     isDark: false,
-    render(rank, suit, special) {
+    fourColorPalette: 'faro_faded',
+    render(rank, suit, special, opts = {}) {
       return renderFaroCard(rank, suit, special, {
         filter: 'saturate(0.68) contrast(0.92) brightness(1.03) sepia(0.1)',
         faded: true,
         blackInk: '#3d342b',
         redInk: '#bf4c3f',
+        fourColorPalette: 'faro_faded',
         border: 'rgba(160,148,125,0.55)'
-      });
+      }, opts);
     }
   },
   {
@@ -570,14 +613,16 @@ export const CARD_FRONTS = [
     name: 'Woodblock Rail',
     group: 'Woodblock',
     isDark: false,
-    render(rank, suit, special) {
+    fourColorPalette: 'faro',
+    render(rank, suit, special, opts = {}) {
       return renderFaroCard(rank, suit, special, {
         filter: 'sepia(0.08)',
         ledgerRail: true,
         blackInk: '#251e18',
         redInk: '#d2382a',
+        fourColorPalette: 'faro',
         border: 'rgba(130,115,92,0.6)'
-      });
+      }, opts);
     }
   },
   {
@@ -585,14 +630,16 @@ export const CARD_FRONTS = [
     name: 'Woodblock Proof',
     group: 'Woodblock',
     isDark: false,
-    render(rank, suit, special) {
+    fourColorPalette: 'faro_proof',
+    render(rank, suit, special, opts = {}) {
       return renderFaroCard(rank, suit, special, {
         filter: 'contrast(1.12) saturate(1.14)',
         proof: true,
         blackInk: '#1c1611',
         redInk: '#db2f22',
+        fourColorPalette: 'faro_proof',
         border: 'rgba(65,54,42,0.65)'
-      });
+      }, opts);
     }
   }
 ];
@@ -601,14 +648,33 @@ export function getCardFront(id) {
   return CARD_FRONTS.find(f => f.id === id) || CARD_FRONTS[0];
 }
 
-export function renderFrontPreview(front) {
+function fourColorStripOverlay(front) {
+  const pal = FOUR_COLOR_PALETTES[front?.fourColorPalette || (front?.isDark ? 'dark' : 'light')] || FOUR_COLOR_PALETTES.light;
+  const pillBg = front?.isDark ? 'rgba(5,7,12,0.82)' : 'rgba(255,253,248,0.9)';
+  const pillStroke = front?.isDark ? 'rgba(255,255,255,0.2)' : 'rgba(15,23,42,0.18)';
+  const suits = ['S', 'H', 'D', 'C'];
+  const xs = [19, 33, 47, 61];
+  return `<svg class="cf-svg" viewBox="0 0 80 116" preserveAspectRatio="none" style="pointer-events:none;">
+    <rect x="8" y="92" width="64" height="17" rx="5" fill="${pillBg}" stroke="${pillStroke}" stroke-width="0.9"/>
+    ${suits.map((s, i) => suitPath(s, xs[i], 100.5, 10.5, pal[s])).join('')}
+  </svg>`;
+}
+
+export function renderFrontPreview(front, opts = {}) {
+  const show4c = !!(opts.fourColor || front?.alwaysFourColor);
+  const previewSuit = show4c ? 'D' : 'S';
+  let baseHtml;
   if (!front || !front.render) {
-    return `<svg class="cf-svg" viewBox="0 0 80 116" preserveAspectRatio="none">
+    const pal = FOUR_COLOR_PALETTES.light;
+    const ink = show4c ? pal.D : '#111318';
+    baseHtml = `<svg class="cf-svg" viewBox="0 0 80 116" preserveAspectRatio="none">
       <rect width="80" height="116" fill="#faf7f0"/>
       <rect x="1.2" y="1.2" width="77.6" height="113.6" rx="6" fill="none" stroke="#0d0d11" stroke-width="1.6"/>
-      ${cornerIndex('A', 'S', '#111318', { x: 13, y: 19, mirror: false })}
-      ${suitPath('S', 40, 60, 34, '#111318', 'opacity="0.88"')}
+      ${cornerIndex('A', previewSuit, ink, { x: 13, y: 19, mirror: false })}
+      ${suitPath(previewSuit, 40, 56, 32, ink, 'opacity="0.9"')}
     </svg>`;
+  } else {
+    baseHtml = front.render('A', previewSuit, null, { fourColor: show4c });
   }
-  return front.render('A', 'S', null);
+  return show4c ? `${baseHtml}${fourColorStripOverlay(front)}` : baseHtml;
 }

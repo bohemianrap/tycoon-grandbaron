@@ -33,7 +33,7 @@ export const ROLE_META = {
   foul:     { label:'✕ FOUL OUT', letter:'✕', pts:0, cls:'role-bankrupt' }
 };
 
-/* ==================== OPTIONAL HOUSE RULES (OFF BY DEFAULT — PURE P5R) ==================== */
+/* ==================== OPTIONAL HOUSE RULES (OFF BY DEFAULT — CLASSIC RULES) ==================== */
 export const HOUSE_RULES = [
   {
     id: 'elevenBack',
@@ -475,9 +475,9 @@ export const LADDER_TIERS = [
     bots: ['Centsational Sam', 'Nickel Nancy', 'Quarter Queenie'],
     styles: ['balanced', 'balanced', 'balanced'],
     px: [
-      { img:'./assets/portraits/t1_sam.webp', bg:'#2c1a10', bg2:'#54301c', skin:'#f1c27d', hair:'#b45309', acc:'#f59e0b', suit:'#78350f', hairStyle:'part', hat:'newsboy', collar:'suspenders', expr:'grin', coinPin:true, freckles:true },
-      { img:'./assets/portraits/t1_nancy.webp', bg:'#1f2937', bg2:'#3b2644', skin:'#ffdbac', hair:'#64748b', acc:'#f472b6', suit:'#475569', hairStyle:'bob', hat:'bow', collar:'gown', expr:'smile', jaw:'slim', blush:true, lashes:true, earrings:true },
-      { img:'./assets/portraits/t1_queenie.webp', bg:'#3b2314', bg2:'#52301b', skin:'#ffdbac', hair:'#e2e8f0', acc:'#94a3b8', suit:'#0f766e', hairStyle:'updo', eyewear:'glasses', collar:'gown', expr:'smile', blush:true }
+      { img:'./assets/portraits/t1_sam.webp' },
+      { img:'./assets/portraits/t1_nancy.webp' },
+      { img:'./assets/portraits/t1_queenie.webp' }
     ]
   },
   {
@@ -487,9 +487,9 @@ export const LADDER_TIERS = [
     bots: ['Scratchy Sal', 'Stray Cat Steve', 'Calico Cleo'],
     styles: ['balanced', 'balanced', 'balanced'],
     px: [
-      { img:'./assets/portraits/t2_sal.webp', kind:'cat', bg:'#1c1917', bg2:'#451a1a', skin:'#a8a29e', acc:'#f87171', suit:'#292524', collar:'scarf', eyeColor:'#fbbf24', earNotch:true, scar:true },
-      { img:'./assets/portraits/t2_steve.webp', kind:'cat', bg:'#0f172a', bg2:'#164e63', skin:'#64748b', acc:'#00e5ff', suit:'#1e293b', collar:'tie', eyewear:'shades' },
-      { img:'./assets/portraits/t2_cleo.webp', kind:'cat', bg:'#163a42', bg2:'#0f282e', skin:'#f8fafc', acc:'#fde047', suit:'#1e293b', collar:'scarf', eyeColor:'#38bdf8' }
+      { img:'./assets/portraits/t2_sal.webp' },
+      { img:'./assets/portraits/t2_steve.webp' },
+      { img:'./assets/portraits/t2_cleo.webp' }
     ]
   },
   {
@@ -499,9 +499,9 @@ export const LADDER_TIERS = [
     bots: ['Freshman Frank', 'Greenhorn Gina', 'Rookie Rex'],
     styles: ['balanced', 'balanced', 'balanced'],
     px: [
-      { img:'./assets/portraits/t3_frank.webp', bg:'#064e3b', bg2:'#065f46', skin:'#f1c27d', hair:'#713f12', acc:'#34d399', suit:'#047857', hairStyle:'part', hat:'visor', collar:'suspenders', expr:'grin', freckles:true },
-      { img:'./assets/portraits/t3_gina.webp', bg:'#14532d', bg2:'#166534', skin:'#ffdbac', hair:'#5c2808', acc:'#4ade80', suit:'#166534', hairStyle:'pigtails', hat:'bow', collar:'gown', expr:'smile', jaw:'slim', blush:true, lashes:true },
-      { img:'./assets/portraits/t3_rex.webp', bg:'#0f3d3e', bg2:'#134e4a', skin:'#eab308', hair:'#ca8a04', acc:'#34d399', suit:'#15803d', hat:'visor', collar:'suspenders', expr:'grin' }
+      { img:'./assets/portraits/t3_frank.webp' },
+      { img:'./assets/portraits/t3_gina.webp' },
+      { img:'./assets/portraits/t3_rex.webp' }
     ]
   },
 
@@ -513,9 +513,9 @@ export const LADDER_TIERS = [
     bots: ['Margarita Mike', 'Barstool Barb', 'Barfly Bandit'],
     styles: ['blitz', 'blitz', 'blitz'],
     px: [
-      { img:'./assets/portraits/t4_mike.webp', bg:'#7c2d12', bg2:'#9a3412', skin:'#e0ac69', hair:'#1c1917', acc:'#fbbf24', suit:'#0284c7', hairStyle:'pomp', stache:'handlebar', collar:'tie', expr:'wink', motif:'rays' },
-      { img:'./assets/portraits/t4_barb.webp', bg:'#701a75', bg2:'#86198f', skin:'#ffdbac', hair:'#c2410c', acc:'#f472b6', suit:'#86198f', hairStyle:'waves', hat:'bow', collar:'gown', expr:'smirk', jaw:'slim', lashes:true, lipstick:'#e11d48', earrings:true },
-      { img:'./assets/portraits/t4_bandit.webp', bg:'#451a03', bg2:'#713f12', skin:'#9ca3af', hair:'#374151', acc:'#ef4444', suit:'#78350f', hat:'newsboy', collar:'tux', expr:'smirk' }
+      { img:'./assets/portraits/t4_mike.webp' },
+      { img:'./assets/portraits/t4_barb.webp' },
+      { img:'./assets/portraits/t4_bandit.webp' }
     ]
   },
   {
@@ -525,9 +525,9 @@ export const LADDER_TIERS = [
     bots: ['Bouncer Ben', 'VIP Vera', 'Velvet Vince'],
     styles: ['control', 'control', 'control'],
     px: [
-      { img:'./assets/portraits/t5_ben.webp', bg:'#111827', bg2:'#1f2937', skin:'#8d5524', hair:'#000000', acc:'#38bdf8', suit:'#090d16', hairStyle:'bald', eyewear:'shades', collar:'tux', expr:'stern', jaw:'square', earpiece:true },
-      { img:'./assets/portraits/t5_vera.webp', bg:'#4c0519', bg2:'#881337', skin:'#ffdbac', hair:'#facc15', acc:'#fb7185', suit:'#881337', hairStyle:'waves', hat:'tiara', collar:'gown', expr:'sly', jaw:'slim', lashes:true, lipstick:'#be123c', earrings:true, motif:'diamond' },
-      { img:'./assets/portraits/t5_vince.webp', bg:'#312e81', bg2:'#4c1d95', skin:'#f1c27d', hair:'#1e1b4b', acc:'#c084fc', suit:'#3730a3', hairStyle:'pomp', beard:'goatee', eyewear:'glasses', collar:'ascot', expr:'smirk' }
+      { img:'./assets/portraits/t5_ben.webp' },
+      { img:'./assets/portraits/t5_vera.webp' },
+      { img:'./assets/portraits/t5_vince.webp' }
     ]
   },
   {
@@ -537,9 +537,9 @@ export const LADDER_TIERS = [
     bots: ['Whisker Walt', 'Sterling Sue', 'Baron Badger'],
     styles: ['revolution', 'revolution', 'revolution'],
     px: [
-      { img:'./assets/portraits/t6_walt.webp', bg:'#1e293b', bg2:'#334155', skin:'#f1c27d', hair:'#e2e8f0', acc:'#cbd5e1', suit:'#334155', hairStyle:'part', beard:'chops', stache:'handlebar', eyewear:'monocle', collar:'tux', expr:'sly', motif:'diamond' },
-      { img:'./assets/portraits/t6_sue.webp', bg:'#0f172a', bg2:'#1e293b', skin:'#ffdbac', hair:'#e2e8f0', acc:'#f8fafc', suit:'#475569', hairStyle:'updo', eyewear:'cateye', collar:'gown', pearls:true, expr:'smile', jaw:'slim', lashes:true, earrings:true },
-      { img:'./assets/portraits/t6_badger.webp', bg:'#1e1b4b', bg2:'#312e81', skin:'#e2e8f0', hair:'#18181b', acc:'#fbbf24', suit:'#0f172a', hat:'tophat', eyewear:'monocle', collar:'tux', expr:'sly' }
+      { img:'./assets/portraits/t6_walt.webp' },
+      { img:'./assets/portraits/t6_sue.webp' },
+      { img:'./assets/portraits/t6_badger.webp' }
     ]
   },
   {
@@ -549,9 +549,9 @@ export const LADDER_TIERS = [
     bots: ['Midas Max', 'Bullion Bella', 'Hawkeye Hank'],
     styles: ['hunter', 'hunter', 'hunter'],
     px: [
-      { img:'./assets/portraits/t7_max.webp', bg:'#451a03', bg2:'#854d0e', skin:'#f1c27d', hair:'#facc15', acc:'#fef08a', suit:'#78350f', hairStyle:'spiky', eyewear:'gold_shades', collar:'royal', expr:'grin', motif:'rays' },
-      { img:'./assets/portraits/t7_bella.webp', bg:'#422006', bg2:'#713f12', skin:'#e0ac69', hair:'#18181b', acc:'#fde047', suit:'#422006', hairStyle:'bob', hat:'tiara', collar:'gown', pearls:true, expr:'fierce', jaw:'slim', lashes:true, lipstick:'#9f1239', earrings:true },
-      { img:'./assets/portraits/t7_hank.webp', bg:'#451a03', bg2:'#5c2108', skin:'#92400e', hair:'#451a03', acc:'#facc15', suit:'#292524', hat:'fedora', collar:'scarf', expr:'fierce' }
+      { img:'./assets/portraits/t7_max.webp' },
+      { img:'./assets/portraits/t7_bella.webp' },
+      { img:'./assets/portraits/t7_hank.webp' }
     ]
   },
 
@@ -563,9 +563,9 @@ export const LADDER_TIERS = [
     bots: ['Carat Claire', 'Facet Felix', 'Ice-Cold Ivan'],
     styles: ['balanced', 'balanced', 'balanced'],
     px: [
-      { img:'./assets/portraits/t8_claire.webp', bg:'#0c4a6e', bg2:'#0284c7', skin:'#ffdbac', hair:'#e0f2fe', acc:'#00e5ff', suit:'#0369a1', hairStyle:'waves', hat:'tiara', collar:'gown', expr:'sly', jaw:'slim', eyeColor:'#0284c7', lashes:true, earrings:true, motif:'diamond' },
-      { img:'./assets/portraits/t8_felix.webp', bg:'#172554', bg2:'#1e3a8a', skin:'#f1c27d', hair:'#0f172a', acc:'#7dd3fc', suit:'#1e3a8a', hairStyle:'part', hat:'tophat', collar:'tux', expr:'grin', motif:'diamond' },
-      { img:'./assets/portraits/t8_ivan.webp', bg:'#0f172a', bg2:'#0c4a6e', skin:'#1e293b', hair:'#0f172a', acc:'#38bdf8', suit:'#0f172a', hat:'tophat', eyewear:'monocle', collar:'tux', expr:'fierce' }
+      { img:'./assets/portraits/t8_claire.webp' },
+      { img:'./assets/portraits/t8_felix.webp' },
+      { img:'./assets/portraits/t8_ivan.webp' }
     ]
   },
   {
@@ -576,9 +576,9 @@ export const LADDER_TIERS = [
     botDiffs: ['expert', 'super', 'expert'],
     styles: ['balanced', 'balanced', 'balanced'],
     px: [
-      { img:'./assets/portraits/t9_bea.webp', bg:'#3b0764', bg2:'#6b21a8', skin:'#ffdbac', hair:'#4c1d95', acc:'#ffd700', suit:'#581c87', hairStyle:'royal', hat:'crown', collar:'royal', expr:'sly', jaw:'slim', lashes:true, lipstick:'#9d174d', earrings:true, motif:'rays' },
-      { img:'./assets/portraits/t9_monty.webp', bg:'#18181b', bg2:'#3f3f46', skin:'#f1c27d', hair:'#f8fafc', acc:'#fde047', suit:'#09090b', hairStyle:'part', hat:'tophat', stache:'walrus', eyewear:'monocle', collar:'tux', expr:'smirk', motif:'deco' },
-      { img:'./assets/portraits/t9_percy.webp', bg:'#450a0a', bg2:'#7f1d1d', skin:'#f9a8d4', hair:'#18181b', acc:'#f59e0b', suit:'#18181b', hat:'tophat', stache:'handlebar', collar:'tux', expr:'sly' }
+      { img:'./assets/portraits/t9_bea.webp' },
+      { img:'./assets/portraits/t9_monty.webp' },
+      { img:'./assets/portraits/t9_percy.webp' }
     ]
   },
   {
@@ -589,9 +589,9 @@ export const LADDER_TIERS = [
     botDiffs: ['expert', 'expert', 'expert'],
     styles: ['control', 'revolution', 'blitz'],
     px: [
-      { img:'./assets/portraits/t10_diana.webp', bg:'#4c0519', bg2:'#881337', skin:'#ffdbac', hair:'#7f1d1d', acc:'#ffd700', suit:'#9f1239', hairStyle:'royal', hat:'crown', collar:'royal', expr:'fierce', jaw:'slim', eyeColor:'#b91c1c', lashes:true, lipstick:'#be123c', earrings:true, motif:'rays' },
-      { img:'./assets/portraits/t10_sid.webp', bg:'#1c1917', bg2:'#451a03', skin:'#f1c27d', hair:'#e2e8f0', acc:'#f59e0b', suit:'#292524', hairStyle:'pomp', eyewear:'monocle', beard:'goatee', collar:'royal', expr:'sly', motif:'diamond' },
-      { img:'./assets/portraits/t10_leo.webp', bg:'#0f172a', bg2:'#3b2809', skin:'#f59e0b', hair:'#b45309', acc:'#fef08a', suit:'#1e293b', hairStyle:'royal', hat:'emperor', beard:'regal', collar:'royal', expr:'fierce', jaw:'square', eyeColor:'#d97706', motif:'rays' }
+      { img:'./assets/portraits/t10_diana.webp' },
+      { img:'./assets/portraits/t10_sid.webp' },
+      { img:'./assets/portraits/t10_leo.webp' }
     ]
   }
 ];
@@ -604,9 +604,9 @@ export const SECRET_TIER_11 = {
   botDiffs: ['expert', 'expert', 'expert'],
   styles: ['hunter', 'revolution', 'blitz'],
   px: [
-    { img:'./assets/portraits/t11_greg.webp', kind:'shark', sharkSpecies:'greatwhite', bg:'#020617', bg2:'#1e1b4b', skin:'#94a3b8', acc:'#ef4444', suit:'#0f172a' },
-    { img:'./assets/portraits/t11_hannah.webp', kind:'shark', sharkSpecies:'hammerhead', bg:'#09040c', bg2:'#3b0764', skin:'#64748b', acc:'#00e5ff', suit:'#1e293b' },
-    { img:'./assets/portraits/t11_blade.webp', kind:'shark', sharkSpecies:'mako', bg:'#030712', bg2:'#0c4a6e', skin:'#1e293b', acc:'#facc15', suit:'#0f172a' }
+    { img:'./assets/portraits/t11_greg.webp', kind:'shark' },
+    { img:'./assets/portraits/t11_hannah.webp', kind:'shark' },
+    { img:'./assets/portraits/t11_blade.webp', kind:'shark' }
   ]
 };
 
@@ -667,10 +667,6 @@ export function pickNPuns(count = 3) {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a.slice(0, Math.max(1, count));
-}
-
-export function pick3Puns() {
-  return pickNPuns(3);
 }
 
 export function safeVibrate(pat) {

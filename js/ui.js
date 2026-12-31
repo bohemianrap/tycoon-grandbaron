@@ -222,8 +222,6 @@ export function renderHomeSummaries() {
 
 export function renderPlayerAvatarSlots() {
   const av = getPlayerAvatar();
-  const homeAv = $('btn-home-avatar');
-  if (homeAv) homeAv.innerHTML = renderPlayerAvatar(av, 44);
   const homeCharAv = $('home-char-btn-avatar');
   if (homeCharAv) homeCharAv.innerHTML = renderPlayerAvatar(av, 52);
   const homeCharMeta = $('home-char-meta');
@@ -258,15 +256,16 @@ export function renderOptionsPreview() {
   const curTheme = THEMES.find(t => t.id === settings.theme) || THEMES[0];
   const curFelt = FELT_COLORS.find(f => f.id === settings.felt) || FELT_COLORS[0];
   const curBgm = BGM_TRACKS.find(b => b.id === settings.bgm) || BGM_TRACKS[0];
+  const use4c = !!settings.fourColor;
   if (avEl) avEl.innerHTML = renderPlayerAvatar(av, 58);
-  if (frontEl) frontEl.innerHTML = renderFrontPreview(curFront);
+  if (frontEl) frontEl.innerHTML = renderFrontPreview(curFront, { fourColor: use4c });
   if (backEl) backEl.innerHTML = getBackSVG(curBack.id);
   if (sumEl) {
     sumEl.innerHTML = [
       `Avatar: ${getAvatarSummaryLabel(av)}`,
       `Theme: ${curTheme.name}`,
       `Felt: ${curFelt.name}`,
-      `Front: ${curFront.name}`,
+      `Front: ${curFront.name}${use4c && !curFront.alwaysFourColor ? ' (4-Color)' : ''}`,
       `Back: ${curBack.name}`,
       `♪ ${curBgm.name}`
     ].map(t => `<span class="opt-chip">${t}</span>`).join('');
@@ -336,6 +335,7 @@ export function renderCard(c, o = {}) {
   }
   const suit = SUITS.find(s => s.key === c.suit);
   const is8 = c.baseVal === 5, is2 = c.baseVal === 12, is3s = is3S(c), is3d = is3D(c);
+  const use4c = !!settings.fourColor;
   const front = getCardFront(settings.cardFront);
   if (front && front.render) {
     cls.push('custom-front');
@@ -347,9 +347,15 @@ export function renderCard(c, o = {}) {
       else if (is3d) cls.push('sp-3d');
     }
     const sp = useSp ? { is8, is2, is3s, is3d } : null;
-    return `<div class="${cls.join(' ')}" data-uid="${c.uid}">${front.render(c.rank, c.suit, sp)}${split}</div>`;
+    return `<div class="${cls.join(' ')}" data-uid="${c.uid}">${front.render(c.rank, c.suit, sp, { fourColor: use4c })}${split}</div>`;
   }
-  if (suit.color === 'red') cls.push('red');
+  if (use4c) {
+    if (c.suit === 'H') cls.push('red');
+    else if (c.suit === 'D') cls.push('suit-blue');
+    else if (c.suit === 'C') cls.push('suit-green');
+  } else if (suit.color === 'red') {
+    cls.push('red');
+  }
   if (useSp) {
     if (is8) cls.push('sp-eight');
     else if (is2) cls.push('sp-two');
@@ -1022,7 +1028,8 @@ export function renderFrontUI() {
     const el = $(id);
     if (el) el.textContent = cur.name;
   });
-  const ffn = f => `<button type="button" class="front-pick ${f.id === cur.id ? 'active' : ''}" data-fp-front="${f.id}"><div class="card-front-tile preview">${renderFrontPreview(f)}</div><span>${f.name}</span><span class="front-grp">${f.group}</span></button>`;
+  const use4c = !!settings.fourColor;
+  const ffn = f => `<button type="button" class="front-pick ${f.id === cur.id ? 'active' : ''}" data-fp-front="${f.id}"><div class="card-front-tile preview">${renderFrontPreview(f, { fourColor: use4c })}</div><span>${f.name}</span><span class="front-grp">${f.group}</span></button>`;
   const tf = $('title-fronts'), mf = $('modal-fronts');
   const prevT = tf ? tf.scrollLeft : 0;
   const prevM = mf ? mf.scrollLeft : 0;
@@ -1415,7 +1422,7 @@ export function syncRoundsUI() {
 
 const SEATS_DESCS = {
   3: '3 Players • 18 cards each • Tycoon / Commoner / Beggar',
-  4: 'Classic 4P • 14/14/13/13 cards • Standard Rules',
+  4: '4 Players (TR Default) • 14/14/13/13 cards • Standard Rules',
   5: '5 Players • 11/11/11/11/10 cards • Curved Arc',
   6: '6 Players • 9 cards each • Curved Arc'
 };
@@ -1554,6 +1561,14 @@ export function syncSpecialArtUI() {
   ['btn-title-special', 'btn-modal-special'].forEach(id => {
     const el = $(id);
     if (el) { el.textContent = onArt ? 'ON' : 'OFF'; el.classList.toggle('cyan', onArt); }
+  });
+}
+
+export function syncFourColorUI() {
+  const on4c = !!settings.fourColor;
+  ['btn-title-fourcolor', 'btn-modal-fourcolor'].forEach(id => {
+    const el = $(id);
+    if (el) { el.textContent = on4c ? 'ON' : 'OFF'; el.classList.toggle('cyan', on4c); }
   });
 }
 

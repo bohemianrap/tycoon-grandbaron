@@ -606,7 +606,6 @@ body.revolution.mode-game #game-screen {
   flex-shrink: 0;
   overflow: hidden;
 }
-.px-avatar.portrait-svg { image-rendering: auto; }
 .px-avatar.pixel-img { image-rendering: pixelated; image-rendering: crisp-edges; object-fit: cover; }
 .px-avatar.shark { border-color: #ef4444; box-shadow: 0 0 12px rgba(239,68,68,0.55); }
 .style-mini-pill {
@@ -761,6 +760,8 @@ body.revolution .rev-pill { display: inline-flex; }
 .p-card.center-card { width: 54px; height: 78px; cursor: default; }
 @media (min-width: 820px) { .p-card.center-card { width: 66px; height: 96px; } }
 .p-card.red { color: #d90429; }
+.p-card.suit-blue { color: #1d4ed8; }
+.p-card.suit-green { color: #047857; }
 .card-corner-idx { position: absolute; top: 2px; left: 2px; display: flex; flex-direction: column; align-items: center; line-height: 0.95; font-weight: 800; pointer-events: none; z-index: 2; }
 .card-corner-idx .rk { font-size: 13px; letter-spacing: -0.05em; }
 .card-corner-idx .st { font-size: 11px; }
@@ -2271,6 +2272,41 @@ body.revolution .rev-pill { display: inline-flex; }
   white-space: nowrap; flex-shrink: 0;
 }
 .tut-lesson-card.done .tut-lesson-go { color: #6ee7b7; border-color: rgba(52,211,153,0.35); }
+
+.guide-kicker.bonus { color: #c4b5fd; }
+.guide-stage-tag.amber { color: #fbbf24; }
+.guide-stage-tag.red { color: #fca5a5; }
+.guide-stage-tag.purple { color: #c4b5fd; }
+.guide-callout.amber { background: linear-gradient(135deg,#f59e0b,#b45309); color: #1c0f02; }
+.guide-callout.purple { background: linear-gradient(135deg,#a855f7,#6d28d9); color: #fff; }
+.guide-skip-pill {
+  padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 900; letter-spacing: 0.08em;
+  background: rgba(239,68,68,0.22); border: 1.5px solid rgba(239,68,68,0.65); color: #fca5a5;
+  margin: 12px 0;
+}
+.guide-dot.bonus.active { background: #c084fc; }
+.tut-bonus-topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+.tut-opt-badge.bonus {
+  background: rgba(168,85,247,0.2); border-color: rgba(192,132,252,0.5); color: #e9d5ff;
+}
+.tut-prog-pill.purple {
+  background: rgba(168,85,247,0.18); border-color: rgba(192,132,252,0.48); color: #d8b4fe;
+}
+.tut-lesson-card.bonus:hover { border-color: #c084fc; background: rgba(168,85,247,0.12); }
+.tut-lesson-card.bonus .tut-lesson-num {
+  background: rgba(168,85,247,0.18); border-color: rgba(192,132,252,0.48); color: #e9d5ff;
+}
+.quick-hr-box {
+  margin-top: 11px; padding: 9px 10px; border-radius: 8px;
+  background: rgba(168,85,247,0.09); border: 1px solid rgba(192,132,252,0.34);
+}
+.quick-hr-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  flex-wrap: wrap; margin-bottom: 5px;
+}
 
 /* Interactive Playable Tutorial Board */
 .tut-board-top {

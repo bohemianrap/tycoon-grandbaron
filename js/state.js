@@ -15,7 +15,7 @@ export function defaultSettings() {
   const p = pickNPuns(5);
   return {
     theme: 'emerald', felt: 'emerald', bgm: 'saloon', musicVol: 0.6, cardBack: 'bullion', cardFront: 'classic',
-    specialArt: true, speed: 'normal', totalRounds: 3, playerCount: 4, sfxMuted: false, musicOn: true,
+    specialArt: true, fourColor: false, speed: 'normal', totalRounds: 3, playerCount: 4, sfxMuted: false, musicOn: true,
     houseRules: { ...DEFAULT_HOUSE_RULES },
     names: ['YOU', p[0], p[1], p[2], p[3], p[4]],
     profile: {
@@ -85,6 +85,7 @@ export function loadSettings() {
     });
     return {
       ...def, ...p,
+      fourColor: !!p.fourColor,
       playerCount: normalizePlayerCount(p.playerCount),
       houseRules: sanitizeHouseRules(p.houseRules),
       bgm: migrateBgmId(p.bgm),

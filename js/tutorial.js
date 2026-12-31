@@ -51,7 +51,7 @@ const GUIDE_SLIDES = [
       </div>`;
     },
     points: [
-      '4 players get 13–14 cards from a 54-card deck (52 cards + 2 wild Jokers).',
+      '<strong>3–6 players</strong> share a 54-card deck (52 cards + 2 wild Jokers). The 4-player TR Default deals 13–14 cards each.',
       '<strong>3 is the lowest</strong> card and <strong>2 is stronger than Ace</strong> — Jokers sit at the very top.',
       'Be the first to play all your cards to become <strong>♛ Tycoon (+30 pts)</strong>!'
     ]
@@ -82,7 +82,7 @@ const GUIDE_SLIDES = [
         </div>
       </div>`,
     points: [
-      'Play <strong>1, 2, 3, or 4 of a kind</strong> (no straights or flushes). You must match the card count on the table.',
+      'In Classic Rules, play <strong>1, 2, 3, or 4 of a kind</strong> and match the card count on the table (enable the optional <strong>Sequences</strong> House Rule for 3+ same-suit runs!).',
       '<strong>Fast Multi-Select:</strong> Tap a card, then tap its green <strong>+1</strong> top half to grab matching ranks (or <strong>-1</strong> bottom half to deselect).',
       'Round 1 starts with <strong>3♦</strong>. If everyone taps <strong>PASS</strong>, the last player clears the pile for a <strong>Free Lead</strong>!'
     ]
@@ -198,22 +198,209 @@ const GUIDE_SLIDES = [
     ]
   },
   {
-    kicker: 'SLIDE 7 OF 7 • LIVE TABLE PRACTICE',
-    title: 'Practice Live on the Full Table!',
+    kicker: 'SLIDE 7 OF 7 • LIVE PRACTICE & HOUSE RULES',
+    title: 'Practice Live or Explore House Rules!',
     renderStage: () => `
       <div class="guide-stage ready">
         <div class="guide-ready-icon" aria-hidden="true">♠ ♥ ♣ ♦</div>
         <div class="guide-ready-title font-display">Learn by Playing</div>
-        <p class="guide-ready-sub">Jump onto the real 4-player table with glowing highlights, <strong>+1/-1</strong> multi-card grab coaching, and animated opponents — without touching your saved matches or stats.</p>
+        <p class="guide-ready-sub">Jump onto the real 4-player table with glowing highlights, <strong>+1/-1</strong> multi-card grab coaching, and animated opponents — or browse the <strong>5 Bonus House Rules</strong> visual guides.</p>
         <div class="guide-ready-actions">
-          <button type="button" class="lux-btn gold" data-launch-tut="basics_1">▶ Start Basics Tutorial</button>
-          <button type="button" class="lux-btn cyan" data-launch-tut="strat_1">♟ Try Strategy Puzzles</button>
+          <button type="button" class="lux-btn gold" data-launch-tut="basics_1">▶ Basics Tutorial</button>
+          <button type="button" class="lux-btn cyan" data-launch-tut="strat_1">♟ Strategy Puzzles</button>
+          <button type="button" class="lux-btn" data-open-hr-slide="0">⚙ House Rules Slides</button>
         </div>
       </div>`,
     points: [
       '<strong>Basics (5 live drills):</strong> 3♦ Lead, Multi-Card <code>+1/-1</code> &amp; Wild Jokers, 8-Stop, 3♠ Snipe, and Revolution.',
       '<strong>Strategy (4 optional puzzles):</strong> Smart Passing, 8-Stop Win-Chains, Bankruptcy Hunting, and Pro Tycoon Exchanges.',
-      'Need a quick reminder mid-match? Use the <strong>Quick Ref</strong> tab anytime.'
+      '<strong>Optional House Rules (5 bonus slides):</strong> Toggle <em>11-Back, Suit Lock, Foul Finish, Sequences</em> &amp; <em>5-Skip</em> in Parlour Match or Private Room!'
+    ]
+  }
+];
+
+/* ==================== 5 BONUS HOUSE RULE VISUAL SLIDE TUTORIALS ==================== */
+const HOUSE_RULE_SLIDES = [
+  {
+    id: 'hr_elevenBack',
+    ruleId: 'elevenBack',
+    num: '🔄',
+    name: '11-Back',
+    summary: 'Playing a Jack reverses rank order until the current trick clears.',
+    kicker: 'BONUS HOUSE RULE 1 OF 5 • 🔄 11-BACK',
+    title: 'Jacks Flip Card Strength for the Trick',
+    renderStage: () => `
+      <div class="guide-stage rev">
+        <div class="guide-stage-tag cyan">🔄 11-BACK ACTIVE — TEMPORARY REVOLUTION!</div>
+        <div class="guide-duel">
+          <div class="guide-actor">
+            <span class="guide-who west">WEST PLAYS</span>
+            ${renderMiniHand([mkCard('J', 'S')])}
+            <span class="guide-callout cyan">🔄 11-BACK ON!</span>
+          </div>
+          <div class="guide-vs">→</div>
+          <div class="guide-actor">
+            <span class="guide-who you">YOU BEAT IT ✓</span>
+            ${renderMiniHand([mkCard('9', 'H')])}
+            <span class="guide-note ok">9♥ beats J♠ now!</span>
+          </div>
+          <div class="guide-actor dim">
+            <span class="guide-who bad">ILLEGAL ✕</span>
+            ${renderMiniHand([mkCard('A', 'D')], { crossed: true })}
+            <span class="guide-note bad">A♦ is weaker than J!</span>
+          </div>
+        </div>
+      </div>`,
+    points: [
+      'Playing any <strong>Jack</strong> (single, pair, triple, or a Sequence containing a J) immediately reverses card order (<strong>3</strong> strongest, <strong>2</strong> weakest) for the <strong>rest of the current trick</strong>.',
+      'As soon as the trick pile clears, rank order automatically snaps back to normal (or back to permanent Revolution if one is active).',
+      '<strong>Pro tip:</strong> During a permanent Revolution, 11-Back temporarily flips the table <em>back to normal</em>! Quad Jacks trigger permanent Revolution without double-canceling.'
+    ]
+  },
+  {
+    id: 'hr_suitLock',
+    ruleId: 'suitLock',
+    num: '🔒',
+    name: 'Suit Lock',
+    summary: 'Matching the previous play\'s exact suit(s) locks the trick to those suits.',
+    kicker: 'BONUS HOUSE RULE 2 OF 5 • 🔒 SUIT LOCK',
+    title: 'Match Suits Back-to-Back to Lock the Pile',
+    renderStage: () => `
+      <div class="guide-stage">
+        <div class="guide-stage-tag amber">🔒 SUIT LOCK ACTIVATED: HEARTS (♥) ONLY!</div>
+        <div class="guide-duel">
+          <div class="guide-actor">
+            <span class="guide-who west">WEST LEADS</span>
+            ${renderMiniHand([mkCard('5', 'H')])}
+            <span class="guide-note">5 of Hearts</span>
+          </div>
+          <div class="guide-vs">→</div>
+          <div class="guide-actor">
+            <span class="guide-who north">NORTH MATCHES ♥</span>
+            ${renderMiniHand([mkCard('9', 'H')])}
+            <span class="guide-callout amber">🔒 LOCKED: ♥</span>
+          </div>
+          <div class="guide-vs">→</div>
+          <div class="guide-actor">
+            <span class="guide-who you">YOU PLAY ♥ ✓</span>
+            ${renderMiniHand([mkCard('K', 'H')])}
+            <span class="guide-note ok">Matches ♥ lock!</span>
+          </div>
+          <div class="guide-actor dim">
+            <span class="guide-who bad">BLOCKED ✕</span>
+            ${renderMiniHand([mkCard('A', 'S')], { crossed: true })}
+            <span class="guide-note bad">Wrong suit (♠)</span>
+          </div>
+        </div>
+      </div>`,
+    points: [
+      'When someone beats a play using the <strong>exact same suit(s)</strong> (e.g., <code>5♥ → 9♥</code>, or pair <code>6♠6♥ → 9♠9♥</code>), <strong>Suit Lock</strong> engages until the trick clears.',
+      'Everyone else must play matching suit(s) — non-matching cards dim automatically in your hand so you can read legal plays at a glance.',
+      '<strong>Wildcards &amp; Counters:</strong> Pure Jokers and <strong>3♠ Snipes</strong> on a Single Joker ignore Suit Lock, and wild Jokers inside pairs/triples fill any missing locked suit.'
+    ]
+  },
+  {
+    id: 'hr_foulFinish',
+    ruleId: 'foulFinish',
+    num: '🚫',
+    name: 'Foul Finish',
+    summary: 'Finishing your hand on a Joker, 8, or strongest rank drops you to Beggar!',
+    kicker: 'BONUS HOUSE RULE 3 OF 5 • 🚫 FOUL FINISH',
+    title: 'Never Go Out on a Power Finisher Card',
+    renderStage: () => `
+      <div class="guide-stage">
+        <div class="guide-stage-tag red">🚫 BANNED FINISHERS: JOKER • 8 • 2 (OR 3 IN REV)</div>
+        <div class="guide-duel">
+          <div class="guide-actor">
+            <span class="guide-who you">SMART FINISH ✓</span>
+            ${renderMiniHand([mkCard('2', 'H'), mkCard('9', 'S')], { overlap: -10 })}
+            <span class="guide-callout cyan">PLAY 2♥ FIRST → WIN ON 9♠</span>
+          </div>
+          <div class="guide-vs">vs</div>
+          <div class="guide-actor dim">
+            <span class="guide-who bad">FOUL OUT ✕</span>
+            ${renderMiniHand([mkCard('8', 'C'), mkCard('JK0')], { overlap: -10, crossed: true })}
+            <span class="guide-callout red">✕ DROPS TO BEGGAR!</span>
+          </div>
+        </div>
+      </div>`,
+    points: [
+      'You <strong>cannot end your hand</strong> by playing a <strong>Joker</strong>, an <strong>8</strong>, or the strongest regular rank (<strong>2</strong> normally, or <strong>3</strong> during Revolution / 11-Back) as your final card(s).',
+      'If your last play contains a banned finisher, you immediately <strong>Foul Out</strong> and drop straight to the lowest open rank (Beggar, 0 pts)!',
+      '<strong>Safety guard:</strong> The Play button turns red and warns <code>⚠ FOUL FINISH</code> whenever your selected cards would cause a foul, so you won\'t trigger it by mistake.'
+    ]
+  },
+  {
+    id: 'hr_sequences',
+    ruleId: 'sequences',
+    num: '📶',
+    name: 'Sequences (Stairs)',
+    summary: 'Play 3+ consecutive same-suit cards (Jokers wild). 4+ triggers Revolution!',
+    kicker: 'BONUS HOUSE RULE 4 OF 5 • 📶 SEQUENCES (STAIRS)',
+    title: 'Suited Runs of 3+ Cards — & 4-Card Revolutions',
+    renderStage: () => `
+      <div class="guide-stage">
+        <div class="guide-stage-tag purple">📶 SAME-SUIT RUNS • MATCH LENGTH TO BEAT</div>
+        <div class="guide-duel">
+          <div class="guide-actor">
+            <span class="guide-who west">WEST LEADS (3)</span>
+            ${renderMiniHand([mkCard('4', 'H'), mkCard('5', 'H'), mkCard('6', 'H')], { overlap: -24 })}
+            <span class="guide-note">4♥–5♥–6♥</span>
+          </div>
+          <div class="guide-vs">→</div>
+          <div class="guide-actor">
+            <span class="guide-who you">YOU BEAT IT ✓</span>
+            ${renderMiniHand([mkCard('8', 'C'), mkCard('9', 'C'), mkCard('10', 'C')], { overlap: -24 })}
+            <span class="guide-callout red">CONTAINS 8 → 8-STOP!</span>
+          </div>
+          <div class="guide-actor">
+            <span class="guide-who">WILD GAP</span>
+            ${renderMiniHand([mkCard('4', 'D'), mkCard('JK0'), mkCard('6', 'D')], { overlap: -24 })}
+            <span class="guide-note ok">Joker fills 5♦!</span>
+          </div>
+        </div>
+      </div>`,
+    points: [
+      'Lead or beat with <strong>3 or more consecutive cards of the same suit</strong>. Beat an active Sequence with a <strong>same-length</strong> suited run of higher rank (or lower during Revolution / 11-Back).',
+      '<strong>Wild Jokers</strong> can fill interior gaps (<code>4♦ + Joker + 6♦</code>) or extend either end of a run.',
+      '<strong>Bonus triggers:</strong> Any Sequence of <strong>4+ cards triggers Revolution!</strong> Runs containing an <strong>8</strong> trigger 8-Stop, <strong>J</strong> triggers 11-Back (if ON), and <strong>5</strong> triggers 5-Skip (if ON).'
+    ]
+  },
+  {
+    id: 'hr_fiveSkip',
+    ruleId: 'fiveSkip',
+    num: '⏭',
+    name: '5-Skip',
+    summary: 'Every 5 played skips one active opponent — skipping everyone clears the pile!',
+    kicker: 'BONUS HOUSE RULE 5 OF 5 • ⏭ 5-SKIP',
+    title: 'Skip Seats & Steal Free Leads with 5s',
+    renderStage: () => `
+      <div class="guide-stage">
+        <div class="guide-stage-tag purple">⏭ 1 SKIP PER 5 PLAYED • SKIP ALL = FREE LEAD!</div>
+        <div class="guide-duel">
+          <div class="guide-actor">
+            <span class="guide-who you">YOU PLAY PAIR OF 5s</span>
+            ${renderMiniHand([mkCard('5', 'S'), mkCard('5', 'D')], { overlap: -22 })}
+            <span class="guide-callout purple">⏭ SKIP 2 SEATS!</span>
+          </div>
+          <div class="guide-vs">→</div>
+          <div class="guide-actor dim">
+            <span class="guide-who bad">WEST &amp; NORTH</span>
+            <div class="guide-skip-pill">⏭ SKIPPED</div>
+            <span class="guide-note bad">Lose this turn</span>
+          </div>
+          <div class="guide-vs">→</div>
+          <div class="guide-actor">
+            <span class="guide-who east">EAST'S TURN</span>
+            <span class="guide-note ok">Next active seat</span>
+            <span class="guide-note">Or pile clears if all skipped!</span>
+          </div>
+        </div>
+      </div>`,
+    points: [
+      'Playing a <strong>5</strong> immediately skips the next active seat. Playing multiple 5s skips <strong>1 seat per 5</strong> (a Pair of 5s skips 2 players; a Triple skips 3!).',
+      'If your skip jumps past <strong>every remaining active opponent</strong> (e.g., playing a single 5 in a 1v1 endgame), the pile <strong>clears immediately</strong> and you keep the lead!',
+      'Skipped seats are <em>not</em> permanently passed — if the trick loops back around, they can still play. A Sequence containing a 5 skips 1 seat.'
     ]
   }
 ];
@@ -810,6 +997,7 @@ const TUTORIAL_LESSONS = [
 /* ==================== INTERNAL CONTROLLER STATE ==================== */
 let activeTab = 'guide'; // 'guide' | 'tutorials' | 'quick'
 let slideIdx = 0;
+let activeBonusSlideIdx = null; // null = Tutorial Hub list, 0..4 = viewing Bonus House Rule slide
 let activeLesson = null;
 let activeStepIdx = 0;
 let stepCleared = false;
@@ -835,8 +1023,13 @@ function markLessonComplete(id) {
 }
 
 /* ==================== RULES MODAL: TABS, VISUAL GUIDE & TUTORIAL PICKER ==================== */
-export function setRulesTab(tab) {
+export function setRulesTab(tab, opts = {}) {
   activeTab = (tab === 'tutorials' || tab === 'quick') ? tab : 'guide';
+  if (activeTab === 'tutorials' && typeof opts.bonusSlideIdx === 'number') {
+    activeBonusSlideIdx = Math.max(0, Math.min(HOUSE_RULE_SLIDES.length - 1, opts.bonusSlideIdx));
+  } else if (!opts.keepBonusSlide) {
+    activeBonusSlideIdx = null;
+  }
   document.querySelectorAll('.rules-tab').forEach(btn => {
     const isAct = btn.dataset.rulesTab === activeTab;
     btn.classList.toggle('active', isAct);
@@ -848,6 +1041,11 @@ export function setRulesTab(tab) {
   });
   if (activeTab === 'guide') renderGuideSlide();
   else if (activeTab === 'tutorials') renderTutorialHub();
+}
+
+export function openBonusHouseRuleSlide(idx = 0) {
+  const clamped = Math.max(0, Math.min(HOUSE_RULE_SLIDES.length - 1, Number(idx) || 0));
+  setRulesTab('tutorials', { bonusSlideIdx: clamped });
 }
 
 export function renderGuideSlide() {
@@ -895,16 +1093,73 @@ export function renderGuideSlide() {
       launchLiveTutorial(btn.dataset.launchTut);
     });
   });
+  wrap.querySelectorAll('[data-open-hr-slide]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sfx.unlock(); sfx.click();
+      openBonusHouseRuleSlide(Number(btn.dataset.openHrSlide) || 0);
+    });
+  });
+}
+
+function renderBonusHouseRuleSlide(container, idx) {
+  const s = HOUSE_RULE_SLIDES[idx] || HOUSE_RULE_SLIDES[0];
+  markLessonComplete(s.id);
+  const dots = HOUSE_RULE_SLIDES.map((item, i) =>
+    `<button type="button" class="guide-dot bonus ${i === idx ? 'active' : ''}" data-hr-dot="${i}" aria-label="${item.name}"></button>`
+  ).join('');
+
+  container.innerHTML = `
+    <div class="tut-bonus-topbar">
+      <button type="button" id="btn-hr-slide-back" class="lux-btn" style="padding:5px 10px;font-size:10.5px;">← All Tutorials</button>
+      <span class="tut-prog-pill purple">BONUS SLIDE ${idx + 1}/${HOUSE_RULE_SLIDES.length}</span>
+    </div>
+    <div class="guide-slide-head">
+      <div class="guide-kicker bonus">${s.kicker}</div>
+      <h4 class="guide-title font-display">${s.title}</h4>
+    </div>
+    ${s.renderStage()}
+    <ul class="guide-bullets">
+      ${s.points.map(p => `<li>${p}</li>`).join('')}
+    </ul>
+    <div class="guide-nav">
+      <button type="button" id="btn-hr-prev" class="lux-btn" ${idx === 0 ? 'disabled' : ''}>‹ Prev</button>
+      <div class="guide-dots">${dots}</div>
+      ${idx < HOUSE_RULE_SLIDES.length - 1
+        ? `<button type="button" id="btn-hr-next" class="lux-btn gold">Next ›</button>`
+        : `<button type="button" id="btn-hr-done" class="lux-btn cyan">✓ Back to Tutorials</button>`}
+    </div>
+  `;
+
+  const backBtn = $('btn-hr-slide-back');
+  const prev = $('btn-hr-prev');
+  const next = $('btn-hr-next');
+  const doneBtn = $('btn-hr-done');
+  if (backBtn) backBtn.onclick = () => { sfx.unlock(); sfx.click(); activeBonusSlideIdx = null; renderTutorialHub(); };
+  if (prev) prev.onclick = () => { sfx.unlock(); sfx.click(); if (idx > 0) { activeBonusSlideIdx = idx - 1; renderTutorialHub(); } };
+  if (next) next.onclick = () => { sfx.unlock(); sfx.click(); if (idx < HOUSE_RULE_SLIDES.length - 1) { activeBonusSlideIdx = idx + 1; renderTutorialHub(); } };
+  if (doneBtn) doneBtn.onclick = () => { sfx.unlock(); sfx.click(); activeBonusSlideIdx = null; renderTutorialHub(); };
+  container.querySelectorAll('[data-hr-dot]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sfx.unlock(); sfx.click();
+      activeBonusSlideIdx = Number(btn.dataset.hrDot) || 0;
+      renderTutorialHub();
+    });
+  });
 }
 
 export function renderTutorialHub() {
   const container = $('rules-tutorials-stage');
   if (!container) return;
+  if (typeof activeBonusSlideIdx === 'number' && HOUSE_RULE_SLIDES[activeBonusSlideIdx]) {
+    renderBonusHouseRuleSlide(container, activeBonusSlideIdx);
+    return;
+  }
   const done = getCompletedIds();
   const basics = TUTORIAL_LESSONS.filter(l => l.track === 'basics');
   const strats = TUTORIAL_LESSONS.filter(l => l.track === 'strategy');
   const bDone = basics.filter(l => done.includes(l.id)).length;
   const sDone = strats.filter(l => done.includes(l.id)).length;
+  const hrDone = HOUSE_RULE_SLIDES.filter(s => done.includes(s.id)).length;
 
   const renderCardItem = (l) => {
     const isDone = done.includes(l.id);
@@ -918,10 +1173,22 @@ export function renderTutorialHub() {
     </button>`;
   };
 
+  const renderHouseRuleItem = (s, idx) => {
+    const isDone = done.includes(s.id);
+    return `<button type="button" class="tut-lesson-card ${isDone ? 'done' : ''} bonus" data-hr-open="${idx}">
+      <span class="tut-lesson-num">${isDone ? '✓' : s.num}</span>
+      <span class="tut-lesson-body">
+        <span class="tut-lesson-title">${s.name}</span>
+        <span class="tut-lesson-sub">${s.summary}</span>
+      </span>
+      <span class="tut-lesson-go">${isDone ? 'VIEW AGAIN' : 'SLIDE ›'}</span>
+    </button>`;
+  };
+
   container.innerHTML = `
     <div class="tut-live-note">
       <span>★</span>
-      <span>Tutorials run <strong>live on the full game table</strong> with glowing highlights and <strong>+1 / -1</strong> multi-card guidance. Your saved matches &amp; stats are never affected.</span>
+      <span>Live tutorials run on the <strong>full game table</strong> with glowing highlights and <strong>+1 / -1</strong> guidance (never affecting saved matches or stats). Below them, explore <strong>Bonus Visual Slides</strong> for all 5 optional House Rules.</span>
     </div>
 
     <div class="tut-track">
@@ -945,12 +1212,30 @@ export function renderTutorialHub() {
       </div>
       <div class="tut-list">${strats.map(renderCardItem).join('')}</div>
     </div>
+
+    <div class="tut-track">
+      <div class="tut-track-head">
+        <div>
+          <span class="section-label" style="color:#c4b5fd;">House Rules Slides <em class="tut-opt-badge bonus">BONUS</em></span>
+          <span class="tut-track-desc">5 visual guides for optional Parlour &amp; Private Room mods (OFF by default)</span>
+        </div>
+        <span class="tut-prog-pill purple">${hrDone}/${HOUSE_RULE_SLIDES.length} VIEWED</span>
+      </div>
+      <div class="tut-list">${HOUSE_RULE_SLIDES.map(renderHouseRuleItem).join('')}</div>
+    </div>
   `;
 
   container.querySelectorAll('[data-tut-open]').forEach(btn => {
     btn.addEventListener('click', () => {
       sfx.unlock(); sfx.click();
       launchLiveTutorial(btn.dataset.tutOpen);
+    });
+  });
+  container.querySelectorAll('[data-hr-open]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sfx.unlock(); sfx.click();
+      activeBonusSlideIdx = Number(btn.dataset.hrOpen) || 0;
+      renderTutorialHub();
     });
   });
 }
@@ -1438,6 +1723,13 @@ export function initRulesAcademy(opts = {}) {
       setRulesTab(btn.dataset.rulesTab);
     });
   });
+  const quickHrBtn = $('btn-quick-hr-slides');
+  if (quickHrBtn) {
+    quickHrBtn.addEventListener('click', () => {
+      sfx.unlock(); sfx.click();
+      openBonusHouseRuleSlide(0);
+    });
+  }
   renderGuideSlide();
   renderTutorialHub();
 }

@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/themes.css?v=27" />
-<link rel="stylesheet" href="./css/main.css?v=27" />
+<link rel="stylesheet" href="./css/themes.css?v=28" />
+<link rel="stylesheet" href="./css/main.css?v=28" />
 </head>
 <body class="mode-title" data-theme="emerald" data-felt="emerald">
 
@@ -165,7 +165,7 @@
           <button id="btn-title-rules" type="button" class="rules-pill-btn">? How to Play</button>
           <button id="btn-title-tutorials" type="button" class="rules-pill-btn accent">▶ Tutorials</button>
         </div>
-        <div id="build-stamp" class="build-stamp">Build #27</div>
+        <div id="build-stamp" class="build-stamp">Build #28</div>
       </footer>
     </div>
   </section>
@@ -202,7 +202,7 @@
         <div class="setup-block">
           <div class="setup-block-head">
             <span class="section-label">Table Size (Players)</span>
-            <span id="seats-desc" style="font-size:11px;color:var(--muted);">Classic 4P • 14/14/13/13 cards</span>
+            <span id="seats-desc" style="font-size:11px;color:var(--muted);">4 Players (TR Default) • 14/14/13/13 cards</span>
           </div>
           <div class="grid-4" id="title-seats-btns">
             <button type="button" data-seats="3" class="lux-btn seats-btn round-choice">
@@ -211,7 +211,7 @@
             </button>
             <button type="button" data-seats="4" class="lux-btn seats-btn round-choice gold">
               <span class="round-choice-main">4 Players</span>
-              <span class="round-choice-sub">Classic P5R</span>
+              <span class="round-choice-sub">13–14 Cards • TR Default</span>
             </button>
             <button type="button" data-seats="5" class="lux-btn seats-btn round-choice">
               <span class="round-choice-main">5 Players</span>
@@ -383,6 +383,14 @@
               <div style="font-size:11px;color:var(--muted);margin-top:2px;">8-Stop octagon, 3♠ sniper crosshair, rainbow 2s &amp; gold 3♦</div>
             </div>
             <button id="btn-title-special" type="button" class="lux-btn cyan" style="padding:6px 14px;font-size:11px;">ON</button>
+          </div>
+
+          <div class="opt-inline-row" style="margin-top:8px;">
+            <div>
+              <div class="section-label" style="font-size:10.5px;">4-Color Suits (All Decks)</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px;">High-contrast <strong style="color:#f8fafc;">♠</strong> <strong style="color:#ef4444;">♥</strong> <strong style="color:#38bdf8;">♦</strong> <strong style="color:#34d399;">♣</strong> across light, dark &amp; woodblock decks</div>
+            </div>
+            <button id="btn-title-fourcolor" type="button" class="lux-btn" style="padding:6px 14px;font-size:11px;">OFF</button>
           </div>
         </div>
 
@@ -639,6 +647,10 @@
         <span id="modal-front-name-label" style="font-size:11px;color:var(--accent-hi);font-weight:700;">Classic Parlour</span>
       </div>
       <div class="front-strip" id="modal-fronts"></div>
+      <div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span class="section-label" style="font-size:10px;">4-Color Suits <span style="letter-spacing:0.06em;">(<span style="color:#f8fafc;">♠</span><span style="color:#ef4444;">♥</span><span style="color:#38bdf8;">♦</span><span style="color:#34d399;">♣</span>)</span></span>
+        <button id="btn-modal-fourcolor" type="button" class="lux-btn" style="padding:4px 12px;font-size:10.5px;">OFF</button>
+      </div>
     </div>
     <div style="padding-top:10px;border-top:1px solid rgba(255,255,255,0.12);">
       <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
@@ -715,14 +727,28 @@
           </div>
         </div>
         <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;">
-          <li><strong>Deck:</strong> 54 cards (52 + 2 Jokers), dealt 14/14/13/13. Round 1 lead must include <strong>3♦</strong>; Round 2+ led by <strong>Beggar</strong>.</li>
-          <li><strong>Combos:</strong> Play 1–4 of a kind only. Jokers are wild.</li>
+          <li><strong>Deck &amp; Seats:</strong> 54 cards (52 + 2 Jokers) for <strong>3–6 players</strong>. TR Default (4P) deals 14/14/13/13 (3P: 18 each • 5P: 11/11/11/11/10 • 6P: 9 each). Round 1 lead must include <strong>3♦</strong>; Round 2+ led by <strong>Beggar</strong>.</li>
+          <li><strong>Combos:</strong> Play 1–4 of a kind (Jokers wild). Enable the <strong>Sequences</strong> House Rule for 3+ same-suit runs.</li>
           <li><strong>3♠ Reversal:</strong> Beats a <strong>Single Joker ONLY</strong> and clears the table. Double Joker is unbeatable.</li>
           <li><strong>8-Stop:</strong> Any combo of effective rank <strong>8</strong> clears the table immediately.</li>
           <li><strong>Revolution:</strong> Any 4-of-a-kind flips rank order (Quad 8 triggers both Revolution and 8-Stop).</li>
           <li><strong>Bankruptcy (R2+):</strong> If anyone finishes before the defending <strong>Tycoon</strong>, the Tycoon drops to <strong>Beggar (0 pts)</strong>!</li>
-          <li><strong>Scoring:</strong> ♛ Tycoon +30 • ◆ Rich +20 • ◉ Poor +10 • ▽ Beggar 0. Final standings rank by <strong>Total Score</strong>.</li>
+          <li><strong>Scoring:</strong> ♛ Tycoon +30 • ◆ Rich +20 • ◉ Poor +10 • ▽ Beggar 0 (scales for 3P/5P/6P). Highest <strong>Total Score</strong> wins.</li>
         </ul>
+        <div class="quick-hr-box">
+          <div class="quick-hr-head">
+            <span class="section-label" style="font-size:10px;color:#c4b5fd;">⚙ Optional House Rules (Parlour &amp; Private Room)</span>
+            <button type="button" id="btn-quick-hr-slides" class="lux-btn" style="padding:3px 9px;font-size:9.5px;">Bonus Slides ›</button>
+          </div>
+          <div style="font-size:11px;color:var(--muted);line-height:1.45;">
+            OFF by default in Classic Rules &amp; Throne Run. Toggle any mix before a match:
+            <strong style="color:var(--paper);">🔄 11-Back</strong> (J flips trick order) •
+            <strong style="color:var(--paper);">🔒 Suit Lock</strong> (matching suit locks trick) •
+            <strong style="color:var(--paper);">🚫 Foul Finish</strong> (no finishing on 2/8/Joker) •
+            <strong style="color:var(--paper);">📶 Sequences</strong> (3+ suited runs; 4+ = Rev) •
+            <strong style="color:var(--paper);">⏭ 5-Skip</strong> (each 5 skips a seat).
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -888,6 +914,6 @@
   </div>
 </div>
 
-<script type="module" src="./js/main.js?v=27"></script>
+<script type="module" src="./js/main.js?v=28"></script>
 </body>
 </html>
