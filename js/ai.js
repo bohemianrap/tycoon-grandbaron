@@ -1,9 +1,12 @@
-import { rankStr, cardStr, is3S, getLegalMoves } from './rules.js';
+import { rankStr, cardStr, is3S, getLegalMoves, isFoulFinish, computeNextSuitLock } from './rules.js';
 
 /* ==================== AI ENGINE (EXPERT + UPGRADED SUPER HARD) ==================== */
 export function isBossPlay(move, hand, playedCards, isRev) {
   if (!move) return false;
   if (move.isEight || (move.isPureJoker && move.count === 2)) return true;
+  if (move.isSequence) {
+    return isRev ? move.seqLow === 0 : move.seqHigh === 12;
+  }
   const seenRank = new Array(13).fill(0);
   let seenJokers = 0;
   let seen3S = false;
@@ -55,28 +58,37 @@ export function isLikelyLeadKeeper(move, tp, isRev, playedCards) {
   if (move.isPureJoker && move.count === 1) {
     return (playedCards || []).some(is3S);
   }
+  if (move.isSequence) {
+    return isRev ? move.seqLow === 0 : move.seqHigh === 12;
+  }
   const str = rankStr(move.effectiveBaseVal, isRev);
   return str === 12;
 }
 
-export function findWinningChain(hand, tp, rev, must3D, playedCards, depth = 3, exactCounting = true) {
-  const moves = getLegalMoves(hand, tp, rev, must3D);
+export function findWinningChain(hand, tp, rev, must3D, playedCards, depth = 3, exactCounting = true, opts = {}) {
+  const hr = opts.houseRules || {};
+  const suitLock = opts.suitLock || null;
+  const moves = getLegalMoves(hand, tp, rev, must3D, { houseRules: hr, suitLock });
   if (!moves.length) return null;
-  const immediate = moves.find(m => m.count === hand.length);
+  const immediate = moves.find(m => m.count === hand.length && !isFoulFinish(m, rev, hr));
   if (immediate) return immediate;
   if (depth <= 1) return null;
   for (const m of moves) {
-    const nextRev = m.isQuad ? !rev : rev;
+    if (m.count === hand.length) continue;
+    const baseRev = opts.baseRev !== undefined ? opts.baseRev : rev;
+    const nextBaseRev = m.isQuad ? !baseRev : baseRev;
+    const nextEffRev = (hr.elevenBack && m.isJack && !m.isQuad) ? !nextBaseRev : nextBaseRev;
     const keepsLead = exactCounting
       ? (m.isEight || (m.isPureJoker && m.count === 2) ||
         (m.isSingle3S && tp && tp.isPureJoker && tp.count === 1) ||
-        isBossPlay(m, hand, playedCards, nextRev))
-      : isLikelyLeadKeeper(m, tp, nextRev, playedCards);
+        isBossPlay(m, hand, playedCards, nextEffRev))
+      : isLikelyLeadKeeper(m, tp, nextEffRev, playedCards);
     if (!keepsLead) continue;
     const used = new Set(m.cards.map(c => c.uid));
     const remHand = hand.filter(c => !used.has(c.uid));
     const nextPlayed = playedCards ? playedCards.concat(m.cards) : m.cards;
-    if (findWinningChain(remHand, null, nextRev, false, nextPlayed, depth - 1, exactCounting)) return m;
+    // After keeping lead, pile clears so 11-Back and Suit Lock both reset
+    if (findWinningChain(remHand, null, nextBaseRev, false, nextPlayed, depth - 1, exactCounting, { houseRules: hr, suitLock: null, baseRev: nextBaseRev })) return m;
   }
   return null;
 }
@@ -182,15 +194,67 @@ function applyStyleDelta(style, ctx) {
   return d;
 }
 
+function evalHouseRuleMoveBonus(m, remHand, effectiveRev, st, hr, activeOppCount, danger, critical) {
+  let b = 0;
+  // 1. Foul Finish: avoid trapping yourself with a single foul finisher card left
+  if (hr.foulFinish && remHand.length === 1) {
+    const last = remHand[0];
+    const nextEffRev = m.isQuad ? !effectiveRev : ((hr.elevenBack && m.isJack) ? !effectiveRev : effectiveRev);
+    const topBv = nextEffRev ? 0 : 12;
+    if (last.isJoker || last.baseVal === 5 || last.baseVal === topBv) {
+      b -= 48;
+    }
+  }
+  // 2. Sequences: reward shedding 3+ card runs cleanly
+  if (m.isSequence) {
+    b += 10 + m.count * 3;
+  }
+  // 3. 11-Back: evaluate temporary polarity flip for remaining hand
+  if (hr.elevenBack && m.isJack && !m.isQuad && !m.isEight) {
+    const flipGain = evalHandStrength(remHand, !effectiveRev) - evalHandStrength(remHand, effectiveRev);
+    b += Math.max(-14, Math.min(20, flipGain * 0.45));
+  }
+  // 4. 5-Skip: reward skipping opponents (especially clearing pile or disrupting danger)
+  if (hr.fiveSkip && m.isFive && !m.isEight) {
+    const skips = m.fiveCount || 1;
+    b += skips * 8;
+    if (activeOppCount > 0 && skips >= activeOppCount) b += 22; // skips everyone -> clears pile!
+    else if (danger || critical) b += 10;
+  }
+  // 5. Suit Lock: reward locking into a suit the AI holds multiples of
+  if (hr.suitLock && !st.suitLock && st.tablePlay) {
+    const nextLock = computeNextSuitLock(m, st.tablePlay, null);
+    if (nextLock && nextLock.length) {
+      const lockSet = new Set(nextLock);
+      const matchingRem = remHand.filter(c => !c.isJoker && lockSet.has(c.suit)).length;
+      b += matchingRem >= 2 ? 12 : (matchingRem === 1 ? 4 : -5);
+    }
+  }
+  return b;
+}
+
 export function aiPickMove(p, diff, st) {
   const style = st.aiStyle || p.aiStyle || 'balanced';
+  const hr = st.houseRules || {};
+  const suitLock = st.suitLock || null;
+  const effectiveRev = !!(st.isRev !== !!st.is11Back);
   const must3D = st.round === 1 && st.isFirstMoveOfRound;
-  const moves = getLegalMoves(p.hand, st.tablePlay, st.isRev, must3D);
-  if (!moves.length) return null;
-  const win = moves.find(m => m.count === p.hand.length);
-  if (win) return win;
+  const allMoves = getLegalMoves(p.hand, st.tablePlay, effectiveRev, must3D, { houseRules: hr, suitLock });
+  if (!allMoves.length) return null;
+
+  // Prefer immediate clean (non-foul) win
+  const cleanWin = allMoves.find(m => m.count === p.hand.length && !isFoulFinish(m, effectiveRev, hr));
+  if (cleanWin) return cleanWin;
 
   const isLead = !st.tablePlay;
+  // Filter out Foul Finish moves unless forced on a lead with no other legal move
+  let moves = hr.foulFinish
+    ? allMoves.filter(m => m.count < p.hand.length || !isFoulFinish(m, effectiveRev, hr))
+    : allMoves;
+  if (!moves.length) {
+    return isLead ? allMoves[0] : null;
+  }
+
   const grp = new Map();
   for (const c of p.hand) if (!c.isJoker) grp.set(c.baseVal, (grp.get(c.baseVal) || 0) + 1);
   const activeOpps = (st.players || []).filter(pl => pl.id !== p.id && !pl.finished && !pl.bankrupt);
@@ -205,21 +269,25 @@ export function aiPickMove(p, diff, st) {
   if (diff === 'expert') {
     const played = st.playedCards || [];
     if (p.hand.length <= 6) {
-      const chain = findWinningChain(p.hand, st.tablePlay, st.isRev, must3D, played, p.hand.length <= 4 ? 3 : 2, true);
+      const chain = findWinningChain(
+        p.hand, st.tablePlay, effectiveRev, must3D, played,
+        p.hand.length <= 4 ? 3 : 2, true,
+        { houseRules: hr, suitLock, baseRev: !!st.isRev }
+      );
       if (chain) return chain;
     }
     const huntBankrupt = oppDefTycoonActive && p.hand.length <= (style === 'hunter' ? 9 : 6);
 
     const scored = moves.map(m => {
-      const str = rankStr(m.effectiveBaseVal, st.isRev);
+      const str = rankStr(m.effectiveBaseVal, effectiveRev);
       const used = new Set(m.cards.map(c => c.uid));
       const remHand = p.hand.filter(c => !used.has(c.uid));
-      const nextRev = m.isQuad ? !st.isRev : st.isRev;
+      const nextRev = m.isQuad ? !effectiveRev : effectiveRev;
       const boss = isBossPlay(m, p.hand, played, nextRev);
       const nonJ = m.cards.filter(c => !c.isJoker).length;
       let s = -str * 4.8 + m.count * 8.5;
 
-      if (!m.isPureJoker && grp.get(m.effectiveBaseVal) > nonJ) s -= (critical ? 12 : 30);
+      if (!m.isPureJoker && !m.isSequence && grp.get(m.effectiveBaseVal) > nonJ) s -= (critical ? 12 : 30);
       if (m.cards.some(c => c.isJoker) && !m.isPureJoker) s -= (critical ? 10 : 32);
       if (m.isPureJoker) s -= (isLead && p.hand.length > 4 ? 34 : (critical ? 4 : 22));
 
@@ -230,8 +298,8 @@ export function aiPickMove(p, diff, st) {
       else if (m.isSingle3S && st.unseenJokers > 0) s -= 48;
 
       if (m.isQuad) {
-        const curStr = evalHandStrength(remHand, st.isRev);
-        const flipStr = evalHandStrength(remHand, !st.isRev);
+        const curStr = evalHandStrength(remHand, effectiveRev);
+        const flipStr = evalHandStrength(remHand, !effectiveRev);
         const diffStr = flipStr - curStr;
         if (m.isEight) s += 26 + Math.max(-10, diffStr * 0.5);
         else if (diffStr > 6) s += 24 + diffStr * 0.8;
@@ -247,8 +315,9 @@ export function aiPickMove(p, diff, st) {
       if (isDefTycoon && danger) s += (boss || m.isEight ? 16 : 6);
       if (huntBankrupt && (boss || m.isEight || m.count >= 2)) s += 16;
 
+      s += evalHouseRuleMoveBonus(m, remHand, effectiveRev, st, hr, activeOpps.length, danger, critical);
       s += applyStyleDelta(style, {
-        m, str, handLen: p.hand.length, remHand, grp, nonJ, isLead, isRev: st.isRev, boss,
+        m, str, handLen: p.hand.length, remHand, grp, nonJ, isLead, isRev: effectiveRev, boss,
         danger, critical, minOppCards, oppDefTycoonActive, unseenJokers: st.unseenJokers,
         tablePlay: st.tablePlay, revPotential
       });
@@ -262,7 +331,7 @@ export function aiPickMove(p, diff, st) {
       let normCut = -28, dangerCut = -48;
       if (style === 'blitz') { normCut -= 18; dangerCut -= 16; }
       else if (style === 'control' && p.hand.length > 6) { normCut += 15; dangerCut += 10; }
-      else if (style === 'revolution' && st.isRev) { normCut -= 10; }
+      else if (style === 'revolution' && effectiveRev) { normCut -= 10; }
       else if (style === 'hunter') { normCut -= 8; }
       if (!danger && best.s < normCut) return null;
       if (danger && best.s < dangerCut) return null;
@@ -273,20 +342,23 @@ export function aiPickMove(p, diff, st) {
   if (diff === 'super') {
     const played = st.playedCards || [];
     if (p.hand.length <= 5) {
-      const chain = findWinningChain(p.hand, st.tablePlay, st.isRev, must3D, played, 2, false);
+      const chain = findWinningChain(
+        p.hand, st.tablePlay, effectiveRev, must3D, played, 2, false,
+        { houseRules: hr, suitLock, baseRev: !!st.isRev }
+      );
       if (chain) return chain;
     }
     const huntBankrupt = oppDefTycoonActive && p.hand.length <= (style === 'hunter' ? 8 : 5);
 
     const scored = moves.map(m => {
-      const str = rankStr(m.effectiveBaseVal, st.isRev);
+      const str = rankStr(m.effectiveBaseVal, effectiveRev);
       const used = new Set(m.cards.map(c => c.uid));
       const remHand = p.hand.filter(c => !used.has(c.uid));
       const nonJ = m.cards.filter(c => !c.isJoker).length;
-      const leadKeep = isLikelyLeadKeeper(m, st.tablePlay, m.isQuad ? !st.isRev : st.isRev, played);
+      const leadKeep = isLikelyLeadKeeper(m, st.tablePlay, m.isQuad ? !effectiveRev : effectiveRev, played);
       let s = -str * 4.5 + m.count * 7.2;
 
-      if (!m.isPureJoker && grp.get(m.effectiveBaseVal) > nonJ) s -= (critical ? 14 : 26);
+      if (!m.isPureJoker && !m.isSequence && grp.get(m.effectiveBaseVal) > nonJ) s -= (critical ? 14 : 26);
       if (m.cards.some(c => c.isJoker) && !m.isPureJoker) s -= (critical ? 12 : 28);
       if (m.isPureJoker) s -= (isLead && p.hand.length > 3 ? 28 : (critical ? 6 : 18));
 
@@ -295,7 +367,7 @@ export function aiPickMove(p, diff, st) {
       else if (m.isSingle3S && st.unseenJokers > 0) s -= 42;
 
       if (m.isQuad) {
-        const diffStr = evalHandStrength(remHand, !st.isRev) - evalHandStrength(remHand, st.isRev);
+        const diffStr = evalHandStrength(remHand, !effectiveRev) - evalHandStrength(remHand, effectiveRev);
         if (m.isEight) s += 20 + Math.max(-8, diffStr * 0.4);
         else if (diffStr > 4) s += 18 + diffStr * 0.5;
         else if (diffStr < -8) s -= 24;
@@ -305,8 +377,9 @@ export function aiPickMove(p, diff, st) {
       if (critical && !isLead && (leadKeep || str >= 11)) s += 20;
       if ((isDefTycoon && critical) || huntBankrupt) s += (leadKeep || m.count >= 2 ? 12 : 4);
 
+      s += evalHouseRuleMoveBonus(m, remHand, effectiveRev, st, hr, activeOpps.length, danger, critical);
       s += applyStyleDelta(style, {
-        m, str, handLen: p.hand.length, remHand, grp, nonJ, isLead, isRev: st.isRev, boss: leadKeep,
+        m, str, handLen: p.hand.length, remHand, grp, nonJ, isLead, isRev: effectiveRev, boss: leadKeep,
         danger, critical, minOppCards, oppDefTycoonActive, unseenJokers: st.unseenJokers,
         tablePlay: st.tablePlay, revPotential
       });
@@ -325,11 +398,13 @@ export function aiPickMove(p, diff, st) {
 
   const played = st.playedCards || [];
   const scored = moves.map(m => {
-    const str = rankStr(m.effectiveBaseVal, st.isRev);
+    const str = rankStr(m.effectiveBaseVal, effectiveRev);
     if (diff === 'easy') return { m, s: -str * 3 + Math.random() * 14 + (m.count > 1 ? 2 : 0) };
     let s = -str * 4.5 + m.count * 6.5;
+    const used = new Set(m.cards.map(c => c.uid));
+    const remHand = p.hand.filter(c => !used.has(c.uid));
     const nonJ = m.cards.filter(c => !c.isJoker).length;
-    if (!m.isPureJoker && grp.get(m.effectiveBaseVal) > nonJ) s -= (diff === 'medium' ? 14 : 26);
+    if (!m.isPureJoker && !m.isSequence && grp.get(m.effectiveBaseVal) > nonJ) s -= (diff === 'medium' ? 14 : 26);
     if (m.cards.some(c => c.isJoker) && !m.isPureJoker) s -= (diff === 'medium' ? 16 : 30);
     if (m.isPureJoker) s -= (isLead && p.hand.length > 3 ? 28 : 20);
     if (m.isEight) s += (p.hand.length <= 4 ? 26 : 12);
@@ -337,12 +412,11 @@ export function aiPickMove(p, diff, st) {
     else if (m.isSingle3S && st.unseenJokers > 0) s -= 24;
     if (m.isQuad) s += 16;
 
+    s += evalHouseRuleMoveBonus(m, remHand, effectiveRev, st, hr, activeOpps.length, danger, critical);
     if (style !== 'balanced') {
-      const used = new Set(m.cards.map(c => c.uid));
-      const remHand = p.hand.filter(c => !used.has(c.uid));
-      const leadKeep = isLikelyLeadKeeper(m, st.tablePlay, m.isQuad ? !st.isRev : st.isRev, played);
+      const leadKeep = isLikelyLeadKeeper(m, st.tablePlay, m.isQuad ? !effectiveRev : effectiveRev, played);
       s += applyStyleDelta(style, {
-        m, str, handLen: p.hand.length, remHand, grp, nonJ, isLead, isRev: st.isRev, boss: leadKeep,
+        m, str, handLen: p.hand.length, remHand, grp, nonJ, isLead, isRev: effectiveRev, boss: leadKeep,
         danger, critical, minOppCards, oppDefTycoonActive, unseenJokers: st.unseenJokers,
         tablePlay: st.tablePlay, revPotential
       });

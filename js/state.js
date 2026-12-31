@@ -1,6 +1,6 @@
 import {
-  SAVE_KEY, LIVE_KEY, SPEED_MS, CARD_BACKS, VALID_PLAYER_COUNTS,
-  migrateBgmId, normalizePlayerCount, getLevelInfo, getLadderTierInfo, getAchievementById, pickNPuns
+  SAVE_KEY, LIVE_KEY, SPEED_MS, CARD_BACKS, VALID_PLAYER_COUNTS, DEFAULT_HOUSE_RULES,
+  migrateBgmId, normalizePlayerCount, sanitizeHouseRules, getLevelInfo, getLadderTierInfo, getAchievementById, pickNPuns
 } from './config.js';
 import { defaultAvatar, sanitizeAvatar } from './avatar.js';
 import { validatePlayerName } from './nameFilter.js';
@@ -16,6 +16,7 @@ export function defaultSettings() {
   return {
     theme: 'emerald', felt: 'emerald', bgm: 'saloon', musicVol: 0.6, cardBack: 'bullion', cardFront: 'classic',
     specialArt: true, speed: 'normal', totalRounds: 3, playerCount: 4, sfxMuted: false, musicOn: true,
+    houseRules: { ...DEFAULT_HOUSE_RULES },
     names: ['YOU', p[0], p[1], p[2], p[3], p[4]],
     profile: {
       xp: 0, bestLevel: 1, devExpertUnlocked: false, devBacksUnlocked: false, devAvatarUnlocked: false,
@@ -85,6 +86,7 @@ export function loadSettings() {
     return {
       ...def, ...p,
       playerCount: normalizePlayerCount(p.playerCount),
+      houseRules: sanitizeHouseRules(p.houseRules),
       bgm: migrateBgmId(p.bgm),
       musicVol: vol,
       names: cleanNames,
@@ -148,8 +150,9 @@ export function getPlayerAvatar() {
 export const state = {
   difficulty: 'medium', totalRounds: 3, ladderTier: null, fastFwd: false,
   tutorialMode: false, tutorialLabel: '',
+  houseRules: { ...DEFAULT_HOUSE_RULES },
   round: 1, humanTycoonRounds: 0, matchBonuses: emptyMatchBonuses(),
-  isFirstMoveOfRound: true, isRev: false, sortAsc: true,
+  isFirstMoveOfRound: true, isRev: false, is11Back: false, suitLock: null, sortAsc: true,
   players: [], prevRoles: ['commoner', 'commoner', 'commoner', 'commoner'],
   turnIdx: 0, tablePlay: null, trickPlays: [null, null, null, null], lastTrickRecord: null,
   lastAnimatedId: null, lastPlayerId: null, passed: [false, false, false, false],
@@ -204,9 +207,12 @@ export function saveLiveState() {
   try {
     localStorage.setItem(LIVE_KEY, JSON.stringify({
       difficulty: state.difficulty, totalRounds: state.totalRounds, ladderTier: state.ladderTier,
+      houseRules: sanitizeHouseRules(state.houseRules),
       round: state.round, humanTycoonRounds: state.humanTycoonRounds || 0,
       matchBonuses: state.matchBonuses || emptyMatchBonuses(),
-      isFirstMoveOfRound: state.isFirstMoveOfRound, isRev: state.isRev, sortAsc: state.sortAsc,
+      isFirstMoveOfRound: state.isFirstMoveOfRound, isRev: state.isRev,
+      is11Back: !!state.is11Back, suitLock: Array.isArray(state.suitLock) ? state.suitLock : null,
+      sortAsc: state.sortAsc,
       players: state.players, prevRoles: state.prevRoles, turnIdx: state.turnIdx, tablePlay: state.tablePlay,
       trickPlays: state.trickPlays, lastTrickRecord: state.lastTrickRecord, lastPlayerId: state.lastPlayerId,
       passed: state.passed, finishOrder: state.finishOrder, playedCards: state.playedCards,

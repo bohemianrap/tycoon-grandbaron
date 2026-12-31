@@ -1,10 +1,10 @@
-const CACHE_NAME = 'tycoon-gb-v26';
+const CACHE_NAME = 'tycoon-gb-v27';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './css/themes.css?v=26',
-  './css/main.css?v=26',
+  './css/themes.css?v=27',
+  './css/main.css?v=27',
   './js/config.js',
   './js/portraits.js',
   './js/avatar.js',
@@ -17,7 +17,7 @@ const APP_SHELL = [
   './js/multiplayer.js',
   './js/ui.js',
   './js/tutorial.js',
-  './js/main.js?v=26',
+  './js/main.js?v=27',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',

@@ -2734,4 +2734,365 @@ body.tutorial-active #btn-last-trick { display: none !important; }
   }
 }
 
+/* ==================== OPTIONAL HOUSE RULES CHECKLIST & HUD BADGES ==================== */
+.hr-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.hr-summary-pill.active {
+  color: #fde047;
+  background: rgba(212, 175, 55, 0.16);
+  border-color: rgba(212, 175, 55, 0.52);
+}
+
+.hr-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .hr-checklist {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hr-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  color: var(--paper);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  font-family: inherit;
+}
+.hr-item:hover:not(:disabled) {
+  border-color: rgba(212, 175, 55, 0.45);
+  background: rgba(255, 255, 255, 0.05);
+}
+.hr-item.checked {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(16, 185, 129, 0.12));
+  border-color: rgba(212, 175, 55, 0.72);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.hr-item.blocked,
+.hr-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.hr-check {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 900;
+  color: transparent;
+  transition: all 0.14s ease;
+}
+.hr-item.checked .hr-check {
+  background: linear-gradient(180deg, #fde047, #d97706);
+  border-color: #fef08a;
+  color: #1c1304;
+}
+.hr-item.blocked .hr-check {
+  border-color: rgba(248, 113, 113, 0.5);
+  color: #fca5a5;
+  font-size: 10px;
+}
+
+.hr-body {
+  flex: 1;
+  min-width: 0;
+}
+.hr-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.hr-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.hr-state-pill {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+}
+.hr-item.checked .hr-state-pill {
+  background: rgba(52, 211, 153, 0.22);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+}
+.hr-item.blocked .hr-state-pill {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+}
+.hr-desc {
+  margin-top: 3px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.hr-conflict-note {
+  margin-top: 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #fca5a5;
+}
+
+/* Private Room Lobby Compact Checklist */
+.pr-hr-group {
+  flex-basis: 100%;
+  width: 100%;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.pr-hr-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+.pr-hr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  background: rgba(0, 0, 0, 0.36);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  color: var(--muted);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.14s ease;
+}
+.pr-hr-chip:hover:not(:disabled) {
+  border-color: rgba(212, 175, 55, 0.5);
+  color: #fff;
+}
+.pr-hr-chip.active {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.24), rgba(16, 185, 129, 0.16));
+  border-color: rgba(212, 175, 55, 0.8);
+  color: #fef08a;
+}
+.pr-hr-chip:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+.pr-hr-chip.blocked {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.pr-hr-box {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 900;
+  color: transparent;
+}
+.pr-hr-chip.active .pr-hr-box {
+  background: #fde047;
+  border-color: #fef08a;
+  color: #1c1304;
+}
+
+/* Live In-Game House Rule HUD Badges */
+.hud-mod-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-family: inherit;
+}
+.hud-mod-pill.mod-11back {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(139, 92, 246, 0.34));
+  border: 1.5px solid rgba(125, 211, 252, 0.8);
+  color: #e0f2fe;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+  animation: pulse11Back 1.3s ease-in-out infinite;
+}
+.hud-mod-pill.mod-suitlock {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.26), rgba(217, 119, 6, 0.34));
+  border: 1.5px solid rgba(251, 191, 36, 0.85);
+  color: #fef3c7;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+}
+.hud-mod-pill.mod-suitlock .sl-red {
+  color: #fca5a5;
+}
+.hud-mod-pill.mod-info {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  color: var(--accent-alt);
+  cursor: pointer;
+}
+.hud-mod-pill.mod-info:hover {
+  background: rgba(212, 175, 55, 0.18);
+}
+@keyframes pulse11Back {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.22); }
+}
+@media (max-width: 480px) {
+  .hud-mod-pill {
+    padding: 2px 5px;
+    font-size: 9px;
+  }
+}
+
+/* Per-rule ? help button & House Rule Info modal */
+.hr-row-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+}
+.hr-row-wrap .hr-item {
+  flex: 1;
+  min-width: 0;
+}
+.hr-help-btn {
+  flex: 0 0 32px;
+  width: 32px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(0, 0, 0, 0.36);
+  color: var(--accent-alt);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.14s ease;
+}
+.hr-help-btn:hover {
+  border-color: rgba(212, 175, 55, 0.72);
+  background: rgba(212, 175, 55, 0.16);
+  color: #fef08a;
+}
+
+.pr-hr-pair {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: 8px;
+}
+.pr-hr-pair .pr-hr-chip {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right-width: 0;
+}
+.pr-hr-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  padding: 0;
+  border-top-right-radius: 8px;
+  border-bottom-right-radius: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.48);
+  color: var(--accent-alt);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.pr-hr-pair.active .pr-hr-help {
+  border-color: rgba(212, 175, 55, 0.7);
+  background: rgba(212, 175, 55, 0.18);
+  color: #fef08a;
+}
+.pr-hr-help:hover {
+  border-color: rgba(212, 175, 55, 0.85);
+  background: rgba(212, 175, 55, 0.24);
+  color: #fff;
+}
+
+#modal-hr-info {
+  z-index: 9200;
+}
+.hr-info-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--paper);
+}
+.hr-info-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.hr-info-card.example {
+  border-color: rgba(56, 189, 248, 0.32);
+  background: rgba(14, 116, 144, 0.14);
+}
+.hr-info-card.notes {
+  border-color: rgba(212, 175, 55, 0.3);
+  background: rgba(212, 175, 55, 0.08);
+}
+.hr-info-label {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--accent-alt);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+.hr-info-card.example .hr-info-label {
+  color: #7dd3fc;
+}
+
+
+
 

@@ -1,9 +1,11 @@
 import {
-  SUITS, DIFF_DESC, ROLE_META, THEMES, FELT_COLORS, BGM_TRACKS,
+  SUITS, DIFF_DESC, ROLE_META, HOUSE_RULES, DEFAULT_HOUSE_RULES, THEMES, FELT_COLORS, BGM_TRACKS,
   LADDER_TIERS, SECRET_TIER_11, LADDER_ACTS, AI_STYLE_META, CARD_BACKS, ACHIEVEMENTS,
-  migrateBgmId, normalizePlayerCount, getLevelInfo, getLadderTierInfo, makePixelAvatar, getBackSVG, getTierCardBack, getAchievementById
+  migrateBgmId, normalizePlayerCount, getHouseRuleById, sanitizeHouseRules, getHouseRuleConflicts, toggleHouseRule,
+  getActiveHouseRules, formatHouseRulesSummary,
+  getLevelInfo, getLadderTierInfo, makePixelAvatar, getBackSVG, getTierCardBack, getAchievementById
 } from './config.js';
-import { cardStr, is3S, is3D, analyzeCombo, canBeat, getLegalMoves } from './rules.js';
+import { cardStr, is3S, is3D, analyzeCombo, canBeat, getLegalMoves, isFoulFinish, SUIT_SYM } from './rules.js';
 import { sfx, music } from './audio.js';
 import { CARD_FRONTS, getCardFront, renderFrontPreview } from './cardFronts.js';
 import {
@@ -104,7 +106,7 @@ export function escapeHtml(str) {
 const DISMISSIBLE_MODALS = new Set([
   'modal-ladder', 'modal-rules', 'modal-ledger',
   'modal-theme', 'modal-back', 'modal-names', 'modal-last',
-  'modal-private-room'
+  'modal-private-room', 'modal-hr-info'
 ]);
 let navDepth = 0;
 let suppressNextPop = 0;
@@ -198,7 +200,9 @@ export function renderHomeSummaries() {
     const dLabel = DIFF_SHORT[state.difficulty] || 'Medium';
     const tr = [1, 3, 5].includes(Number(settings.totalRounds)) ? Number(settings.totalRounds) : 3;
     const rLabel = tr === 1 ? '1 Round' : `Bo${tr}`;
-    playMeta.textContent = `${pc}P • ${dLabel} • ${rLabel}`;
+    const activeMods = getActiveHouseRules(settings.houseRules);
+    const modTag = activeMods.length > 0 ? ` • ${activeMods.length} Mod${activeMods.length > 1 ? 's' : ''}` : '';
+    playMeta.textContent = `${pc}P • ${dLabel} • ${rLabel}${modTag}`;
   }
   const ladderMeta = $('home-ladder-meta');
   if (ladderMeta) {
@@ -235,11 +239,11 @@ export function renderPlayerAvatarSlots() {
   const pAv = $('p-avatar');
   if (pAv) {
     const me = state.players[0];
-    const roleKey = me ? (me.bankrupt ? 'bankrupt' : (me.finished ? me.roundRole : state.prevRoles[0])) : 'commoner';
-    const liveExpr = roleKey === 'bankrupt' ? 'sweat' : (state.isRev ? 'fierce' : null);
+    const roleKey = me ? (me.fouled ? 'foul' : (me.bankrupt ? 'bankrupt' : (me.finished ? me.roundRole : state.prevRoles[0]))) : 'commoner';
+    const liveExpr = (roleKey === 'bankrupt' || roleKey === 'foul') ? 'sweat' : ((state.isRev !== !!state.is11Back) ? 'fierce' : null);
     pAv.innerHTML = renderPlayerAvatar(av, 34, { role: roleKey, overrideExpr: liveExpr });
     pAv.classList.toggle('role-tycoon-glow', roleKey === 'tycoon');
-    pAv.classList.toggle('role-bankrupt-glow', roleKey === 'bankrupt');
+    pAv.classList.toggle('role-bankrupt-glow', roleKey === 'bankrupt' || roleKey === 'foul');
   }
 }
 
@@ -375,7 +379,7 @@ function buildMonogramAvatar(p, size) {
 export function buildSlimVerticalPod(p, totalOpps, arcCls = '') {
   if (!p) return '';
   const isTurn = state.phase === 'play' && state.turnIdx === p.id && !p.finished && !p.bankrupt;
-  const rKey = p.bankrupt ? 'bankrupt' : (p.finished ? p.roundRole : state.prevRoles[p.id]);
+  const rKey = p.fouled ? 'foul' : (p.bankrupt ? 'bankrupt' : (p.finished ? p.roundRole : state.prevRoles[p.id]));
   const rMeta = ROLE_META[rKey] || ROLE_META.commoner;
   const back = getBackSVG(settings.cardBack);
   const n = typeof p.cardCount === 'number' ? p.cardCount : p.hand.length;
@@ -384,9 +388,9 @@ export function buildSlimVerticalPod(p, totalOpps, arcCls = '') {
   let av = '';
   if (p.avatar) {
     let oppExpr = null;
-    if (p.bankrupt) oppExpr = 'sweat';
+    if (p.bankrupt || p.fouled) oppExpr = 'sweat';
     else if (p.finished && p.roundRole === 'tycoon') oppExpr = 'grin';
-    else if (state.isRev) oppExpr = 'fierce';
+    else if (state.isRev !== !!state.is11Back) oppExpr = 'fierce';
     av = renderPlayerAvatar(p.avatar, avSize, { role: rKey, overrideExpr: oppExpr });
   } else if (p.px) {
     av = makePixelAvatar(p.px, avSize);
@@ -406,7 +410,10 @@ export function buildSlimVerticalPod(p, totalOpps, arcCls = '') {
 
   let overlayContent = `<span class="slim-count-num" style="--seat-color:${p.color};">${n}</span>`;
   let deckDimmed = false;
-  if (p.bankrupt) {
+  if (p.fouled) {
+    deckDimmed = true;
+    overlayContent = `<span class="slim-status-stamp role-bankrupt">FOUL</span>`;
+  } else if (p.bankrupt) {
     deckDimmed = true;
     overlayContent = `<span class="slim-status-stamp role-bankrupt">BNK</span>`;
   } else if (p.finished) {
@@ -436,7 +443,7 @@ export function buildSlimVerticalPod(p, totalOpps, arcCls = '') {
 export function buildAIPod(p, compact) {
   if (!p) return '';
   const isTurn = state.phase === 'play' && state.turnIdx === p.id && !p.finished && !p.bankrupt;
-  const rKey = p.bankrupt ? 'bankrupt' : (p.finished ? p.roundRole : state.prevRoles[p.id]);
+  const rKey = p.fouled ? 'foul' : (p.bankrupt ? 'bankrupt' : (p.finished ? p.roundRole : state.prevRoles[p.id]));
   const rMeta = ROLE_META[rKey] || ROLE_META.commoner;
   const back = getBackSVG(settings.cardBack);
   const n = typeof p.cardCount === 'number' ? p.cardCount : p.hand.length;
@@ -450,9 +457,9 @@ export function buildAIPod(p, compact) {
   let av = '';
   if (p.avatar) {
     let oppExpr = null;
-    if (p.bankrupt) oppExpr = 'sweat';
+    if (p.bankrupt || p.fouled) oppExpr = 'sweat';
     else if (p.finished && p.roundRole === 'tycoon') oppExpr = 'grin';
-    else if (state.isRev) oppExpr = 'fierce';
+    else if (state.isRev !== !!state.is11Back) oppExpr = 'fierce';
     av = renderPlayerAvatar(p.avatar, compact ? 28 : 38, { role: rKey, overrideExpr: oppExpr });
   } else if (p.px) {
     av = makePixelAvatar(p.px, compact ? 26 : 36);
@@ -468,7 +475,8 @@ export function buildAIPod(p, compact) {
       ? `<span class="opp-mini-tag bot">BOT</span>`
       : (p.connected === false ? `<span class="opp-mini-tag offline">OFF</span>` : ''))
     : '';
-  const status = p.bankrupt ? `<span class="role-badge role-bankrupt">BANKRUPT</span>`
+  const status = p.fouled ? `<span class="role-badge role-bankrupt">FOUL OUT</span>`
+    : p.bankrupt ? `<span class="role-badge role-bankrupt">BANKRUPT</span>`
     : p.finished ? `<span class="role-badge role-tycoon">OUT</span>`
     : (state.passed[p.id] ? `<span class="role-badge role-bankrupt">PASS</span>` : '');
   const roleFont = compact ? '7px' : '8px';
@@ -511,18 +519,28 @@ export function updateButtons() {
   const onlineLocked = !!(state.online?.active && state.online?.actionPending);
   const isMyTurn = !onlineLocked && state.phase === 'play' && state.turnIdx === 0 && !me.finished && !me.bankrupt;
   const must3D = state.round === 1 && state.isFirstMoveOfRound;
-  const combo = analyzeCombo(me.hand.filter(c => state.selectedUids.has(c.uid)));
-  const canPlay = isMyTurn && combo && (!must3D || combo.cards.some(is3D)) && canBeat(combo, state.tablePlay, state.isRev);
+  const hr = state.houseRules || DEFAULT_HOUSE_RULES;
+  const effectiveRev = !!(state.isRev !== !!state.is11Back);
+  const selCards = me.hand.filter(c => state.selectedUids.has(c.uid));
+  const combo = analyzeCombo(selCards, { sequences: !!hr.sequences, tablePlay: state.tablePlay, rev: effectiveRev });
+  const canPlay = isMyTurn && combo && (!must3D || combo.cards.some(is3D)) && canBeat(combo, state.tablePlay, effectiveRev, state.suitLock);
+  const willFoul = !!(canPlay && selCards.length === me.hand.length && isFoulFinish(combo, effectiveRev, hr));
   const pb = $('btn-play');
   if (pb) {
     pb.disabled = !canPlay;
+    pb.classList.toggle('danger', willFoul);
+    pb.classList.toggle('gold', !willFoul);
     pb.textContent = onlineLocked
       ? 'SENDING...'
+      : willFoul
+      ? '⚠ FOUL FINISH'
       : canPlay
       ? (combo.isSingle3S && state.tablePlay?.isPureJoker && state.tablePlay?.count === 1
         ? '3♠ REVERSAL!'
         : combo.isQuad ? (state.isRev ? 'COUNTER-REV!' : 'REVOLUTION!')
         : combo.isEight ? '8-STOP!'
+        : (hr.elevenBack && combo.isJack) ? '🔄 11-BACK!'
+        : (hr.fiveSkip && combo.isFive) ? `⏭ 5-SKIP${combo.fiveCount > 1 ? ` ×${combo.fiveCount}` : ''}!`
         : `PLAY ${combo.label}`)
       : 'PLAY';
   }
@@ -541,22 +559,18 @@ export function renderPlayerHand() {
   if (!me || !handEl) return;
   const isMyTurn = state.phase === 'play' && state.turnIdx === 0 && !me.finished && !me.bankrupt;
   const must3D = state.round === 1 && state.isFirstMoveOfRound;
+  const hr = state.houseRules || DEFAULT_HOUSE_RULES;
+  const effectiveRev = !!(state.isRev !== !!state.is11Back);
   const sorted = me.hand.slice().sort((a, b) => {
-    const sa = cardStr(a, state.isRev), sb = cardStr(b, state.isRev);
+    const sa = cardStr(a, effectiveRev), sb = cardStr(b, effectiveRev);
     return sa !== sb ? (state.sortAsc ? sa - sb : sb - sa) : a.suit.localeCompare(b.suit);
   });
   let legal = [];
-  const playableRanks = new Set();
-  let canJ = false, can3S = false;
+  const playableUids = new Set();
   if (isMyTurn) {
-    legal = getLegalMoves(me.hand, state.tablePlay, state.isRev, must3D);
+    legal = getLegalMoves(me.hand, state.tablePlay, effectiveRev, must3D, { houseRules: hr, suitLock: state.suitLock });
     for (const m of legal) {
-      if (m.isPureJoker) canJ = true;
-      else if (m.isSingle3S && state.tablePlay?.isPureJoker && state.tablePlay?.count === 1) can3S = true;
-      else {
-        playableRanks.add(m.effectiveBaseVal);
-        if (m.cards.some(c => c.isJoker)) canJ = true;
-      }
+      for (const c of m.cards) playableUids.add(c.uid);
     }
   }
   const passOnly = isMyTurn && legal.length === 0 && !!state.tablePlay;
@@ -564,8 +578,7 @@ export function renderPlayerHand() {
   handEl.innerHTML = sorted.map(c => {
     const sel = state.selectedUids.has(c.uid);
     let ok = true;
-    if (isMyTurn && state.tablePlay) ok = passOnly ? false : (c.isJoker ? canJ : (jOn ? (can3S && is3S(c)) : playableRanks.has(c.baseVal)));
-    else if (isMyTurn && must3D) ok = playableRanks.has(c.baseVal) || (c.isJoker && canJ);
+    if (isMyTurn && (state.tablePlay || must3D)) ok = passOnly ? false : playableUids.has(c.uid);
     const canAddMore = sel && me.hand.some(o => !state.selectedUids.has(o.uid) && (c.isJoker ? o.isJoker : (!o.isJoker && o.baseVal === c.baseVal)));
     return renderCard(c, {
       selected: sel, canAddMore,
@@ -592,8 +605,15 @@ export function renderPlayerHand() {
         } else state.selectedUids.delete(uid);
       } else {
         const sc = me.hand.filter(c => state.selectedUids.has(c.uid));
-        const nonJ = sc.find(c => !c.isJoker);
-        if (sc.length > 0 && !card.isJoker && nonJ && nonJ.baseVal !== card.baseVal) state.selectedUids.clear();
+        const nonJs = sc.filter(c => !c.isJoker);
+        if (sc.length > 0 && !card.isJoker && nonJs.length > 0) {
+          const sameRank = nonJs.every(c => c.baseVal === card.baseVal);
+          const sameSuitDistinctRank = !!hr.sequences &&
+            nonJs.every(c => c.suit === card.suit && c.baseVal !== card.baseVal);
+          if (!sameRank && !sameSuitDistinctRank) {
+            state.selectedUids.clear();
+          }
+        }
         state.selectedUids.add(uid);
       }
       renderPlayerHand();
@@ -659,6 +679,37 @@ export function renderTable() {
       roomChip.textContent = `🔑 ${state.online.roomCode}`;
     } else {
       roomChip.style.display = 'none';
+    }
+  }
+  const b11 = $('hud-11back');
+  if (b11) {
+    b11.style.display = state.is11Back ? 'inline-flex' : 'none';
+  }
+  const bSl = $('hud-suitlock');
+  if (bSl) {
+    if (Array.isArray(state.suitLock) && state.suitLock.length > 0) {
+      bSl.style.display = 'inline-flex';
+      const symHtml = state.suitLock.map(k => {
+        const sym = SUIT_SYM[k] || k;
+        const isRed = k === 'H' || k === 'D';
+        return isRed ? `<span class="sl-red">${sym}</span>` : sym;
+      }).join('');
+      bSl.innerHTML = `🔒 ${symHtml}`;
+      bSl.title = `Suit Lock active: must play ${state.suitLock.map(k => SUIT_SYM[k] || k).join(' ')}`;
+    } else {
+      bSl.style.display = 'none';
+      bSl.innerHTML = '';
+    }
+  }
+  const modsChip = $('hud-mods-chip');
+  if (modsChip) {
+    const activeMods = (!state.ladderTier && !state.tutorialMode) ? getActiveHouseRules(state.houseRules) : [];
+    if (activeMods.length > 0) {
+      modsChip.style.display = 'inline-flex';
+      modsChip.textContent = activeMods.length === 1 ? `⚙ ${activeMods[0].short}` : `⚙ ${activeMods.length} MODS`;
+      modsChip.title = `Active House Rules: ${activeMods.map(m => m.name).join(', ')}`;
+    } else {
+      modsChip.style.display = 'none';
     }
   }
 
@@ -782,7 +833,10 @@ export function renderTable() {
       const extra = state.tablePlay.isPureJoker && state.tablePlay.count === 1
         ? ' (3♠ ONLY)'
         : (state.tablePlay.isPureJoker && state.tablePlay.count === 2 ? ' (UNBEATABLE)' : '');
-      stPill.textContent = `${state.tablePlay.label} — ${state.players[state.lastPlayerId]?.name || ''}${extra}`;
+      const slTag = (Array.isArray(state.suitLock) && state.suitLock.length > 0)
+        ? ` • 🔒 ${state.suitLock.map(k => SUIT_SYM[k] || k).join('')}`
+        : '';
+      stPill.textContent = `${state.tablePlay.label} — ${state.players[state.lastPlayerId]?.name || ''}${extra}${slTag}`;
     }
   } else {
     if (empty) empty.style.display = anyPlay ? 'none' : 'flex';
@@ -796,7 +850,7 @@ export function renderTable() {
   }
 
   const me = state.players[0];
-  const mr = ROLE_META[me.bankrupt ? 'bankrupt' : (me.finished ? me.roundRole : state.prevRoles[0])] || ROLE_META.commoner;
+  const mr = ROLE_META[me.fouled ? 'foul' : (me.bankrupt ? 'bankrupt' : (me.finished ? me.roundRole : state.prevRoles[0]))] || ROLE_META.commoner;
   const lvInfo = getLevelInfo(settings.profile?.xp || 0);
   const plv = $('p-lv');
   if (plv) {
@@ -1376,6 +1430,122 @@ export function syncSeatsUI() {
     const idx = Number(el.dataset.rosterSlot);
     el.style.display = idx < pc ? '' : 'none';
   });
+  renderHomeSummaries();
+}
+
+export function openHouseRuleInfo(ruleId, currentRules = settings.houseRules) {
+  const rule = getHouseRuleById(ruleId);
+  if (!rule) return;
+  const isOn = !!(currentRules && currentRules[rule.id]);
+  const kicker = $('hr-info-kicker');
+  const title = $('hr-info-title');
+  const body = $('hr-info-body');
+  if (kicker) kicker.textContent = isOn ? 'HOUSE RULE • CURRENTLY ON' : 'HOUSE RULE • OPTIONAL MOD';
+  if (title) title.textContent = `${rule.icon} ${rule.name}`;
+  if (body) {
+    body.innerHTML = `
+      <div class="hr-info-card">
+        <div class="hr-info-label">How It Works</div>
+        <div>${escapeHtml(rule.howItWorks || rule.desc)}</div>
+      </div>
+      ${rule.example ? `<div class="hr-info-card example">
+        <div class="hr-info-label">Example</div>
+        <div>${escapeHtml(rule.example)}</div>
+      </div>` : ''}
+      ${rule.notes ? `<div class="hr-info-card notes">
+        <div class="hr-info-label">Interactions &amp; Notes</div>
+        <div>${escapeHtml(rule.notes)}</div>
+      </div>` : ''}
+    `;
+  }
+  openModal('modal-hr-info');
+}
+
+export function openActiveHouseRulesInfo(currentRules = state.houseRules) {
+  const active = getActiveHouseRules(currentRules);
+  if (!active.length) return;
+  if (active.length === 1) {
+    openHouseRuleInfo(active[0].id, currentRules);
+    return;
+  }
+  const kicker = $('hr-info-kicker');
+  const title = $('hr-info-title');
+  const body = $('hr-info-body');
+  if (kicker) kicker.textContent = `${active.length} ACTIVE MODS THIS MATCH`;
+  if (title) title.textContent = '⚙ Active House Rules';
+  if (body) {
+    body.innerHTML = active.map(rule => `
+      <div class="hr-info-card">
+        <div class="hr-info-label">${rule.icon} ${escapeHtml(rule.name)}</div>
+        <div>${escapeHtml(rule.howItWorks || rule.desc)}</div>
+      </div>
+    `).join('');
+  }
+  openModal('modal-hr-info');
+}
+
+export function syncHouseRulesUI() {
+  settings.houseRules = sanitizeHouseRules(settings.houseRules);
+  const hr = settings.houseRules;
+  const active = getActiveHouseRules(hr);
+  const pill = $('hr-summary-pill');
+  if (pill) {
+    pill.textContent = formatHouseRulesSummary(hr);
+    pill.classList.toggle('active', active.length > 0);
+  }
+  const resetBtn = $('btn-hr-reset');
+  if (resetBtn) {
+    resetBtn.style.display = active.length > 0 ? 'inline-flex' : 'none';
+  }
+  const list = $('hr-checklist');
+  if (list) {
+    list.innerHTML = HOUSE_RULES.map(rule => {
+      const checked = !!hr[rule.id];
+      const conflicts = !checked ? getHouseRuleConflicts(rule.id, hr) : [];
+      const blocked = conflicts.length > 0;
+      const stateLbl = blocked ? 'LOCKED' : (checked ? 'ON' : 'OFF');
+      const checkGlyph = blocked ? '🔒' : (checked ? '✓' : '');
+      const conflictNote = blocked
+        ? `<div class="hr-conflict-note">Incompatible with ${conflicts.map(c => escapeHtml(c.name)).join(', ')}</div>`
+        : '';
+      return `<div class="hr-row-wrap">
+        <button type="button" class="hr-item ${checked ? 'checked' : ''} ${blocked ? 'blocked' : ''}" data-hr-toggle="${rule.id}" role="checkbox" aria-checked="${checked}" aria-disabled="${blocked}">
+          <span class="hr-check" aria-hidden="true">${checkGlyph}</span>
+          <span class="hr-body">
+            <span class="hr-title-row">
+              <span class="hr-name"><span>${rule.icon}</span><span>${escapeHtml(rule.name)}</span></span>
+              <span class="hr-state-pill">${stateLbl}</span>
+            </span>
+            <div class="hr-desc">${escapeHtml(rule.desc)}</div>
+            ${conflictNote}
+          </span>
+        </button>
+        <button type="button" class="hr-help-btn" data-hr-help="${rule.id}" title="Read ${escapeHtml(rule.name)} rules" aria-label="Read ${escapeHtml(rule.name)} rules">?</button>
+      </div>`;
+    }).join('');
+    list.querySelectorAll('[data-hr-toggle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sfx.unlock();
+        sfx.click();
+        const id = btn.dataset.hrToggle;
+        const res = toggleHouseRule(settings.houseRules, id);
+        if (res.blockedBy && res.blockedBy.length > 0) {
+          showToast(`Cannot enable with ${res.blockedBy.map(c => c.name).join(', ')}`, 2200);
+          return;
+        }
+        settings.houseRules = res.rules;
+        persistSettings();
+        syncHouseRulesUI();
+      });
+    });
+    list.querySelectorAll('[data-hr-help]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sfx.unlock();
+        sfx.click();
+        openHouseRuleInfo(btn.dataset.hrHelp, settings.houseRules);
+      });
+    });
+  }
   renderHomeSummaries();
 }
 

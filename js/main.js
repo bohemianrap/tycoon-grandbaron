@@ -1,10 +1,15 @@
 import {
-  VALID_PLAYER_COUNTS, SEAT_COLORS, ROLE_META, XP_BASE_BY_PLACE, XP_DIFF_MULT, XP_ROUND_MULT, XP_PLAY_BONUS,
+  VALID_PLAYER_COUNTS, SEAT_COLORS, ROLE_META, HOUSE_RULES, DEFAULT_HOUSE_RULES,
+  XP_BASE_BY_PLACE, XP_DIFF_MULT, XP_ROUND_MULT, XP_PLAY_BONUS,
   SECRET_TIER_11, getLevelInfo, getLadderTierInfo, getTierCardBack, makePixelAvatar,
   normalizePlayerCount, getSeatRules, getRolePoints, getRoleRankOrder,
+  sanitizeHouseRules, getHouseRuleConflicts, toggleHouseRule, getActiveHouseRules, formatHouseRulesSummary,
   pickNPuns, evaluateAchievements, getAchievementById
 } from './config.js';
-import { createDeck, shuffle, cardStr, is3D, analyzeCombo, canBeat } from './rules.js';
+import {
+  createDeck, shuffle, cardStr, is3D, analyzeCombo, canBeat,
+  computeNextSuitLock, formatSuitLock, isFoulFinish
+} from './rules.js';
 import { aiPickMove, popSmartWorst } from './ai.js';
 import { sfx, music } from './audio.js';
 import { renderPlayerAvatar } from './avatar.js';
@@ -24,7 +29,8 @@ import {
   renderCard, renderTable, layoutPlayerHand, renderPlayerHand,
   updateButtons, renderXPUI, syncDifficultyUI, renderThemeUI, renderFeltUI,
   renderBGMUI, syncVolumeUI, renderFrontUI, renderBackUI, showCardBackUnlockPopup, renderLadderModal, renderLedger,
-  syncSpeedUI, syncRoundsUI, syncSeatsUI, syncSpecialArtUI, syncSfxUI, syncMusicUI, syncNamesUI
+  syncSpeedUI, syncRoundsUI, syncSeatsUI, syncHouseRulesUI, openHouseRuleInfo, openActiveHouseRulesInfo,
+  syncSpecialArtUI, syncSfxUI, syncMusicUI, syncNamesUI
 } from './ui.js';
 import {
   setMultiplayerHandlers, getOnlineServerUrl, getCustomServerUrl, setCustomServerUrl,
@@ -115,6 +121,9 @@ function startMatch() {
   clearTimers();
   state.ladderTier = null;
   state.fastFwd = false;
+  state.houseRules = sanitizeHouseRules(settings.houseRules);
+  state.is11Back = false;
+  state.suitLock = null;
   persistSettings();
   state.round = 1;
   state.humanTycoonRounds = 0;
@@ -124,7 +133,7 @@ function startMatch() {
   state.players = Array.from({ length: numSeats }, (_, id) => ({
     id, name: settings.names[id] || (id === 0 ? 'YOU' : `Bot ${id}`), color: SEAT_COLORS[id], isHuman: id === 0,
     px: null, aiDiff: null, aiStyle: 'balanced',
-    hand: [], score: 0, finished: false, bankrupt: false, roundRole: 'commoner'
+    hand: [], score: 0, finished: false, bankrupt: false, fouled: false, roundRole: 'commoner'
   }));
   document.body.className = 'mode-game';
   closeAllModals();
@@ -142,6 +151,9 @@ function startLadderMatch(tierNum) {
   stopMoneyFountain();
   clearTimers();
   state.fastFwd = false;
+  state.houseRules = { ...DEFAULT_HOUSE_RULES };
+  state.is11Back = false;
+  state.suitLock = null;
   const info = getLadderTierInfo(tierNum);
   const winsNeeded = info.winsNeeded || 1;
   if (settings.ladder.tier !== info.tier || settings.ladder.wins >= winsNeeded || settings.ladder.losses >= winsNeeded) {
@@ -166,7 +178,7 @@ function startLadderMatch(tierNum) {
     px: id === 0 ? null : info.px[id - 1],
     aiDiff: id === 0 ? null : (info.botDiffs ? info.botDiffs[id - 1] : info.diff),
     aiStyle: id === 0 ? 'balanced' : (info.styles ? info.styles[id - 1] : 'balanced'),
-    hand: [], score: 0, finished: false, bankrupt: false, roundRole: 'commoner'
+    hand: [], score: 0, finished: false, bankrupt: false, fouled: false, roundRole: 'commoner'
   }));
   document.body.className = 'mode-game';
   closeAllModals();
@@ -191,6 +203,9 @@ function resumeLiveState() {
     clearTimers();
     closeAllModals();
     Object.assign(state, saved);
+    state.houseRules = state.ladderTier ? { ...DEFAULT_HOUSE_RULES } : sanitizeHouseRules(saved.houseRules);
+    state.is11Back = !!saved.is11Back;
+    state.suitLock = Array.isArray(saved.suitLock) ? saved.suitLock : null;
     state.humanTycoonRounds = Number(saved.humanTycoonRounds) || 0;
     state.matchBonuses = { ...emptyMatchBonuses(), ...(saved.matchBonuses || {}) };
     state.selectedUids = new Set();
@@ -246,6 +261,8 @@ function startRound() {
   clearTimers();
   stopMoneyFountain();
   setRevolution(false);
+  state.is11Back = false;
+  state.suitLock = null;
   const n = state.players.length || 4;
   state.fastFwd = false;
   state.isFirstMoveOfRound = true;
@@ -260,7 +277,7 @@ function startRound() {
   state.selectedUids.clear();
   state.hintUids.clear();
   state.roundBadges = [];
-  state.players.forEach(p => { p.hand = []; p.finished = false; p.bankrupt = false; p.roundRole = 'commoner'; });
+  state.players.forEach(p => { p.hand = []; p.finished = false; p.bankrupt = false; p.fouled = false; p.roundRole = 'commoner'; });
   const deck = shuffle(createDeck());
   const order = state.round > 1
     ? buildRoundDealOrder(n, state.prevRoles)
@@ -370,7 +387,11 @@ function recordClearedTrick(reason) {
 function executePlay(pid, combo) {
   const n = state.players.length || 4;
   const rules = getSeatRules(n);
+  const hr = state.houseRules || DEFAULT_HOUSE_RULES;
   const p = state.players[pid];
+  const prevTp = state.tablePlay;
+  const effectiveRevBefore = !!(state.isRev !== !!state.is11Back);
+
   sfx.card();
   state.isFirstMoveOfRound = false;
   state.selectedUids.clear();
@@ -378,7 +399,7 @@ function executePlay(pid, combo) {
   const uids = new Set(combo.cards.map(c => c.uid));
   p.hand = p.hand.filter(c => !uids.has(c.uid));
   state.playedCards.push(...combo.cards);
-  const wasSingleJ = state.tablePlay && state.tablePlay.isPureJoker && state.tablePlay.count === 1;
+  const wasSingleJ = prevTp && prevTp.isPureJoker && prevTp.count === 1;
   state.tablePlay = combo;
   state.trickPlays[pid] = combo;
   state.lastAnimatedId = pid;
@@ -386,23 +407,51 @@ function executePlay(pid, combo) {
 
   let clearPile = false, clearReason = '';
   if (!state.matchBonuses) state.matchBonuses = emptyMatchBonuses();
+
+  // Suit Lock activation (before checking pile clear)
+  if (hr.suitLock && !state.suitLock && prevTp) {
+    const locked = computeNextSuitLock(combo, prevTp, state.suitLock);
+    if (locked) {
+      state.suitLock = locked;
+      showSpeech(pid, `🔒 ${formatSuitLock(locked)} LOCK!`);
+      showToast(`Suit Lock active: ${formatSuitLock(locked)} only!`);
+    }
+  }
+
   if (combo.isPureJoker && combo.count === 2) { clearPile = true; clearReason = 'Double Joker'; sfx.stop8(); showSpeech(pid, 'DOUBLE JOKER!'); }
   if (combo.isSingle3S && wasSingleJ) { clearPile = true; clearReason = '3♠ Reversal'; sfx.snipe(); showSpeech(pid, '3♠ SNIPE!'); if (p.isHuman) { settings.ledger.snipes++; state.matchBonuses.snipes++; } }
   if (combo.isQuad) { const onRev = !state.isRev; setRevolution(onRev); sfx.rev(); showRevolutionBanner(onRev); if (p.isHuman) { settings.ledger.revolutions++; state.matchBonuses.revolutions++; } }
   if (combo.isEight) { clearPile = true; clearReason = combo.isQuad ? 'Quad 8-Stop + Rev' : '8-Stop'; sfx.stop8(); showSpeech(pid, '8-STOP!'); if (p.isHuman) { settings.ledger.stops8++; state.matchBonuses.stops8++; } }
 
+  // 11-Back: temporary polarity reversal until the trick pile clears (skipped on Quad J to avoid self-canceling Revolution)
+  if (hr.elevenBack && combo.isJack && !combo.isQuad && !clearPile) {
+    state.is11Back = !state.is11Back;
+    sfx.rev();
+    showSpeech(pid, '🔄 11-BACK!');
+    showToast('11-Back! Card strength reversed for this trick.');
+  }
+
   if (p.hand.length === 0) {
+    const cleanDoneCount = state.players.filter(pl => pl.finished && !pl.bankrupt && !pl.fouled).length;
+    const bottomDoneCount = state.players.filter(pl => pl.bankrupt || pl.fouled).length;
     p.finished = true;
     state.finishOrder.push(pid);
-    showSpeech(pid, 'OUT!');
-    if (state.finishOrder.length === 1) {
-      p.roundRole = rules.finishRoles[0];
-      if (state.round > 1) {
+
+    if (isFoulFinish(combo, effectiveRevBefore, hr)) {
+      p.fouled = true;
+      p.roundRole = rules.finishRoles[Math.max(0, n - 1 - bottomDoneCount)];
+      sfx.bankrupt();
+      showSpeech(pid, 'FOUL FINISH!');
+      showToast(`${p.name} FOULED OUT — drops to ${ROLE_META[p.roundRole]?.label || p.roundRole}!`, 2400);
+    } else {
+      showSpeech(pid, 'OUT!');
+      p.roundRole = rules.finishRoles[Math.min(cleanDoneCount, n - 1)];
+      if (cleanDoneCount === 0 && state.round > 1) {
         const defTy = state.players.findIndex((_, i) => state.prevRoles[i] === 'tycoon');
-        if (defTy >= 0 && defTy !== pid && !state.players[defTy].finished) {
+        if (defTy >= 0 && defTy !== pid && !state.players[defTy].finished && !state.players[defTy].bankrupt) {
           const dt = state.players[defTy];
           dt.bankrupt = true;
-          dt.roundRole = rules.finishRoles[n - 1];
+          dt.roundRole = rules.finishRoles[Math.max(0, n - 1 - bottomDoneCount)];
           state.playedCards.push(...dt.hand);
           dt.hand = [];
           sfx.bankrupt();
@@ -412,16 +461,14 @@ function executePlay(pid, combo) {
           if (dt.isHuman) settings.ledger.bankruptSuffered++;
         }
       }
-    } else {
-      p.roundRole = rules.finishRoles[Math.min(state.finishOrder.length - 1, n - 1)];
     }
   }
 
   const active = state.players.filter(pl => !pl.finished && !pl.bankrupt);
   if (active.length <= 1) {
     if (active.length === 1) {
-      const anyBankrupt = state.players.some(pl => pl.bankrupt);
-      active[0].roundRole = rules.finishRoles[anyBankrupt ? Math.max(0, n - 2) : n - 1];
+      const cleanDoneCount = state.players.filter(pl => pl.finished && !pl.bankrupt && !pl.fouled).length;
+      active[0].roundRole = rules.finishRoles[Math.min(cleanDoneCount, n - 1)];
       active[0].finished = true;
       state.finishOrder.push(active[0].id);
     }
@@ -429,11 +476,36 @@ function executePlay(pid, combo) {
     schedule(finishRound, 680);
     return;
   }
+
+  // 5-Skip: skip 1 active non-passed opponent per 5 played (if all skipped, clear pile!)
+  let customNextTurn = null;
+  if (hr.fiveSkip && combo.isFive && !clearPile) {
+    const skipCount = combo.fiveCount || 1;
+    const eligible = [];
+    for (let s = 1; s < n; s++) {
+      const idx = (pid + s) % n;
+      const pl = state.players[idx];
+      if (pl && !pl.finished && !pl.bankrupt && !state.passed[idx]) eligible.push(idx);
+    }
+    showSpeech(pid, skipCount > 1 ? `5-SKIP ×${skipCount}!` : '5-SKIP!');
+    const toSkip = eligible.slice(0, skipCount);
+    toSkip.forEach(sid => showSpeech(sid, 'SKIPPED!'));
+    if (skipCount >= eligible.length) {
+      clearPile = true;
+      clearReason = '5-Skip Clear';
+      sfx.stop8();
+    } else {
+      customNextTurn = eligible[skipCount];
+    }
+  }
+
   if (clearPile) {
     renderTable();
     schedule(() => {
       recordClearedTrick(clearReason);
       state.tablePlay = null;
+      state.is11Back = false;
+      state.suitLock = null;
       state.trickPlays = Array(n).fill(null);
       state.passed = Array(n).fill(false);
       state.turnIdx = (!p.finished && !p.bankrupt) ? pid : nextActive(pid);
@@ -443,7 +515,10 @@ function executePlay(pid, combo) {
     }, 600);
     return;
   }
-  state.turnIdx = nextActive(pid);
+  let nx = customNextTurn !== null ? customNextTurn : nextActive(pid);
+  let g = 0;
+  while (state.passed[nx] && g < n) { nx = nextActive(nx); g++; }
+  state.turnIdx = nx;
   renderTable();
   saveLiveState();
   if (!state.players[state.turnIdx].isHuman) schedule(runAI, 680);
@@ -462,6 +537,8 @@ function executePass(pid) {
     schedule(() => {
       recordClearedTrick('All Passed');
       state.tablePlay = null;
+      state.is11Back = false;
+      state.suitLock = null;
       state.trickPlays = Array(n).fill(null);
       state.passed = Array(n).fill(false);
       const lp = state.players[state.lastPlayerId];
@@ -488,9 +565,10 @@ function runAI() {
   const botStyle = p.aiStyle || 'balanced';
   const mv = aiPickMove(p, botDiff, {
     round: state.round, isFirstMoveOfRound: state.isFirstMoveOfRound,
-    tablePlay: state.tablePlay, isRev: state.isRev, players: state.players,
-    unseenJokers: unseenJokers(), playedCards: state.playedCards, prevRoles: state.prevRoles,
-    aiStyle: botStyle
+    tablePlay: state.tablePlay, isRev: state.isRev, is11Back: !!state.is11Back,
+    suitLock: state.suitLock, houseRules: state.houseRules || DEFAULT_HOUSE_RULES,
+    players: state.players, unseenJokers: unseenJokers(), playedCards: state.playedCards,
+    prevRoles: state.prevRoles, aiStyle: botStyle
   });
   if (mv) executePlay(p.id, mv);
   else executePass(p.id);
@@ -499,6 +577,8 @@ function runAI() {
 function finishRound() {
   state.phase = 'roundEnd';
   state.fastFwd = false;
+  state.is11Back = false;
+  state.suitLock = null;
   const n = state.players.length || 4;
   const isFinal = state.round >= state.totalRounds;
   const prevMyRole = state.prevRoles[0];
@@ -516,7 +596,7 @@ function finishRound() {
   }
   const ranked = state.players.map(p => ({
     id: p.id, isHuman: p.isHuman, name: p.name, role: p.roundRole,
-    bankrupt: p.bankrupt, pts: getRolePoints(p.roundRole, n), total: p.score
+    bankrupt: p.bankrupt, fouled: !!p.fouled, pts: getRolePoints(p.roundRole, n), total: p.score
   }));
 
   let xpSummary = null;
@@ -642,7 +722,8 @@ function finishRound() {
   if (sTitle) sTitle.textContent = isFinal ? `${ranked[0].name} WINS!` : 'ROUND STANDINGS';
   const medals = ['🏆', '🥈', '🥉', '4.', '5.', '6.'];
   if (sList) sList.innerHTML = ranked.map((r, i) => {
-    const m = ROLE_META[r.bankrupt ? 'bankrupt' : r.role] || ROLE_META.commoner;
+    const rKey = r.fouled ? 'foul' : (r.bankrupt ? 'bankrupt' : r.role);
+    const m = ROLE_META[rKey] || ROLE_META.commoner;
     const rowBorder = i === 0
       ? 'var(--accent-alt)'
       : (isFinal && i === 1 ? 'rgba(203,213,225,0.68)' : 'rgba(255,255,255,0.12)');
@@ -651,7 +732,7 @@ function finishRound() {
       : 'rgba(0,0,0,0.42)';
     const pl = state.players[r.id];
     const avHtml = r.isHuman
-      ? `<span class="standings-avatar-wrap">${renderPlayerAvatar(getPlayerAvatar(), 28, { role: r.bankrupt ? 'bankrupt' : r.role })}</span>`
+      ? `<span class="standings-avatar-wrap">${renderPlayerAvatar(getPlayerAvatar(), 28, { role: rKey })}</span>`
       : (pl && pl.px ? `<span class="standings-avatar-wrap">${makePixelAvatar(pl.px, 28)}</span>` : '');
     return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:9px;background:${rowBg};border:1.5px solid ${rowBorder};">
       <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;">
@@ -1024,6 +1105,48 @@ function renderPrivateLobby(snap) {
     btn.disabled = !isHost;
   });
 
+  const curHR = sanitizeHouseRules(st.houseRules);
+  const hrSummaryEl = $('pr-hr-summary');
+  if (hrSummaryEl) hrSummaryEl.textContent = formatHouseRulesSummary(curHR);
+  const hrRow = $('pr-hr-row');
+  if (hrRow) {
+    hrRow.innerHTML = HOUSE_RULES.map(rule => {
+      const onRule = !!curHR[rule.id];
+      const conflicts = !onRule ? getHouseRuleConflicts(rule.id, curHR) : [];
+      const blocked = conflicts.length > 0;
+      const tip = blocked
+        ? `${rule.name}: incompatible with ${conflicts.map(c => c.name).join(', ')}`
+        : `${rule.name}: ${rule.desc}`;
+      return `<span class="pr-hr-pair ${onRule ? 'active' : ''}">
+        <button type="button" class="pr-hr-chip ${onRule ? 'active' : ''} ${blocked ? 'blocked' : ''}" data-pr-hr="${rule.id}" ${!isHost || blocked ? 'disabled' : ''} title="${escapeHtml(tip)}">
+          <span class="pr-hr-box">${blocked ? '🔒' : (onRule ? '✓' : '')}</span>
+          <span>${rule.icon} ${escapeHtml(rule.name)}</span>
+        </button>
+        <button type="button" class="pr-hr-help" data-pr-hr-help="${rule.id}" title="Read ${escapeHtml(rule.name)} rules" aria-label="Read ${escapeHtml(rule.name)} rules">?</button>
+      </span>`;
+    }).join('');
+    if (isHost) {
+      hrRow.querySelectorAll('[data-pr-hr]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.click();
+          const res = toggleHouseRule(curHR, btn.dataset.prHr);
+          if (res.blockedBy && res.blockedBy.length > 0) {
+            showToast(`Cannot enable with ${res.blockedBy.map(c => c.name).join(', ')}`, 2200);
+            return;
+          }
+          sendLobbySettings({ houseRules: res.rules });
+        });
+      });
+    }
+    hrRow.querySelectorAll('[data-pr-hr-help]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        sfx.unlock();
+        sfx.click();
+        openHouseRuleInfo(btn.dataset.prHrHelp, curHR);
+      });
+    });
+  }
+
   const hint = $('pr-lobby-hint');
   if (hint) {
     if (humans.length < 1) {
@@ -1157,7 +1280,8 @@ function renderOnlineStandingsModal(snap) {
   const medals = ['🏆', '🥈', '🥉', '4.', '5.', '6.'];
   if (sList) {
     sList.innerHTML = ranked.map((r, i) => {
-      const m = ROLE_META[r.bankrupt ? 'bankrupt' : r.role] || ROLE_META.commoner;
+      const rKey = r.fouled ? 'foul' : (r.bankrupt ? 'bankrupt' : r.role);
+      const m = ROLE_META[rKey] || ROLE_META.commoner;
       const isMe = r.seatIdx === snap.mySeat;
       const rowBorder = i === 0
         ? 'var(--accent-alt)'
@@ -1166,7 +1290,7 @@ function renderOnlineStandingsModal(snap) {
         ? 'linear-gradient(135deg, rgba(16,185,129,0.16), rgba(0,0,0,0.46))'
         : 'rgba(0,0,0,0.42)';
       const avHtml = r.avatar
-        ? `<span class="standings-avatar-wrap">${renderPlayerAvatar(r.avatar, 28, { role: r.bankrupt ? 'bankrupt' : r.role })}</span>`
+        ? `<span class="standings-avatar-wrap">${renderPlayerAvatar(r.avatar, 28, { role: rKey })}</span>`
         : '';
       return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:9px;background:${rowBg};border:1.5px solid ${rowBorder};">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;">
@@ -1259,6 +1383,8 @@ function applyOnlineRoomState(snap) {
     stopMoneyFountain();
     stopOnlineTimerTick();
     setRevolution(false);
+    state.is11Back = false;
+    state.suitLock = null;
     closeModal('modal-standings', { skipNav: true });
     closeModal('modal-exchange', { skipNav: true });
     state.phase = 'title';
@@ -1275,10 +1401,13 @@ function applyOnlineRoomState(snap) {
   state.ladderTier = null;
   state.fastFwd = false;
   state.difficulty = snap.settings?.botDiff || 'medium';
+  state.houseRules = sanitizeHouseRules(snap.settings?.houseRules);
   state.round = snap.round;
   state.totalRounds = snap.totalRounds;
   state.isFirstMoveOfRound = !!snap.isFirstMoveOfRound;
   state.isRev = !!snap.isRev;
+  state.is11Back = !!snap.is11Back;
+  state.suitLock = Array.isArray(snap.suitLock) ? snap.suitLock : null;
   state.phase = snap.phase === 'matchEnd' ? 'roundEnd' : snap.phase;
   state.tablePlay = snap.tablePlay || null;
   state.lastTrickRecord = snap.lastTrickRecord || null;
@@ -1308,6 +1437,7 @@ function applyOnlineRoomState(snap) {
       score: s.score,
       finished: s.finished,
       bankrupt: s.bankrupt,
+      fouled: !!s.fouled,
       roundRole: s.roundRole
     };
   });
@@ -1374,6 +1504,11 @@ function handleOnlineGameEvent(ev) {
       if (localSeat !== null) showSpeech(localSeat, 'BANKRUPT!');
       if (ev.text) showToast(ev.text, 2600);
       break;
+    case 'foul':
+      sfx.bankrupt();
+      if (localSeat !== null) showSpeech(localSeat, 'FOUL FINISH!');
+      if (ev.text) showToast(ev.text, 2600);
+      break;
     case 'round_start':
       sfx.card();
       if (ev.text) showToast(ev.text, 2400);
@@ -1399,6 +1534,7 @@ function initApp() {
     renderBackUI();
     syncRoundsUI();
     syncSeatsUI();
+    syncHouseRulesUI();
     syncSpeedUI();
     syncSpecialArtUI();
     syncSfxUI();
@@ -1614,6 +1750,13 @@ function initApp() {
       persistSettings();
       syncSeatsUI();
     }));
+    on('btn-hr-reset', 'click', () => {
+      sfx.unlock(); sfx.click();
+      settings.houseRules = { ...DEFAULT_HOUSE_RULES };
+      persistSettings();
+      syncHouseRulesUI();
+      showToast('House Rules cleared (Classic P5R)');
+    });
     document.querySelectorAll('.rnd-btn').forEach(b => b.addEventListener('click', () => {
       sfx.unlock(); sfx.click();
       settings.totalRounds = Number(b.dataset.rounds);
@@ -1670,6 +1813,19 @@ function initApp() {
   try {
     on('btn-start-match', 'click', startMatch);
     on('btn-resume', 'click', resumeLiveState);
+    on('hud-mods-chip', 'click', () => {
+      sfx.click();
+      openActiveHouseRulesInfo(state.houseRules);
+    });
+    const closeHrInfo = () => { sfx.click(); closeModal('modal-hr-info'); };
+    on('btn-close-hr-info', 'click', closeHrInfo);
+    on('btn-ok-hr-info', 'click', closeHrInfo);
+    const hrInfoModal = $('modal-hr-info');
+    if (hrInfoModal) {
+      hrInfoModal.addEventListener('click', (e) => {
+        if (e.target === hrInfoModal) closeModal('modal-hr-info');
+      });
+    }
     on('btn-exit-menu', 'click', () => {
       if (state.tutorialMode) {
         exitTutorial({ openHub: false });
@@ -1692,8 +1848,12 @@ function initApp() {
       const me = state.players[0];
       if (state.phase !== 'play' || state.turnIdx !== 0) return;
       if (state.online?.active && state.online.actionPending) return;
-      const c = analyzeCombo(me.hand.filter(x => state.selectedUids.has(x.uid)));
-      if (c && (!(state.round === 1 && state.isFirstMoveOfRound) || c.cards.some(is3D)) && canBeat(c, state.tablePlay, state.isRev)) {
+      const hr = state.houseRules || DEFAULT_HOUSE_RULES;
+      const effectiveRev = !!(state.isRev !== !!state.is11Back);
+      const c = analyzeCombo(me.hand.filter(x => state.selectedUids.has(x.uid)), {
+        sequences: !!hr.sequences, tablePlay: state.tablePlay, rev: effectiveRev
+      });
+      if (c && (!(state.round === 1 && state.isFirstMoveOfRound) || c.cards.some(is3D)) && canBeat(c, state.tablePlay, effectiveRev, state.suitLock)) {
         if (state.tutorialMode) {
           handleTutorialPlay(c);
         } else if (state.online?.active) {
@@ -1735,8 +1895,9 @@ function initApp() {
         : state.players;
       const mv = aiPickMove(state.players[0], 'expert', {
         round: state.round, isFirstMoveOfRound: state.isFirstMoveOfRound,
-        tablePlay: state.tablePlay, isRev: state.isRev, players: hintPlayers,
-        unseenJokers: unseenJokers(), playedCards: state.playedCards, prevRoles: state.prevRoles
+        tablePlay: state.tablePlay, isRev: state.isRev, is11Back: !!state.is11Back,
+        suitLock: state.suitLock, houseRules: state.houseRules || DEFAULT_HOUSE_RULES,
+        players: hintPlayers, unseenJokers: unseenJokers(), playedCards: state.playedCards, prevRoles: state.prevRoles
       });
       state.hintUids.clear();
       state.selectedUids.clear();
@@ -1929,7 +2090,8 @@ function initApp() {
       const playerCount = normalizePlayerCount(settings.playerCount);
       const rounds = [1, 3, 5].includes(Number(settings.totalRounds)) ? Number(settings.totalRounds) : 3;
       const diff = ['easy', 'medium', 'hard', 'super', 'expert'].includes(state.difficulty) ? state.difficulty : 'medium';
-      await createPrivateRoom({ playerCount, totalRounds: rounds, botDiff: diff, turnTimerSec: 0 });
+      const houseRules = sanitizeHouseRules(settings.houseRules);
+      await createPrivateRoom({ playerCount, totalRounds: rounds, botDiff: diff, turnTimerSec: 0, houseRules });
     });
 
     on('btn-pr-join', 'click', () => {

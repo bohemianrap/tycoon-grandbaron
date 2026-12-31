@@ -29,8 +29,142 @@ export const ROLE_META = {
   rich:     { label:'◆ RICH',   letter:'R', pts:20, cls:'role-rich' },
   poor:     { label:'◉ POOR',   letter:'P', pts:10, cls:'role-poor' },
   beggar:   { label:'▽ BEGGAR', letter:'B', pts:0,  cls:'role-beggar' },
-  bankrupt: { label:'✕ BANKRUPT', letter:'✕', pts:0, cls:'role-bankrupt' }
+  bankrupt: { label:'✕ BANKRUPT', letter:'✕', pts:0, cls:'role-bankrupt' },
+  foul:     { label:'✕ FOUL OUT', letter:'✕', pts:0, cls:'role-bankrupt' }
 };
+
+/* ==================== OPTIONAL HOUSE RULES (OFF BY DEFAULT — PURE P5R) ==================== */
+export const HOUSE_RULES = [
+  {
+    id: 'elevenBack',
+    name: '11-Back',
+    short: '11-BACK',
+    icon: '🔄',
+    desc: 'Playing a Jack (J) reverses card strength until the trick clears.',
+    howItWorks: 'Playing any Jack (single, pair, triple, or a Sequence containing a J) immediately flips card rankings upside-down for the rest of the current trick — just like a temporary Revolution (3 becomes strongest, 2 becomes weakest). As soon as the trick pile clears, normal order returns automatically.',
+    example: 'You play J♠ → 11-Back activates (🔄 badge appears). Now 9♥ beats J♠, and 3♣ beats everything except Jokers until everyone passes or the pile clears.',
+    notes: 'During an active Revolution, 11-Back flips the table temporarily back to normal until the pile clears. Playing a Quad J triggers a permanent Revolution without double-canceling.',
+    conflicts: []
+  },
+  {
+    id: 'suitLock',
+    name: 'Suit Lock',
+    short: 'SUIT LOCK',
+    icon: '🔒',
+    desc: 'Matching the previous play\'s exact suit(s) locks those suits for the trick.',
+    howItWorks: 'If you follow a play using the exact same suit (or exact same set of suits for pairs/triples), Suit Lock activates for the rest of the current trick. Everyone else must match the locked suit(s) until the pile clears.',
+    example: 'Player A leads 5♥ and Player B plays 9♥ → Suit Lock (🔒 ♥) activates! Only ♥ cards (or a wild Joker) can be played until the trick clears. For pairs: 6♠6♥ followed by 9♠9♥ locks ♠♥.',
+    notes: 'Pure Jokers and 3♠ Snipes on a Single Joker still work during a Suit Lock. Wild Jokers inside pairs/triples fill in any missing locked suit. Only cards matching the lock highlight in your hand.',
+    conflicts: []
+  },
+  {
+    id: 'foulFinish',
+    name: 'Foul Finish',
+    short: 'NO FOUL',
+    icon: '🚫',
+    desc: 'Finishing on a Joker, 8, or strongest rank (2 / 3 in Rev) fouls you out to last place.',
+    howItWorks: 'You cannot win a round by finishing your final card(s) with a power/finisher card: any Joker, any 8, or the strongest non-Joker rank (2 in normal play, or 3 during Revolution / 11-Back). If your final play uses one of those cards, you immediately Foul Out and drop to the lowest remaining rank (Beggar) instead of winning!',
+    example: 'You hold [9♠, 2♥]. Play 2♥ first to take the lead, then finish cleanly on 9♠! If you play 9♠ first and finish on 2♥, you Foul Out to Beggar.',
+    notes: 'The Play button automatically turns red and warns "⚠ FOUL FINISH" if your selected cards would cause a Foul Out, so you won\'t trigger it by accident.',
+    conflicts: []
+  },
+  {
+    id: 'sequences',
+    name: 'Sequences (Stairs)',
+    short: 'STAIRS',
+    icon: '📶',
+    desc: 'Play 3+ consecutive same-suit cards (Jokers wild). 4+ triggers Revolution.',
+    howItWorks: 'In addition to pairs/triples/quads, you may lead or beat with a run of 3 or more consecutive cards of the same suit. To beat a Sequence on the table, play a same-length suited Sequence with a higher starting rank (or lower during Revolution / 11-Back).',
+    example: 'Lead 4♥-5♥-6♥ → can be beaten by 5♠-6♠-7♠ or 8♣-9♣-10♣. Wild Jokers can fill gaps (4♦-JOKER-6♦) or extend either end!',
+    notes: 'Any Sequence of 4 or more cards triggers Revolution! Sequences containing an 8 trigger 8-Stop, containing J trigger 11-Back (when ON), and containing 5 trigger 5-Skip (when ON). Tap cards of the same suit in your hand to build a run.',
+    conflicts: []
+  },
+  {
+    id: 'fiveSkip',
+    name: '5-Skip',
+    short: '5-SKIP',
+    icon: '⏭',
+    desc: 'Playing a 5 skips the next active player (1 skip per 5; skipping all clears).',
+    howItWorks: 'Playing a 5 skips the next active player\'s turn immediately. Playing multiple 5s skips 1 active player for each 5 played (a pair of 5s skips 2 players; a triple skips 3). If your skip passes over every remaining active opponent, the trick pile clears and you lead again!',
+    example: 'In a 4-player trick, you play Pair of 5s → the next 2 seats are skipped and turn jumps straight to the 3rd seat. With only 2 active players left, a single 5 skips your opponent and clears the pile!',
+    notes: 'Skipped players only lose that turn — if the trick comes back around, they can still play. A Sequence containing a 5 skips 1 player (unless it also contains an 8, in which case 8-Stop clears the pile first).',
+    conflicts: []
+  }
+];
+
+export const DEFAULT_HOUSE_RULES = Object.freeze({
+  elevenBack: false,
+  suitLock: false,
+  foulFinish: false,
+  sequences: false,
+  fiveSkip: false
+});
+
+export function getHouseRuleById(id) {
+  return HOUSE_RULES.find(r => r.id === id) || null;
+}
+
+export function getHouseRuleConflicts(id, currentRules = DEFAULT_HOUSE_RULES) {
+  const rule = getHouseRuleById(id);
+  if (!rule) return [];
+  const conflicts = [];
+  for (const other of HOUSE_RULES) {
+    if (other.id === id) continue;
+    const incompatible = (rule.conflicts && rule.conflicts.includes(other.id)) ||
+      (other.conflicts && other.conflicts.includes(id));
+    if (incompatible && currentRules && currentRules[other.id]) {
+      conflicts.push(other);
+    }
+  }
+  return conflicts;
+}
+
+export function sanitizeHouseRules(raw, preferId = null) {
+  const out = { ...DEFAULT_HOUSE_RULES };
+  if (raw && typeof raw === 'object') {
+    for (const r of HOUSE_RULES) {
+      out[r.id] = !!raw[r.id];
+    }
+  }
+  // Enforce mutual-exclusion protection if any rule pair declares a conflict
+  if (preferId && out[preferId]) {
+    for (const c of getHouseRuleConflicts(preferId, out)) {
+      out[c.id] = false;
+    }
+  }
+  for (const r of HOUSE_RULES) {
+    if (!out[r.id]) continue;
+    for (const cid of (r.conflicts || [])) {
+      if (out[cid]) out[cid] = false;
+    }
+  }
+  return out;
+}
+
+export function toggleHouseRule(currentRules, id) {
+  const base = sanitizeHouseRules(currentRules);
+  if (!getHouseRuleById(id)) return { rules: base, blockedBy: [] };
+  const nextVal = !base[id];
+  if (nextVal) {
+    const blockedBy = getHouseRuleConflicts(id, base);
+    if (blockedBy.length > 0) return { rules: base, blockedBy };
+  }
+  const next = { ...base, [id]: nextVal };
+  return { rules: sanitizeHouseRules(next, nextVal ? id : null), blockedBy: [] };
+}
+
+export function getActiveHouseRules(hr) {
+  if (!hr || typeof hr !== 'object') return [];
+  return HOUSE_RULES.filter(r => !!hr[r.id]);
+}
+
+export function formatHouseRulesSummary(hr) {
+  const active = getActiveHouseRules(hr);
+  if (!active.length) return 'Classic Rules';
+  if (active.length === 1) return active[0].name;
+  if (active.length === 2) return `${active[0].name} + ${active[1].name}`;
+  return `${active.length} House Rules`;
+}
 
 export const SEAT_RULES = {
   3: {

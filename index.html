@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/themes.css?v=26" />
-<link rel="stylesheet" href="./css/main.css?v=26" />
+<link rel="stylesheet" href="./css/themes.css?v=27" />
+<link rel="stylesheet" href="./css/main.css?v=27" />
 </head>
 <body class="mode-title" data-theme="emerald" data-felt="emerald">
 
@@ -165,7 +165,7 @@
           <button id="btn-title-rules" type="button" class="rules-pill-btn">? How to Play</button>
           <button id="btn-title-tutorials" type="button" class="rules-pill-btn accent">▶ Tutorials</button>
         </div>
-        <div id="build-stamp" class="build-stamp">Build #26</div>
+        <div id="build-stamp" class="build-stamp">Build #27</div>
       </footer>
     </div>
   </section>
@@ -243,6 +243,17 @@
               <span class="round-choice-sub">Best of 5</span>
             </button>
           </div>
+        </div>
+
+        <div class="setup-block">
+          <div class="setup-block-head">
+            <span class="section-label">House Rules (Optional Mods)</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span id="hr-summary-pill" class="hr-summary-pill">Classic Rules</span>
+              <button id="btn-hr-reset" type="button" class="lux-btn" style="display:none;padding:3px 8px;font-size:9.5px;">Clear All</button>
+            </div>
+          </div>
+          <div id="hr-checklist" class="hr-checklist" role="group" aria-label="Optional House Rules"></div>
         </div>
 
         <div class="setup-block roster-block">
@@ -457,6 +468,9 @@
       <span id="hud-round" class="hud-pill">R1/3</span>
       <span id="hud-timer" class="hud-timer-pill" style="display:none;">⏱ 30s</span>
       <span id="hud-rev" class="rev-pill">⚡ REV</span>
+      <span id="hud-11back" class="hud-mod-pill mod-11back" style="display:none;">🔄 11-BACK</span>
+      <span id="hud-suitlock" class="hud-mod-pill mod-suitlock" style="display:none;">🔒</span>
+      <button id="hud-mods-chip" type="button" class="hud-mod-pill mod-info" style="display:none;" title="Active House Rules">⚙ MODS</button>
     </div>
     <div class="game-hdr-actions">
       <button id="btn-last-trick" type="button" class="hdr-btn">LAST</button>
@@ -835,6 +849,13 @@
             <button type="button" class="lux-btn pr-set-btn" data-pr-timer="60">60s</button>
           </div>
         </div>
+        <div class="pr-setting-group pr-hr-group">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
+            <span class="pr-setting-label">House Rules</span>
+            <span id="pr-hr-summary" style="font-size:10px;color:var(--muted);font-weight:700;">Classic Rules</span>
+          </div>
+          <div class="pr-hr-grid" id="pr-hr-row"></div>
+        </div>
       </div>
 
       <div id="pr-lobby-hint" class="pr-lobby-hint">Share your code to invite friends, or start solo with AI bots.</div>
@@ -850,6 +871,23 @@
   </div>
 </div>
 
-<script type="module" src="./js/main.js?v=26"></script>
+<!-- HOUSE RULE INFO MODAL (stacks cleanly above Quick Play, Private Room & Game) -->
+<div id="modal-hr-info" class="lux-modal" role="dialog" aria-labelledby="hr-info-title">
+  <div class="lux-modal-card" style="max-width:460px;">
+    <div class="modal-head">
+      <div>
+        <div id="hr-info-kicker" style="font-size:10px;font-weight:800;letter-spacing:0.15em;color:var(--accent-alt);">HOUSE RULE GUIDE</div>
+        <h3 id="hr-info-title">House Rule</h3>
+      </div>
+      <button id="btn-close-hr-info" type="button" class="close-x">✕</button>
+    </div>
+    <div id="hr-info-body" class="hr-info-body"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:12px;">
+      <button id="btn-ok-hr-info" type="button" class="lux-btn gold" style="padding:8px 18px;font-size:12px;">GOT IT</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./js/main.js?v=27"></script>
 </body>
 </html>

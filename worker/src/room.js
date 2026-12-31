@@ -1,10 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
-  VALID_PLAYER_COUNTS, ACHIEVEMENTS,
-  normalizePlayerCount, getSeatRules, getRolePoints, getRoleRankOrder, pickNPuns
+  VALID_PLAYER_COUNTS, ROLE_META, ACHIEVEMENTS, DEFAULT_HOUSE_RULES,
+  normalizePlayerCount, getSeatRules, getRolePoints, getRoleRankOrder,
+  sanitizeHouseRules, pickNPuns
 } from '../../js/config.js';
 import {
-  createDeck, cardStr, is3D, analyzeCombo, canBeat
+  createDeck, cardStr, is3D, analyzeCombo, canBeat,
+  computeNextSuitLock, formatSuitLock, isFoulFinish
 } from '../../js/rules.js';
 import { aiPickMove, popSmartWorst } from '../../js/ai.js';
 import { validatePlayerName } from '../../js/nameFilter.js';
@@ -83,14 +85,18 @@ function sanitizeProfile(raw, seatIdx) {
 }
 
 function sanitizeSettings(raw, prev = null) {
-  const base = prev || { playerCount: 4, totalRounds: 3, botDiff: 'medium', turnTimerSec: 0 };
+  const base = prev || { playerCount: 4, totalRounds: 3, botDiff: 'medium', turnTimerSec: 0, houseRules: { ...DEFAULT_HOUSE_RULES } };
   const baseCount = normalizePlayerCount(base.playerCount);
-  if (!raw || typeof raw !== 'object') return { ...base, playerCount: baseCount };
+  const baseHR = sanitizeHouseRules(base.houseRules);
+  if (!raw || typeof raw !== 'object') return { ...base, playerCount: baseCount, houseRules: baseHR };
   const playerCount = VALID_PLAYER_COUNTS.includes(Number(raw.playerCount)) ? Number(raw.playerCount) : baseCount;
   const totalRounds = VALID_ROUNDS.has(Number(raw.totalRounds)) ? Number(raw.totalRounds) : base.totalRounds;
   const botDiff = VALID_DIFFS.has(raw.botDiff) ? raw.botDiff : base.botDiff;
   const turnTimerSec = VALID_TIMERS.has(Number(raw.turnTimerSec)) ? Number(raw.turnTimerSec) : base.turnTimerSec;
-  return { playerCount, totalRounds, botDiff, turnTimerSec };
+  const houseRules = (raw.houseRules && typeof raw.houseRules === 'object')
+    ? sanitizeHouseRules(raw.houseRules)
+    : baseHR;
+  return { playerCount, totalRounds, botDiff, turnTimerSec, houseRules };
 }
 
 function emptySeat(seatIdx) {
@@ -112,6 +118,7 @@ function emptySeat(seatIdx) {
     score: 0,
     finished: false,
     bankrupt: false,
+    fouled: false,
     roundRole: 'commoner',
     disconnectedAt: null
   };
@@ -130,6 +137,8 @@ function createInitialRoom(code, initialSettings) {
     round: 1,
     isFirstMoveOfRound: true,
     isRev: false,
+    is11Back: false,
+    suitLock: null,
     prevRoles: Array(n).fill('commoner'),
     turnIdx: 0,
     tablePlay: null,
@@ -256,6 +265,8 @@ export class TycoonRoom extends DurableObject {
       totalRounds: r.settings.totalRounds,
       isFirstMoveOfRound: r.isFirstMoveOfRound,
       isRev: r.isRev,
+      is11Back: !!r.is11Back,
+      suitLock: Array.isArray(r.suitLock) ? r.suitLock : null,
       prevRoles: r.prevRoles,
       turnIdx: r.turnIdx,
       tablePlay: r.tablePlay,
@@ -289,6 +300,7 @@ export class TycoonRoom extends DurableObject {
         score: s.score,
         finished: s.finished,
         bankrupt: s.bankrupt,
+        fouled: !!s.fouled,
         roundRole: s.roundRole
       }))
     };
@@ -657,6 +669,7 @@ export class TycoonRoom extends DurableObject {
       s.hand = [];
       s.finished = false;
       s.bankrupt = false;
+      s.fouled = false;
       s.roundRole = 'commoner';
       if (!s.occupied) {
         s.occupied = true;
@@ -704,6 +717,8 @@ export class TycoonRoom extends DurableObject {
     r.turnDeadline = null;
     r.isFirstMoveOfRound = true;
     r.isRev = false;
+    r.is11Back = false;
+    r.suitLock = null;
     r.tablePlay = null;
     r.trickPlays = Array(n).fill(null);
     r.lastTrickRecord = null;
@@ -718,6 +733,7 @@ export class TycoonRoom extends DurableObject {
       s.hand = [];
       s.finished = false;
       s.bankrupt = false;
+      s.fouled = false;
       s.roundRole = 'commoner';
     });
 
@@ -938,9 +954,11 @@ export class TycoonRoom extends DurableObject {
       return;
     }
 
-    const combo = analyzeCombo(cards);
+    const hr = sanitizeHouseRules(r.settings?.houseRules);
+    const effectiveRev = !!(r.isRev !== !!r.is11Back);
+    const combo = analyzeCombo(cards, { sequences: !!hr.sequences, tablePlay: r.tablePlay, rev: effectiveRev });
     const must3D = r.round === 1 && r.isFirstMoveOfRound;
-    if (!combo || (must3D && !combo.cards.some(is3D)) || !canBeat(combo, r.tablePlay, r.isRev)) {
+    if (!combo || (must3D && !combo.cards.some(is3D)) || !canBeat(combo, r.tablePlay, effectiveRev, r.suitLock)) {
       this.sendTo(ws, { type: 'error', code: 'ILLEGAL_PLAY', message: 'That play is not legal.' });
       return;
     }
@@ -966,13 +984,17 @@ export class TycoonRoom extends DurableObject {
     const r = this.room;
     const n = r.seats.length;
     const rules = getSeatRules(n);
+    const hr = sanitizeHouseRules(r.settings?.houseRules);
     const p = r.seats[pid];
+    const prevTp = r.tablePlay;
+    const effectiveRevBefore = !!(r.isRev !== !!r.is11Back);
+
     r.isFirstMoveOfRound = false;
     r.turnDeadline = null;
     const uids = new Set(combo.cards.map(c => c.uid));
     p.hand = p.hand.filter(c => !uids.has(c.uid));
     r.playedCards.push(...combo.cards);
-    const wasSingleJ = r.tablePlay && r.tablePlay.isPureJoker && r.tablePlay.count === 1;
+    const wasSingleJ = prevTp && prevTp.isPureJoker && prevTp.count === 1;
     r.tablePlay = combo;
     r.trickPlays[pid] = combo;
     r.lastPlayerId = pid;
@@ -980,6 +1002,17 @@ export class TycoonRoom extends DurableObject {
     const events = [{ kind: 'play', seatIdx: pid, label: combo.label }];
     let clearPile = false;
     let clearReason = '';
+
+    // Suit Lock activation
+    if (hr.suitLock && !r.suitLock && prevTp) {
+      const locked = computeNextSuitLock(combo, prevTp, r.suitLock);
+      if (locked) {
+        r.suitLock = locked;
+        const sym = formatSuitLock(locked);
+        events.push({ kind: 'speech', seatIdx: pid, text: `🔒 ${sym} LOCK!` });
+        events.push({ kind: 'toast', text: `Suit Lock active: ${sym} only!` });
+      }
+    }
 
     if (combo.isPureJoker && combo.count === 2) {
       clearPile = true;
@@ -1001,35 +1034,50 @@ export class TycoonRoom extends DurableObject {
       events.push({ kind: 'speech', seatIdx: pid, text: '8-STOP!', sfx: 'stop8' });
     }
 
+    // 11-Back temporary polarity reversal until pile clears (skipped on Quad J to avoid self-canceling Revolution)
+    if (hr.elevenBack && combo.isJack && !combo.isQuad && !clearPile) {
+      r.is11Back = !r.is11Back;
+      events.push({ kind: 'speech', seatIdx: pid, text: '🔄 11-BACK!', sfx: 'rev' });
+      events.push({ kind: 'toast', text: '11-Back! Card strength reversed for this trick.' });
+    }
+
     if (p.hand.length === 0) {
+      const cleanDoneCount = r.seats.filter(pl => pl.finished && !pl.bankrupt && !pl.fouled).length;
+      const bottomDoneCount = r.seats.filter(pl => pl.bankrupt || pl.fouled).length;
       p.finished = true;
       r.finishOrder.push(pid);
-      events.push({ kind: 'speech', seatIdx: pid, text: 'OUT!' });
-      if (r.finishOrder.length === 1) {
-        p.roundRole = rules.finishRoles[0];
-        if (r.round > 1) {
+
+      if (isFoulFinish(combo, effectiveRevBefore, hr)) {
+        p.fouled = true;
+        p.roundRole = rules.finishRoles[Math.max(0, n - 1 - bottomDoneCount)];
+        events.push({
+          kind: 'foul',
+          seatIdx: pid,
+          text: `${p.name} FOULED OUT — drops to ${ROLE_META[p.roundRole]?.label || p.roundRole}!`
+        });
+      } else {
+        events.push({ kind: 'speech', seatIdx: pid, text: 'OUT!' });
+        p.roundRole = rules.finishRoles[Math.min(cleanDoneCount, n - 1)];
+        if (cleanDoneCount === 0 && r.round > 1) {
           const defTy = r.prevRoles.findIndex(role => role === 'tycoon');
-          if (defTy >= 0 && defTy !== pid && !r.seats[defTy].finished) {
+          if (defTy >= 0 && defTy !== pid && !r.seats[defTy].finished && !r.seats[defTy].bankrupt) {
             const dt = r.seats[defTy];
             dt.bankrupt = true;
-            dt.roundRole = rules.finishRoles[n - 1];
+            dt.roundRole = rules.finishRoles[Math.max(0, n - 1 - bottomDoneCount)];
             r.playedCards.push(...dt.hand);
             dt.hand = [];
             events.push({ kind: 'bankrupt', seatIdx: defTy, bySeatIdx: pid, text: `${dt.name} is BANKRUPT!` });
           }
         }
-      } else {
-        p.roundRole = rules.finishRoles[Math.min(r.finishOrder.length - 1, n - 1)];
       }
     }
 
-    events.forEach(ev => this.broadcastEvent(ev));
-
     const active = r.seats.filter(pl => !pl.finished && !pl.bankrupt);
     if (active.length <= 1) {
+      events.forEach(ev => this.broadcastEvent(ev));
       if (active.length === 1) {
-        const anyBankrupt = r.seats.some(pl => pl.bankrupt);
-        active[0].roundRole = rules.finishRoles[anyBankrupt ? Math.max(0, n - 2) : n - 1];
+        const cleanDoneCount = r.seats.filter(pl => pl.finished && !pl.bankrupt && !pl.fouled).length;
+        active[0].roundRole = rules.finishRoles[Math.min(cleanDoneCount, n - 1)];
         active[0].finished = true;
         r.finishOrder.push(active[0].seatIdx);
       }
@@ -1037,13 +1085,43 @@ export class TycoonRoom extends DurableObject {
       return;
     }
 
+    // 5-Skip: skip 1 active non-passed opponent per 5 played (skipping all clears pile)
+    let customNextTurn = null;
+    if (hr.fiveSkip && combo.isFive && !clearPile) {
+      const skipCount = combo.fiveCount || 1;
+      const eligible = [];
+      for (let s = 1; s < n; s++) {
+        const idx = (pid + s) % n;
+        const pl = r.seats[idx];
+        if (pl && !pl.finished && !pl.bankrupt && !r.passed[idx]) eligible.push(idx);
+      }
+      events.push({ kind: 'speech', seatIdx: pid, text: skipCount > 1 ? `5-SKIP ×${skipCount}!` : '5-SKIP!' });
+      const toSkip = eligible.slice(0, skipCount);
+      toSkip.forEach(sid => events.push({ kind: 'speech', seatIdx: sid, text: 'SKIPPED!' }));
+      if (skipCount >= eligible.length) {
+        clearPile = true;
+        clearReason = '5-Skip Clear';
+        events.push({ kind: 'speech', seatIdx: pid, text: '5-SKIP CLEAR!', sfx: 'stop8' });
+      } else {
+        customNextTurn = eligible[skipCount];
+      }
+    }
+
+    events.forEach(ev => this.broadcastEvent(ev));
+
     if (clearPile) {
       const nextTurnSeat = (!p.finished && !p.bankrupt) ? pid : this.nextActive(pid);
       r.pendingAction = { type: 'clear_pile', at: Date.now() + PILE_CLEAR_DELAY_MS, reason: clearReason, nextTurnSeat };
       return;
     }
 
-    r.turnIdx = this.nextActive(pid);
+    let nx = customNextTurn !== null ? customNextTurn : this.nextActive(pid);
+    let g = 0;
+    while (r.passed[nx] && g < n) {
+      nx = this.nextActive(nx);
+      g++;
+    }
+    r.turnIdx = nx;
     this.scheduleTurnAfterChange();
   }
 
@@ -1080,11 +1158,15 @@ export class TycoonRoom extends DurableObject {
     const p = r.seats[seatIdx];
     if (!p || p.finished || p.bankrupt) return;
     const diff = r.settings.botDiff || 'medium';
+    const hr = sanitizeHouseRules(r.settings?.houseRules);
     const mv = aiPickMove(p, diff, {
       round: r.round,
       isFirstMoveOfRound: r.isFirstMoveOfRound,
       tablePlay: r.tablePlay,
       isRev: r.isRev,
+      is11Back: !!r.is11Back,
+      suitLock: r.suitLock,
+      houseRules: hr,
       players: r.seats,
       unseenJokers: this.unseenJokers(),
       playedCards: r.playedCards,
@@ -1100,6 +1182,8 @@ export class TycoonRoom extends DurableObject {
     const n = r.seats.length;
     r.pendingAction = null;
     r.turnDeadline = null;
+    r.is11Back = false;
+    r.suitLock = null;
     const isFinal = r.round >= r.settings.totalRounds;
 
     r.seats.forEach((p, i) => {
@@ -1116,6 +1200,7 @@ export class TycoonRoom extends DurableObject {
       avatar: p.avatar,
       role: p.roundRole,
       bankrupt: p.bankrupt,
+      fouled: !!p.fouled,
       pts: getRolePoints(p.roundRole, n),
       total: p.score
     }));
@@ -1160,6 +1245,8 @@ export class TycoonRoom extends DurableObject {
     r.phase = 'lobby';
     r.round = 1;
     r.isRev = false;
+    r.is11Back = false;
+    r.suitLock = null;
     r.tablePlay = null;
     r.trickPlays = Array(n).fill(null);
     r.lastTrickRecord = null;
@@ -1227,6 +1314,8 @@ export class TycoonRoom extends DurableObject {
           plays: r.trickPlays.map((pl, i) => pl ? { name: r.seats[i].name, label: pl.label } : null).filter(Boolean)
         };
         r.tablePlay = null;
+        r.is11Back = false;
+        r.suitLock = null;
         r.trickPlays = Array(n).fill(null);
         r.passed = Array(n).fill(false);
         r.turnIdx = act.nextTurnSeat;
