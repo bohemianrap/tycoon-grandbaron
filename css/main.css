@@ -297,6 +297,13 @@ body.revolution.mode-game #game-screen {
   text-transform: uppercase; color: var(--muted); opacity: 0.78;
 }
 
+/* StylePlay Studios developer logo (Home footer) */
+.studio-credit {
+  display: flex; justify-content: center; width: 100%;
+  color: var(--paper); opacity: 0.9; pointer-events: none;
+}
+.studio-logo-svg { display: block; width: 168px; max-width: 52vw; height: auto; }
+
 /* Sub-View Header & Panels */
 .subview-header {
   display: flex; align-items: center; gap: 12px;
