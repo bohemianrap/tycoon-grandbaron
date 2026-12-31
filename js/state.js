@@ -159,9 +159,11 @@ export const state = {
   lastAnimatedId: null, lastPlayerId: null, passed: [false, false, false, false],
   finishOrder: [], playedCards: [], selectedUids: new Set(), hintUids: new Set(),
   roundBadges: [], phase: 'title', timers: [],
+  reactionExprs: {},
   online: {
     active: false, roomCode: null, mySeat: 0, hostSeat: 0,
-    status: 'idle', turnDeadline: null, serverOffsetMs: 0, lastSnapshot: null
+    status: 'idle', turnDeadline: null, serverOffsetMs: 0, lastSnapshot: null,
+    xpAwarded: false, lastXpSummary: null, tycoonRounds: 0, countedRound: 0
   }
 };
 

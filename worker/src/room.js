@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
-  VALID_PLAYER_COUNTS, ROLE_META, ACHIEVEMENTS, DEFAULT_HOUSE_RULES,
+  VALID_PLAYER_COUNTS, ROLE_META, ACHIEVEMENTS, DEFAULT_HOUSE_RULES, TABLE_REACTIONS,
   normalizePlayerCount, getSeatRules, getRolePoints, getRoleRankOrder,
   sanitizeHouseRules, pickNPuns
 } from '../../js/config.js';
@@ -25,6 +25,8 @@ const VALID_BG_IDS = new Set(BG_COLORS.map(b => b.id));
 const VALID_PAT_IDS = new Set(BG_DESIGNS.map(p => p.id));
 const VALID_FRAME_IDS = new Set(FRAMES.map(f => f.id));
 const VALID_BADGE_IDS = new Set(ACHIEVEMENTS.map(a => a.id));
+const VALID_REACTION_IDS = new Set(TABLE_REACTIONS.map(r => r.id));
+const REACTION_COOLDOWN_MS = 1500;
 const BOT_STYLES = ['blitz', 'control', 'revolution', 'hunter'];
 
 const IDLE_TTL_MS = 45 * 60 * 1000;
@@ -162,6 +164,7 @@ export class TycoonRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.room = null;
+    this.lastReactionAt = new Map();
     // Allow keepalive ping/pong without waking the Durable Object from hibernation
     this.ctx.setWebSocketAutoResponse(
       new WebSocketRequestResponsePair(
@@ -381,12 +384,27 @@ export class TycoonRoom extends DurableObject {
       case 'back_to_lobby':
         await this.handleBackToLobby(seatIdx);
         break;
+      case 'send_reaction':
+        this.handleSendReaction(seatIdx, msg.reactionId);
+        break;
       case 'leave_room':
         await this.handleLeaveRoom(ws, seatIdx);
         break;
       default:
         break;
     }
+  }
+
+  handleSendReaction(seatIdx, reactionId) {
+    if (!this.room || this.room.phase === 'lobby') return;
+    if (typeof reactionId !== 'string' || !VALID_REACTION_IDS.has(reactionId)) return;
+    const seat = this.room.seats[seatIdx];
+    if (!seat || !seat.isHuman) return;
+    const now = Date.now();
+    const prev = this.lastReactionAt.get(seatIdx) || 0;
+    if (now - prev < REACTION_COOLDOWN_MS) return;
+    this.lastReactionAt.set(seatIdx, now);
+    this.broadcastEvent({ kind: 'reaction', seatIdx, reactionId, name: seat.name });
   }
 
   async webSocketClose(ws) {

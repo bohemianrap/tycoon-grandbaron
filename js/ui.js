@@ -53,12 +53,63 @@ export function setRevolution(onRev) {
   document.body.classList.toggle('revolution', onRev);
 }
 
+const activeReactionBubbles = new Map();
+
+function getActiveReactionExpr(pid) {
+  const entry = state.reactionExprs && state.reactionExprs[pid];
+  if (entry && entry.until > Date.now()) return entry.expr;
+  return null;
+}
+
 export function showSpeech(pid, text) {
+  const prev = activeReactionBubbles.get(pid);
+  if (prev && prev.timer) { clearTimeout(prev.timer); activeReactionBubbles.delete(pid); }
   document.querySelectorAll(`.sp-${pid}`).forEach(el => {
+    el.classList.remove('reaction');
     el.textContent = text;
     el.classList.add('show');
-    schedule(() => el.classList.remove('show'), 1100);
+    schedule(() => {
+      if (!activeReactionBubbles.has(pid)) el.classList.remove('show');
+    }, 1100);
   });
+}
+
+export function showReactionBubble(pid, emoji, label, durationMs = 2600) {
+  const prev = activeReactionBubbles.get(pid);
+  if (prev && prev.timer) clearTimeout(prev.timer);
+  const text = `${emoji} ${label}`;
+  const until = Date.now() + durationMs;
+  const apply = () => {
+    document.querySelectorAll(`.sp-${pid}`).forEach(el => {
+      el.textContent = text;
+      el.classList.add('reaction', 'show');
+    });
+  };
+  apply();
+  const timer = setTimeout(() => {
+    const cur = activeReactionBubbles.get(pid);
+    if (cur && cur.timer === timer) {
+      activeReactionBubbles.delete(pid);
+      document.querySelectorAll(`.sp-${pid}`).forEach(el => {
+        el.classList.remove('show', 'reaction');
+      });
+    }
+  }, durationMs);
+  activeReactionBubbles.set(pid, { text, until, timer });
+}
+
+function syncActiveReactionBubbles() {
+  const now = Date.now();
+  for (const [pid, item] of activeReactionBubbles.entries()) {
+    if (item.until <= now) {
+      activeReactionBubbles.delete(pid);
+      continue;
+    }
+    document.querySelectorAll(`.sp-${pid}`).forEach(el => {
+      el.textContent = item.text;
+      el.classList.add('reaction', 'show');
+    });
+  }
 }
 
 export function spawnMoneyWave() {
@@ -238,7 +289,8 @@ export function renderPlayerAvatarSlots() {
   if (pAv) {
     const me = state.players[0];
     const roleKey = me ? (me.fouled ? 'foul' : (me.bankrupt ? 'bankrupt' : (me.finished ? me.roundRole : state.prevRoles[0]))) : 'commoner';
-    const liveExpr = (roleKey === 'bankrupt' || roleKey === 'foul') ? 'sweat' : ((state.isRev !== !!state.is11Back) ? 'fierce' : null);
+    const rxExpr = getActiveReactionExpr(0);
+    const liveExpr = rxExpr || ((roleKey === 'bankrupt' || roleKey === 'foul') ? 'sweat' : ((state.isRev !== !!state.is11Back) ? 'fierce' : null));
     pAv.innerHTML = renderPlayerAvatar(av, 34, { role: roleKey, overrideExpr: liveExpr });
     pAv.classList.toggle('role-tycoon-glow', roleKey === 'tycoon');
     pAv.classList.toggle('role-bankrupt-glow', roleKey === 'bankrupt' || roleKey === 'foul');
@@ -393,10 +445,12 @@ export function buildSlimVerticalPod(p, totalOpps, arcCls = '') {
 
   let av = '';
   if (p.avatar) {
-    let oppExpr = null;
-    if (p.bankrupt || p.fouled) oppExpr = 'sweat';
-    else if (p.finished && p.roundRole === 'tycoon') oppExpr = 'grin';
-    else if (state.isRev !== !!state.is11Back) oppExpr = 'fierce';
+    let oppExpr = getActiveReactionExpr(p.id);
+    if (!oppExpr) {
+      if (p.bankrupt || p.fouled) oppExpr = 'sweat';
+      else if (p.finished && p.roundRole === 'tycoon') oppExpr = 'grin';
+      else if (state.isRev !== !!state.is11Back) oppExpr = 'fierce';
+    }
     av = renderPlayerAvatar(p.avatar, avSize, { role: rKey, overrideExpr: oppExpr });
   } else if (p.px) {
     av = makePixelAvatar(p.px, avSize);
@@ -462,10 +516,12 @@ export function buildAIPod(p, compact) {
 
   let av = '';
   if (p.avatar) {
-    let oppExpr = null;
-    if (p.bankrupt || p.fouled) oppExpr = 'sweat';
-    else if (p.finished && p.roundRole === 'tycoon') oppExpr = 'grin';
-    else if (state.isRev !== !!state.is11Back) oppExpr = 'fierce';
+    let oppExpr = getActiveReactionExpr(p.id);
+    if (!oppExpr) {
+      if (p.bankrupt || p.fouled) oppExpr = 'sweat';
+      else if (p.finished && p.roundRole === 'tycoon') oppExpr = 'grin';
+      else if (state.isRev !== !!state.is11Back) oppExpr = 'fierce';
+    }
     av = renderPlayerAvatar(p.avatar, compact ? 28 : 38, { role: rKey, overrideExpr: oppExpr });
   } else if (p.px) {
     av = makePixelAvatar(p.px, compact ? 26 : 36);
@@ -891,6 +947,7 @@ export function renderTable() {
   renderPlayerAvatarSlots();
   renderPlayerHand();
   updateButtons();
+  syncActiveReactionBubbles();
 }
 
 /* ==================== SETTINGS, XP, LADDER & LEDGER UI ==================== */

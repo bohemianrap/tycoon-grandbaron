@@ -31,6 +31,7 @@ export class SoundEngine {
     } catch {}
   }
   click() { this.tone(680, 'triangle', 0.04, 0.06, 860); }
+  react() { this.tone(520, 'sine', 0.06, 0.07, 740); this.tone(780, 'triangle', 0.08, 0.06, 980, 0.045); }
   card() { this.tone(240, 'triangle', 0.055, 0.09, 110); safeVibrate(14); }
   pass() { this.tone(175, 'sine', 0.1, 0.08, 120); }
   stop8() { this.tone(440, 'sawtooth', 0.15, 0.08, 660); this.tone(554, 'triangle', 0.18, 0.08, 880, 0.05); safeVibrate(28); }

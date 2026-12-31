@@ -1,7 +1,8 @@
 import {
   VALID_PLAYER_COUNTS, SEAT_COLORS, ROLE_META, HOUSE_RULES, DEFAULT_HOUSE_RULES,
-  XP_BASE_BY_PLACE, XP_DIFF_MULT, XP_ROUND_MULT, XP_PLAY_BONUS,
-  SECRET_TIER_11, getLevelInfo, getLadderTierInfo, getTierCardBack, makePixelAvatar,
+  XP_DIFF_MULT, XP_ROUND_MULT, XP_PLAY_BONUS, TABLE_REACTIONS,
+  SECRET_TIER_11, getBaseXpForPlace, getTableReactionById,
+  getLevelInfo, getLadderTierInfo, getTierCardBack, makePixelAvatar,
   normalizePlayerCount, getSeatRules, getRolePoints, getRoleRankOrder,
   sanitizeHouseRules, getHouseRuleConflicts, toggleHouseRule, getActiveHouseRules, formatHouseRulesSummary,
   pickNPuns, evaluateAchievements, getAchievementById
@@ -20,7 +21,7 @@ import {
   saveLiveState, clearLiveState, readLiveState
 } from './state.js';
 import {
-  $, on, escapeHtml, showToast, showRevolutionBanner, setRevolution, showSpeech,
+  $, on, escapeHtml, showToast, showRevolutionBanner, setRevolution, showSpeech, showReactionBubble,
   startMoneyFountain, stopMoneyFountain, openModal, closeModal, closeAllModals,
   navInit, navReplace, navPopIf, navConsumeSuppressedPop, navSyncDepthFromState, getOpenDismissibleModals,
   checkLiveState, setTitleView, setOptionsTab, renderHomeSummaries, renderOptionsPreview, renderPlayerAvatarSlots,
@@ -37,7 +38,7 @@ import {
   cleanRoomCode, isValidRoomCode, createPrivateRoom, joinPrivateRoom,
   syncOnlineProfile, sendLobbySettings, sendToggleReady, sendStartOnlineMatch,
   sendPlayCards, sendPassTurn, sendExchangeCards, sendNextRound, sendBackToLobby,
-  leavePrivateRoom, buildInviteLink
+  sendTableReaction, leavePrivateRoom, buildInviteLink
 } from './multiplayer.js';
 import {
   initRulesAcademy, openRulesAcademy,
@@ -63,7 +64,8 @@ function resetOnlineState() {
   stopOnlineTimerTick();
   state.online = {
     active: false, roomCode: null, mySeat: 0, hostSeat: 0,
-    status: 'idle', turnDeadline: null, serverOffsetMs: 0, lastSnapshot: null
+    status: 'idle', turnDeadline: null, serverOffsetMs: 0, lastSnapshot: null,
+    xpAwarded: false, lastXpSummary: null, tycoonRounds: 0, countedRound: 0
   };
 }
 
@@ -81,6 +83,7 @@ function goToTitle(opts = {}) {
   if (thud) { thud.style.display = 'none'; thud.innerHTML = ''; }
   stopMoneyFountain();
   clearTimers();
+  closeReactionTray();
   closeAllModals();
   setRevolution(false);
   state.phase = 'title';
@@ -574,6 +577,234 @@ function runAI() {
   else executePass(p.id);
 }
 
+function buildSkillBonusItems(mb) {
+  const src = mb || emptyMatchBonuses();
+  const bonusItems = [];
+  if (src.snipes > 0) bonusItems.push({ icon: '♠', label: src.snipes > 1 ? `3♠ Snipe ×${src.snipes}` : '3♠ Snipe', xp: src.snipes * XP_PLAY_BONUS.snipe });
+  if (src.revolutions > 0) bonusItems.push({ icon: '⟲', label: src.revolutions > 1 ? `Revolution ×${src.revolutions}` : 'Revolution', xp: src.revolutions * XP_PLAY_BONUS.revolution });
+  if (src.stops8 > 0) {
+    const cnt = Math.min(src.stops8, XP_PLAY_BONUS.stop8MaxCount);
+    bonusItems.push({ icon: '✋', label: cnt > 1 ? `8-Stop ×${cnt}` : '8-Stop', xp: cnt * XP_PLAY_BONUS.stop8 });
+  }
+  if (src.bankrupts > 0) bonusItems.push({ icon: '💥', label: src.bankrupts > 1 ? `Bankruptcy ×${src.bankrupts}` : 'Bankruptcy', xp: src.bankrupts * XP_PLAY_BONUS.bankrupt });
+  if (src.comebacks > 0) bonusItems.push({ icon: '🦅', label: src.comebacks > 1 ? `Beggar→Tycoon ×${src.comebacks}` : 'Beggar→Tycoon', xp: src.comebacks * XP_PLAY_BONUS.comeback });
+  return bonusItems;
+}
+
+function renderStandingsXpBox(sXp, xpSummary, { ladderOutcome = null } = {}) {
+  if (!sXp) return;
+  if (!xpSummary) {
+    sXp.style.display = 'none';
+    sXp.innerHTML = '';
+    return;
+  }
+  const places = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
+  const lvUp = xpSummary.after.level > xpSummary.before.level;
+  const prestigeUp = xpSummary.after.prestige > xpSummary.before.prestige;
+  const unlockedExpertNow = xpSummary.before.level < 10 && xpSummary.after.level >= 10 && !settings.profile?.devExpertUnlocked;
+  const totalRounds = xpSummary.totalRounds || state.totalRounds || 3;
+  const playerCount = xpSummary.playerCount || state.players.length || 4;
+  const diffLabel = xpSummary.diffLabel || `${state.difficulty.toUpperCase()} (${xpSummary.dMult}x)`;
+  const diamondSvg = `<svg class="diamond-gem-svg" viewBox="0 0 24 20" aria-hidden="true">
+    <polygon points="6,1 18,1 23,7 12,19 1,7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1"/>
+    <polygon points="6,1 12,7 1,7" fill="#e0f2fe"/>
+    <polygon points="18,1 23,7 12,7" fill="#bae6fd"/>
+    <polygon points="6,1 18,1 12,7" fill="#ffffff"/>
+    <polygon points="1,7 12,7 12,19" fill="#0284c7" opacity="0.55"/>
+  </svg>`;
+  const perfectBannerHTML = xpSummary.isPerfectGame ? `<div class="perfect-game-banner">
+    <span class="diamond-sparkle s1"></span><span class="diamond-sparkle s2"></span>
+    <span class="diamond-sparkle s3"></span><span class="diamond-sparkle s4"></span>
+    <div class="diamond-row">
+      ${diamondSvg}
+      <span class="diamond-title-text">PERFECT GAME!</span>
+      <span class="diamond-xp-pill">1.25× XP</span>
+      ${diamondSvg}
+    </div>
+    <div class="diamond-sub-text">SWEPT TYCOON ALL ${totalRounds}/${totalRounds} ROUNDS</div>
+  </div>` : '';
+
+  let ladderBannerHTML = '';
+  if (ladderOutcome) {
+    const lo = ladderOutcome;
+    const isWinEnd = lo.status === 'cleared' || lo.status === 'secret_reveal' || lo.status === 'apex_crown';
+    const isLost = lo.status === 'lost';
+    const bCls = isWinEnd ? 'win' : (isLost ? 'loss' : 'live');
+    const headline = lo.status === 'apex_crown'
+      ? '👑 APEX CARD SHARKS CONQUERED!'
+      : lo.status === 'secret_reveal'
+        ? '★ TIER 10 CLEARED — SECRET CHALLENGER!'
+        : lo.status === 'cleared'
+          ? `★ TIER ${lo.tier} CLEARED!${lo.tier < 10 ? ` TIER ${lo.tier + 1} UNLOCKED` : ''}`
+          : isLost
+            ? (lo.bestOf === 1 ? `DEFEATED ON TIER ${lo.tier}` : `SERIES LOST (${lo.wins}–${lo.losses}) ON TIER ${lo.tier}`)
+            : `SERIES ${lo.wins}–${lo.losses} • FIRST TO ${lo.winsNeeded}`;
+    const pipsHTML = lo.bestOf > 1
+      ? `<div style="display:flex;gap:4px;justify-content:center;margin-top:4px;">${Array.from({ length: lo.bestOf }).map((_, i) => `<span class="ladder-pip ${i < lo.wins ? 'w' : (i < lo.wins + lo.losses ? 'l' : '')}"></span>`).join('')}</div>`
+      : '';
+    ladderBannerHTML = `<div class="ladder-series-banner ${bCls}">
+      <div style="font-size:12px;font-weight:900;letter-spacing:0.08em;">${headline}</div>
+      ${pipsHTML}
+    </div>`;
+  }
+
+  const achUnlockHTML = xpSummary.newAchievements.map(ach => {
+    const eq = settings.profile?.equippedBadge === ach.id;
+    return `<div class="ach-unlock-banner rarity-${ach.rarity}">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <div class="ach-unlock-icon rarity-${ach.rarity}">${ach.icon}</div>
+        <div style="min-width:0;text-align:left;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="font-size:9.5px;font-weight:900;letter-spacing:0.12em;color:#fef08a;">★ ACHIEVEMENT &amp; BADGE UNLOCKED</span>
+            <span class="ach-xp-pill">+${ach.xp} XP</span>
+          </div>
+          <div style="font-size:13.5px;font-weight:800;color:#fff;">${ach.name}</div>
+          <div style="font-size:10px;color:var(--muted);">${ach.desc}</div>
+        </div>
+      </div>
+      <button type="button" class="lux-btn ${eq ? 'cyan' : 'gold'} btn-equip-unlocked-badge" data-equip-badge="${ach.id}" style="padding:5px 10px;font-size:10px;flex-shrink:0;" ${eq ? 'disabled' : ''}>${eq ? '✓ EQUIPPED' : 'EQUIP'}</button>
+    </div>`;
+  }).join('');
+
+  const runnerUpBannerHTML = xpSummary.myPlaceIdx === 1
+    ? `<div class="runner-up-callout">
+        <span>🥈 <strong>SILVER RUNNER-UP</strong> — +${xpSummary.placeXp} Place XP</span>
+        ${xpSummary.streakProtected ? `<span class="streak-shield-pill">🛡 STREAK HELD (${settings.ledger.curStreak})</span>` : ''}
+      </div>`
+    : '';
+
+  const bonusChipsHTML = xpSummary.bonusItems.length > 0
+    ? `<div class="xp-bonus-chips">${xpSummary.bonusItems.map(b => `<span class="xp-bonus-chip">${b.icon} ${b.label} <strong>+${b.xp}</strong></span>`).join('')}</div>`
+    : '';
+
+  const nextLabel = xpSummary.after.isMax
+    ? `${xpSummary.after.currentXp} / ${xpSummary.after.neededXp} XP to Prestige ★${xpSummary.after.prestige + 1}`
+    : `${xpSummary.after.currentXp} / ${xpSummary.after.neededXp} XP to LV ${xpSummary.after.level + 1}`;
+  const startPct = (lvUp || prestigeUp) ? 0 : xpSummary.before.pct;
+
+  sXp.style.display = 'block';
+  sXp.innerHTML = `${ladderBannerHTML}${perfectBannerHTML}${achUnlockHTML}<div class="standings-xp-box">
+    ${runnerUpBannerHTML}
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <span class="xp-lv-pill ${xpSummary.after.isMax ? 'max-prestige' : ''}">${xpSummary.after.badgeLabel}</span>
+        <span style="font-size:10.5px;font-weight:700;color:${xpSummary.after.rank.color};">${xpSummary.after.rank.icon} ${xpSummary.after.rank.title}</span>
+        <span style="font-size:10.5px;color:var(--muted);">• ${places[xpSummary.myPlaceIdx] || `${xpSummary.myPlaceIdx + 1}th`} (${playerCount}P) • ${diffLabel} • ${totalRounds}R (${xpSummary.rMult}x)${xpSummary.isPerfectGame ? ' • <span style="color:#7dd3fc;font-weight:700;">◆ 1.25x</span>' : ''}</span>
+      </div>
+      <strong style="font-size:13.5px;color:#34d399;">+${xpSummary.actualDelta} XP</strong>
+    </div>
+    ${bonusChipsHTML}
+    <div class="xp-bar-track"><div id="standings-xp-fill" class="xp-bar-fill ${xpSummary.after.isMax ? 'prestige' : ''}" style="width:${startPct}%;"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);">
+      <span>${nextLabel}</span>
+      <span>Total: ${settings.profile.xp.toLocaleString()} XP</span>
+    </div>
+    ${lvUp ? `<div class="level-up-banner">★ LEVEL UP! REACHED LEVEL ${xpSummary.after.level} — ${xpSummary.after.rank.title.toUpperCase()}${unlockedExpertNow ? ' • EXPERT AI UNLOCKED!' : ''} ★</div>` : ''}
+    ${prestigeUp ? `<div class="level-up-banner prestige">★ PRESTIGE STAR EARNED! SOVEREIGN ★${xpSummary.after.prestige} ★</div>` : ''}
+  </div>`;
+
+  sXp.querySelectorAll('.btn-equip-unlocked-badge').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sfx.unlock(); sfx.click();
+      const bid = btn.dataset.equipBadge;
+      const ach = getAchievementById(bid);
+      if (!ach) return;
+      settings.profile.equippedBadge = bid;
+      persistSettings();
+      renderXPUI();
+      if (state.players.length) renderTable();
+      sXp.querySelectorAll('.btn-equip-unlocked-badge').forEach(other => {
+        const isThis = other.dataset.equipBadge === bid;
+        other.textContent = isThis ? '✓ EQUIPPED' : 'EQUIP';
+        other.classList.toggle('cyan', isThis);
+        other.classList.toggle('gold', !isThis);
+        other.disabled = isThis;
+      });
+      showToast(`Equipped Badge: ${ach.icon} ${ach.name}!`);
+    });
+  });
+  setTimeout(() => {
+    const fill = $('standings-xp-fill');
+    if (fill) fill.style.width = `${xpSummary.after.pct}%`;
+  }, 120);
+  if (lvUp || prestigeUp || xpSummary.newAchievements.length > 0) {
+    setTimeout(() => sfx.levelUp(), 260);
+  }
+}
+
+function awardOnlineMatchXp(snap) {
+  if (!snap || snap.phase !== 'matchEnd') return null;
+  if (state.online.xpAwarded) return state.online.lastXpSummary || null;
+
+  const ranked = Array.isArray(snap.ranked) ? snap.ranked : [];
+  const n = normalizePlayerCount(snap.seats?.length || ranked.length || 4);
+  const myPlaceIdx = Math.max(0, ranked.findIndex(r => r.seatIdx === snap.mySeat));
+  const totalRounds = Number(snap.totalRounds) || 3;
+
+  // All-human Private Rooms award Super Hard (2.0x) XP so full-friend tables are never penalized vs bot rooms; rooms with any bot use that room's bot difficulty
+  const hasBots = Array.isArray(snap.seats) && snap.seats.some(s => s.isBot);
+  const effDiff = hasBots ? (snap.settings?.botDiff || 'medium') : 'super';
+  const dMult = XP_DIFF_MULT[effDiff] ?? 1.0;
+  const rMult = XP_ROUND_MULT[totalRounds] ?? 1.0;
+
+  settings.ledger.matches++;
+  const d = hasBots ? settings.ledger.byDiff[effDiff] : null;
+  if (d) d.m++;
+
+  let streakProtected = false;
+  if (myPlaceIdx === 0) {
+    settings.ledger.wins++;
+    settings.ledger.top2 = (settings.ledger.top2 || 0) + 1;
+    settings.ledger.curStreak++;
+    settings.ledger.bestStreak = Math.max(settings.ledger.bestStreak, settings.ledger.curStreak);
+    if (d) d.w++;
+  } else if (myPlaceIdx === 1) {
+    settings.ledger.secondPlace = (settings.ledger.secondPlace || 0) + 1;
+    settings.ledger.top2 = (settings.ledger.top2 || 0) + 1;
+    streakProtected = (settings.ledger.curStreak || 0) > 0;
+  } else {
+    settings.ledger.curStreak = 0;
+  }
+
+  const isPerfectGame = totalRounds >= 3 && (state.online.tycoonRounds || 0) === totalRounds && myPlaceIdx === 0;
+  if (isPerfectGame) settings.ledger.perfectGames = (settings.ledger.perfectGames || 0) + 1;
+
+  const baseXp = getBaseXpForPlace(myPlaceIdx, n);
+  const perfectMult = isPerfectGame ? 1.25 : 1.0;
+  const placeXp = Math.max(0, Math.round(baseXp * dMult * rMult * perfectMult));
+
+  const mb = state.matchBonuses || emptyMatchBonuses();
+  const bonusItems = buildSkillBonusItems(mb);
+  const skillBonusXp = bonusItems.reduce((sum, b) => sum + b.xp, 0);
+
+  const newAchievements = evaluateAchievements(settings);
+  const achBonusXp = newAchievements.reduce((sum, a) => sum + a.xp, 0);
+
+  // Guaranteed non-negative XP delta — zero XP loss possible
+  const deltaXp = Math.max(0, placeXp + skillBonusXp + achBonusXp);
+  const prevXp = settings.profile?.xp || 0;
+  const before = getLevelInfo(prevXp);
+  const nextXp = Math.max(prevXp, prevXp + deltaXp);
+  const after = getLevelInfo(nextXp);
+  settings.profile.xp = nextXp;
+  settings.profile.bestLevel = Math.max(settings.profile.bestLevel || 1, after.level);
+
+  const xpSummary = {
+    myPlaceIdx, playerCount: n, baseXp, dMult, rMult, perfectMult, isPerfectGame, streakProtected,
+    diffLabel: hasBots ? `${effDiff.toUpperCase()} BOTS (${dMult}x)` : `ALL HUMANS (${dMult}x)`,
+    totalRounds, placeXp, bonusItems, skillBonusXp, newAchievements, achBonusXp,
+    deltaXp, before, after, actualDelta: Math.max(0, nextXp - prevXp)
+  };
+
+  state.online.xpAwarded = true;
+  state.online.lastXpSummary = xpSummary;
+  persistSettings();
+  renderXPUI();
+  syncDifficultyUI();
+  renderBackUI();
+  return xpSummary;
+}
+
 function finishRound() {
   state.phase = 'roundEnd';
   state.fastFwd = false;
@@ -665,38 +896,32 @@ function finishRound() {
       }
     }
 
-    const baseXp = XP_BASE_BY_PLACE[myPlaceIdx] ?? 20;
+    const baseXp = getBaseXpForPlace(myPlaceIdx, n);
     const dMult = XP_DIFF_MULT[state.difficulty] ?? 1.0;
     const rMult = XP_ROUND_MULT[state.totalRounds] ?? 1.0;
     const perfectMult = isPerfectGame ? 1.25 : 1.0;
-    const placeXp = Math.round(baseXp * dMult * rMult * perfectMult);
+    const placeXp = Math.max(0, Math.round(baseXp * dMult * rMult * perfectMult));
 
     const mb = state.matchBonuses || emptyMatchBonuses();
-    const bonusItems = [];
-    if (mb.snipes > 0) bonusItems.push({ icon: '♠', label: mb.snipes > 1 ? `3♠ Snipe ×${mb.snipes}` : '3♠ Snipe', xp: mb.snipes * XP_PLAY_BONUS.snipe });
-    if (mb.revolutions > 0) bonusItems.push({ icon: '⟲', label: mb.revolutions > 1 ? `Revolution ×${mb.revolutions}` : 'Revolution', xp: mb.revolutions * XP_PLAY_BONUS.revolution });
-    if (mb.stops8 > 0) {
-      const cnt = Math.min(mb.stops8, XP_PLAY_BONUS.stop8MaxCount);
-      bonusItems.push({ icon: '✋', label: cnt > 1 ? `8-Stop ×${cnt}` : '8-Stop', xp: cnt * XP_PLAY_BONUS.stop8 });
-    }
-    if (mb.bankrupts > 0) bonusItems.push({ icon: '💥', label: mb.bankrupts > 1 ? `Bankruptcy ×${mb.bankrupts}` : 'Bankruptcy', xp: mb.bankrupts * XP_PLAY_BONUS.bankrupt });
-    if (mb.comebacks > 0) bonusItems.push({ icon: '🦅', label: mb.comebacks > 1 ? `Beggar→Tycoon ×${mb.comebacks}` : 'Beggar→Tycoon', xp: mb.comebacks * XP_PLAY_BONUS.comeback });
+    const bonusItems = buildSkillBonusItems(mb);
     const skillBonusXp = bonusItems.reduce((sum, b) => sum + b.xp, 0);
 
     const newAchievements = evaluateAchievements(settings);
     const achBonusXp = newAchievements.reduce((sum, a) => sum + a.xp, 0);
 
-    const deltaXp = placeXp + skillBonusXp + achBonusXp;
+    const deltaXp = Math.max(0, placeXp + skillBonusXp + achBonusXp);
     const prevXp = settings.profile?.xp || 0;
     const before = getLevelInfo(prevXp);
-    const nextXp = Math.max(0, prevXp + deltaXp);
+    const nextXp = Math.max(prevXp, prevXp + deltaXp);
     const after = getLevelInfo(nextXp);
     settings.profile.xp = nextXp;
     settings.profile.bestLevel = Math.max(settings.profile.bestLevel || 1, after.level);
     xpSummary = {
-      myPlaceIdx, baseXp, dMult, rMult, perfectMult, isPerfectGame, streakProtected,
+      myPlaceIdx, playerCount: n, baseXp, dMult, rMult, perfectMult, isPerfectGame, streakProtected,
+      diffLabel: `${state.difficulty.toUpperCase()} (${dMult}x)`,
+      totalRounds: state.totalRounds,
       placeXp, bonusItems, skillBonusXp, newAchievements, achBonusXp,
-      deltaXp, before, after, actualDelta: nextXp - prevXp
+      deltaXp, before, after, actualDelta: Math.max(0, nextXp - prevXp)
     };
 
     clearLiveState();
@@ -750,142 +975,9 @@ function finishRound() {
     </div>`;
   }).join('');
 
-  if (sXp) {
-    if (isFinal && xpSummary) {
-      const places = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
-      const lvUp = xpSummary.after.level > xpSummary.before.level;
-      const prestigeUp = xpSummary.after.prestige > xpSummary.before.prestige;
-      const unlockedExpertNow = xpSummary.before.level < 10 && xpSummary.after.level >= 10 && !settings.profile?.devExpertUnlocked;
-      const diamondSvg = `<svg class="diamond-gem-svg" viewBox="0 0 24 20" aria-hidden="true">
-        <polygon points="6,1 18,1 23,7 12,19 1,7" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1"/>
-        <polygon points="6,1 12,7 1,7" fill="#e0f2fe"/>
-        <polygon points="18,1 23,7 12,7" fill="#bae6fd"/>
-        <polygon points="6,1 18,1 12,7" fill="#ffffff"/>
-        <polygon points="1,7 12,7 12,19" fill="#0284c7" opacity="0.55"/>
-      </svg>`;
-      const perfectBannerHTML = xpSummary.isPerfectGame ? `<div class="perfect-game-banner">
-        <span class="diamond-sparkle s1"></span><span class="diamond-sparkle s2"></span>
-        <span class="diamond-sparkle s3"></span><span class="diamond-sparkle s4"></span>
-        <div class="diamond-row">
-          ${diamondSvg}
-          <span class="diamond-title-text">PERFECT GAME!</span>
-          <span class="diamond-xp-pill">1.25× XP</span>
-          ${diamondSvg}
-        </div>
-        <div class="diamond-sub-text">SWEPT TYCOON ALL ${state.totalRounds}/${state.totalRounds} ROUNDS</div>
-      </div>` : '';
-
-      let ladderBannerHTML = '';
-      if (ladderOutcome) {
-        const lo = ladderOutcome;
-        const isWinEnd = lo.status === 'cleared' || lo.status === 'secret_reveal' || lo.status === 'apex_crown';
-        const isLost = lo.status === 'lost';
-        const bCls = isWinEnd ? 'win' : (isLost ? 'loss' : 'live');
-        const headline = lo.status === 'apex_crown'
-          ? '👑 APEX CARD SHARKS CONQUERED!'
-          : lo.status === 'secret_reveal'
-            ? '★ TIER 10 CLEARED — SECRET CHALLENGER!'
-            : lo.status === 'cleared'
-              ? `★ TIER ${lo.tier} CLEARED!${lo.tier < 10 ? ` TIER ${lo.tier + 1} UNLOCKED` : ''}`
-              : isLost
-                ? (lo.bestOf === 1 ? `DEFEATED ON TIER ${lo.tier}` : `SERIES LOST (${lo.wins}–${lo.losses}) ON TIER ${lo.tier}`)
-                : `SERIES ${lo.wins}–${lo.losses} • FIRST TO ${lo.winsNeeded}`;
-        const pipsHTML = lo.bestOf > 1
-          ? `<div style="display:flex;gap:4px;justify-content:center;margin-top:4px;">${Array.from({ length: lo.bestOf }).map((_, i) => `<span class="ladder-pip ${i < lo.wins ? 'w' : (i < lo.wins + lo.losses ? 'l' : '')}"></span>`).join('')}</div>`
-          : '';
-        ladderBannerHTML = `<div class="ladder-series-banner ${bCls}">
-          <div style="font-size:12px;font-weight:900;letter-spacing:0.08em;">${headline}</div>
-          ${pipsHTML}
-        </div>`;
-      }
-
-      const achUnlockHTML = xpSummary.newAchievements.map(ach => {
-        const eq = settings.profile?.equippedBadge === ach.id;
-        return `<div class="ach-unlock-banner rarity-${ach.rarity}">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-            <div class="ach-unlock-icon rarity-${ach.rarity}">${ach.icon}</div>
-            <div style="min-width:0;text-align:left;">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <span style="font-size:9.5px;font-weight:900;letter-spacing:0.12em;color:#fef08a;">★ ACHIEVEMENT &amp; BADGE UNLOCKED</span>
-                <span class="ach-xp-pill">+${ach.xp} XP</span>
-              </div>
-              <div style="font-size:13.5px;font-weight:800;color:#fff;">${ach.name}</div>
-              <div style="font-size:10px;color:var(--muted);">${ach.desc}</div>
-            </div>
-          </div>
-          <button type="button" class="lux-btn ${eq ? 'cyan' : 'gold'} btn-equip-unlocked-badge" data-equip-badge="${ach.id}" style="padding:5px 10px;font-size:10px;flex-shrink:0;" ${eq ? 'disabled' : ''}>${eq ? '✓ EQUIPPED' : 'EQUIP'}</button>
-        </div>`;
-      }).join('');
-
-      const runnerUpBannerHTML = xpSummary.myPlaceIdx === 1
-        ? `<div class="runner-up-callout">
-            <span>🥈 <strong>SILVER RUNNER-UP</strong> — +${xpSummary.placeXp} Place XP</span>
-            ${xpSummary.streakProtected ? `<span class="streak-shield-pill">🛡 STREAK HELD (${settings.ledger.curStreak})</span>` : ''}
-          </div>`
-        : '';
-
-      const bonusChipsHTML = xpSummary.bonusItems.length > 0
-        ? `<div class="xp-bonus-chips">${xpSummary.bonusItems.map(b => `<span class="xp-bonus-chip">${b.icon} ${b.label} <strong>+${b.xp}</strong></span>`).join('')}</div>`
-        : '';
-
-      const nextLabel = xpSummary.after.isMax
-        ? `${xpSummary.after.currentXp} / ${xpSummary.after.neededXp} XP to Prestige ★${xpSummary.after.prestige + 1}`
-        : `${xpSummary.after.currentXp} / ${xpSummary.after.neededXp} XP to LV ${xpSummary.after.level + 1}`;
-      const startPct = (lvUp || prestigeUp) ? 0 : xpSummary.before.pct;
-
-      sXp.style.display = 'block';
-      sXp.innerHTML = `${ladderBannerHTML}${perfectBannerHTML}${achUnlockHTML}<div class="standings-xp-box">
-        ${runnerUpBannerHTML}
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span class="xp-lv-pill ${xpSummary.after.isMax ? 'max-prestige' : ''}">${xpSummary.after.badgeLabel}</span>
-            <span style="font-size:10.5px;font-weight:700;color:${xpSummary.after.rank.color};">${xpSummary.after.rank.icon} ${xpSummary.after.rank.title}</span>
-            <span style="font-size:10.5px;color:var(--muted);">• ${places[xpSummary.myPlaceIdx]} • ${state.difficulty.toUpperCase()} (${xpSummary.dMult}x) • ${state.totalRounds}R (${xpSummary.rMult}x)${xpSummary.isPerfectGame ? ' • <span style="color:#7dd3fc;font-weight:700;">◆ 1.25x</span>' : ''}</span>
-          </div>
-          <strong style="font-size:13.5px;color:#34d399;">+${xpSummary.actualDelta} XP</strong>
-        </div>
-        ${bonusChipsHTML}
-        <div class="xp-bar-track"><div id="standings-xp-fill" class="xp-bar-fill ${xpSummary.after.isMax ? 'prestige' : ''}" style="width:${startPct}%;"></div></div>
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted);">
-          <span>${nextLabel}</span>
-          <span>Total: ${settings.profile.xp.toLocaleString()} XP</span>
-        </div>
-        ${lvUp ? `<div class="level-up-banner">★ LEVEL UP! REACHED LEVEL ${xpSummary.after.level} — ${xpSummary.after.rank.title.toUpperCase()}${unlockedExpertNow ? ' • EXPERT AI UNLOCKED!' : ''} ★</div>` : ''}
-        ${prestigeUp ? `<div class="level-up-banner prestige">★ PRESTIGE STAR EARNED! SOVEREIGN ★${xpSummary.after.prestige} ★</div>` : ''}
-      </div>`;
-
-      sXp.querySelectorAll('.btn-equip-unlocked-badge').forEach(btn => {
-        btn.addEventListener('click', () => {
-          sfx.unlock(); sfx.click();
-          const bid = btn.dataset.equipBadge;
-          const ach = getAchievementById(bid);
-          if (!ach) return;
-          settings.profile.equippedBadge = bid;
-          persistSettings();
-          renderXPUI();
-          if (state.players.length) renderTable();
-          sXp.querySelectorAll('.btn-equip-unlocked-badge').forEach(other => {
-            const isThis = other.dataset.equipBadge === bid;
-            other.textContent = isThis ? '✓ EQUIPPED' : 'EQUIP';
-            other.classList.toggle('cyan', isThis);
-            other.classList.toggle('gold', !isThis);
-            other.disabled = isThis;
-          });
-          showToast(`Equipped Badge: ${ach.icon} ${ach.name}!`);
-        });
-      });
-      setTimeout(() => {
-        const fill = $('standings-xp-fill');
-        if (fill) fill.style.width = `${xpSummary.after.pct}%`;
-      }, 120);
-      if (lvUp || prestigeUp || xpSummary.newAchievements.length > 0) {
-        setTimeout(() => sfx.levelUp(), 260);
-      }
-    } else {
-      sXp.style.display = 'none';
-      sXp.innerHTML = '';
-    }
-  }
+  renderStandingsXpBox(sXp, isFinal ? xpSummary : null, { ladderOutcome });
+  const sReact = $('standings-react-bar');
+  if (sReact) sReact.style.display = 'none';
 
   let pendingUnlockBack = (isFinal && ladderOutcome && ladderOutcome.newlyUnlockedBack) ? ladderOutcome.newlyUnlockedBack : null;
   const withUnlockPopup = (nextFn) => {
@@ -1308,10 +1400,10 @@ function renderOnlineStandingsModal(snap) {
       </div>`;
     }).join('');
   }
-  if (sXp) {
-    sXp.style.display = 'none';
-    sXp.innerHTML = '';
-  }
+  const xpSummary = isFinal ? awardOnlineMatchXp(snap) : null;
+  renderStandingsXpBox(sXp, xpSummary);
+  const sReact = $('standings-react-bar');
+  if (sReact) sReact.style.display = 'flex';
 
   const nb = $('btn-standings-next'), mb = $('btn-standings-menu'), cb = $('btn-close-standings');
   const myVoted = Array.isArray(snap.nextRoundVotes) && snap.nextRoundVotes.includes(snap.mySeat);
@@ -1371,6 +1463,7 @@ function applyOnlineRoomState(snap) {
   const mySeat = snap.mySeat;
   const totalSeats = snap.seats?.length || 4;
   const prevPhase = state.online.lastSnapshot?.phase;
+  const prevRolesBefore = state.online.lastSnapshot?.prevRoles;
   state.online.active = true;
   state.online.actionPending = false;
   state.online.roomCode = snap.code;
@@ -1380,6 +1473,12 @@ function applyOnlineRoomState(snap) {
   state.online.lastSnapshot = snap;
 
   if (snap.phase === 'lobby') {
+    const returningFromMatch = prevPhase && prevPhase !== 'lobby';
+    state.online.xpAwarded = false;
+    state.online.lastXpSummary = null;
+    state.online.tycoonRounds = 0;
+    state.online.countedRound = 0;
+    state.matchBonuses = emptyMatchBonuses();
     stopMoneyFountain();
     stopOnlineTimerTick();
     setRevolution(false);
@@ -1392,7 +1491,33 @@ function applyOnlineRoomState(snap) {
     setPrivateRoomBanner('');
     renderPrivateLobby(snap);
     openModal('modal-private-room', { skipNav: true });
+    if (returningFromMatch) syncOnlineProfile();
     return;
+  }
+
+  // Starting a brand-new online match from lobby: reset per-match XP/bonus trackers
+  if (prevPhase === 'lobby' || !prevPhase) {
+    state.online.xpAwarded = false;
+    state.online.lastXpSummary = null;
+    state.online.tycoonRounds = 0;
+    state.online.countedRound = 0;
+    state.matchBonuses = emptyMatchBonuses();
+  }
+
+  // Track per-round roles & Beggar->Tycoon comeback once per completed online round
+  if ((snap.phase === 'roundEnd' || snap.phase === 'matchEnd') && snap.round && state.online.countedRound !== snap.round) {
+    state.online.countedRound = snap.round;
+    const myRow = Array.isArray(snap.ranked) ? snap.ranked.find(r => r.seatIdx === mySeat) : null;
+    const myRole = myRow?.role;
+    if (myRole && settings.ledger[myRole] !== undefined) settings.ledger[myRole]++;
+    if (myRole === 'tycoon') state.online.tycoonRounds = (state.online.tycoonRounds || 0) + 1;
+    const prevRole = Array.isArray(prevRolesBefore) ? prevRolesBefore[mySeat] : null;
+    if (snap.round > 1 && prevRole === 'beggar' && myRole === 'tycoon') {
+      settings.ledger.comebacks = (settings.ledger.comebacks || 0) + 1;
+      if (!state.matchBonuses) state.matchBonuses = emptyMatchBonuses();
+      state.matchBonuses.comebacks++;
+    }
+    persistSettings();
   }
 
   // Active match phases: exchange | play | roundEnd | matchEnd
@@ -1482,6 +1607,7 @@ function handleOnlineGameEvent(ev) {
   const mySeat = state.online.mySeat;
   const totalSeats = state.players.length || state.online.lastSnapshot?.seats?.length || 4;
   const localSeat = typeof ev.seatIdx === 'number' ? toLocalSeat(ev.seatIdx, mySeat, totalSeats) : null;
+  if (!state.matchBonuses) state.matchBonuses = emptyMatchBonuses();
   switch (ev.kind) {
     case 'play':
       sfx.card();
@@ -1494,21 +1620,47 @@ function handleOnlineGameEvent(ev) {
     case 'speech':
       if (ev.sfx && typeof sfx[ev.sfx] === 'function') sfx[ev.sfx]();
       if (localSeat !== null && ev.text) showSpeech(localSeat, ev.text);
+      if (localSeat === 0) {
+        if (ev.sfx === 'snipe') {
+          settings.ledger.snipes = (settings.ledger.snipes || 0) + 1;
+          state.matchBonuses.snipes++;
+        } else if (ev.text === '8-STOP!') {
+          settings.ledger.stops8 = (settings.ledger.stops8 || 0) + 1;
+          state.matchBonuses.stops8++;
+        }
+      }
       break;
     case 'revolution':
       sfx.rev();
       showRevolutionBanner(!!ev.on);
+      if (localSeat === 0) {
+        settings.ledger.revolutions = (settings.ledger.revolutions || 0) + 1;
+        state.matchBonuses.revolutions++;
+      }
       break;
     case 'bankrupt':
       sfx.bankrupt();
       if (localSeat !== null) showSpeech(localSeat, 'BANKRUPT!');
       if (ev.text) showToast(ev.text, 2600);
+      if (localSeat === 0) {
+        settings.ledger.bankruptSuffered = (settings.ledger.bankruptSuffered || 0) + 1;
+      } else if (typeof ev.bySeatIdx === 'number' && ev.bySeatIdx === mySeat) {
+        settings.ledger.bankruptCaused = (settings.ledger.bankruptCaused || 0) + 1;
+        state.matchBonuses.bankrupts++;
+      }
       break;
     case 'foul':
       sfx.bankrupt();
       if (localSeat !== null) showSpeech(localSeat, 'FOUL FINISH!');
       if (ev.text) showToast(ev.text, 2600);
       break;
+    case 'reaction': {
+      const rx = getTableReactionById(ev.reactionId);
+      if (rx && localSeat !== null) {
+        triggerTableReactionVisual(localSeat, rx, ev.name || state.players[localSeat]?.name);
+      }
+      break;
+    }
     case 'round_start':
       sfx.card();
       if (ev.text) showToast(ev.text, 2400);
@@ -1520,6 +1672,130 @@ function handleOnlineGameEvent(ev) {
     default:
       break;
   }
+}
+
+/* ==================== 1-TAP TABLE REACTIONS ==================== */
+const reactionExprTimers = new Map();
+let lastLocalReactionAt = 0;
+const LOCAL_REACTION_COOLDOWN_MS = 1600;
+
+function closeReactionTray() {
+  const tray = $('react-tray');
+  const btn = $('btn-react-toggle');
+  if (tray) tray.classList.remove('open');
+  if (btn) {
+    btn.classList.remove('active');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function toggleReactionTray() {
+  const tray = $('react-tray');
+  const btn = $('btn-react-toggle');
+  if (!tray || !btn) return;
+  const nextOpen = !tray.classList.contains('open');
+  tray.classList.toggle('open', nextOpen);
+  btn.classList.toggle('active', nextOpen);
+  btn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+}
+
+function triggerTableReactionVisual(localSeat, rx, senderName = '') {
+  if (!rx) return;
+  sfx.react();
+  if (!state.reactionExprs) state.reactionExprs = {};
+  const prevTimer = reactionExprTimers.get(localSeat);
+  if (prevTimer) clearTimeout(prevTimer);
+
+  state.reactionExprs[localSeat] = { expr: rx.expr, until: Date.now() + 2800 };
+  showReactionBubble(localSeat, rx.emoji, rx.label, 2600);
+
+  if (localSeat === 0) {
+    renderPlayerAvatarSlots();
+  } else if (state.players.length) {
+    renderTable();
+  }
+
+  const stModal = $('modal-standings');
+  if (stModal && stModal.classList.contains('open')) {
+    const who = senderName || state.players[localSeat]?.name || 'Player';
+    showToast(`${who}: ${rx.emoji} ${rx.label}`, 2200);
+  }
+
+  const tId = setTimeout(() => {
+    reactionExprTimers.delete(localSeat);
+    if (state.reactionExprs && state.reactionExprs[localSeat] && state.reactionExprs[localSeat].until <= Date.now()) {
+      delete state.reactionExprs[localSeat];
+      if (localSeat === 0) renderPlayerAvatarSlots();
+      else if (state.players.length) renderTable();
+    }
+  }, 2850);
+  reactionExprTimers.set(localSeat, tId);
+}
+
+function sendLocalReaction(reactionId) {
+  const rx = getTableReactionById(reactionId);
+  if (!rx) return;
+  const now = Date.now();
+  if (now - lastLocalReactionAt < LOCAL_REACTION_COOLDOWN_MS) return;
+  lastLocalReactionAt = now;
+  closeReactionTray();
+  sfx.unlock();
+
+  if (state.online && state.online.active) {
+    const ok = sendTableReaction(rx.id);
+    if (!ok) showToast('Reconnecting — reaction not sent');
+  } else {
+    triggerTableReactionVisual(0, rx, state.players[0]?.name || settings.names[0] || 'YOU');
+  }
+}
+
+function initTableReactionsUI() {
+  const tray = $('react-tray');
+  const stBar = $('standings-react-bar');
+  const btnHtml = TABLE_REACTIONS.map(r => `
+    <button type="button" class="react-chip" data-react-id="${r.id}" title="${escapeHtml(r.label)}">
+      <span class="react-emoji" aria-hidden="true">${r.emoji}</span>
+      <span class="react-label">${escapeHtml(r.label)}</span>
+    </button>
+  `).join('');
+
+  if (tray) {
+    tray.innerHTML = btnHtml;
+    tray.querySelectorAll('[data-react-id]').forEach(b => {
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sendLocalReaction(b.dataset.reactId);
+      });
+    });
+  }
+  if (stBar) {
+    stBar.innerHTML = TABLE_REACTIONS.map(r => `
+      <button type="button" class="react-chip mini" data-react-id="${r.id}" title="${escapeHtml(r.label)}">
+        <span aria-hidden="true">${r.emoji}</span>
+        <span>${escapeHtml(r.label)}</span>
+      </button>
+    `).join('');
+    stBar.querySelectorAll('[data-react-id]').forEach(b => {
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sendLocalReaction(b.dataset.reactId);
+      });
+    });
+  }
+
+  on('btn-react-toggle', 'click', (e) => {
+    e.stopPropagation();
+    sfx.unlock();
+    sfx.click();
+    toggleReactionTray();
+  });
+
+  document.addEventListener('click', (e) => {
+    const t = $('react-tray');
+    if (!t || !t.classList.contains('open')) return;
+    if (t.contains(e.target) || e.target?.closest?.('#btn-react-toggle')) return;
+    closeReactionTray();
+  });
 }
 
 /* ==================== SAFE ISOLATED INITIALIZATION ==================== */
@@ -1544,6 +1820,7 @@ function initApp() {
     renderXPUI();
     renderPlayerAvatarSlots();
     syncDifficultyUI();
+    initTableReactionsUI();
     checkLiveState();
     navInit();
     setOptionsTab('character');
@@ -1683,6 +1960,11 @@ function initApp() {
     });
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
+      const rTray = $('react-tray');
+      if (rTray && rTray.classList.contains('open')) {
+        closeReactionTray();
+        return;
+      }
       const openDismissible = getOpenDismissibleModals();
       if (openDismissible.length > 0) {
         const topId = openDismissible[openDismissible.length - 1];

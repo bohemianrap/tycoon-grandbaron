@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/themes.css?v=28" />
-<link rel="stylesheet" href="./css/main.css?v=28" />
+<link rel="stylesheet" href="./css/themes.css?v=29" />
+<link rel="stylesheet" href="./css/main.css?v=29" />
 </head>
 <body class="mode-title" data-theme="emerald" data-felt="emerald">
 
@@ -165,7 +165,7 @@
           <button id="btn-title-rules" type="button" class="rules-pill-btn">? How to Play</button>
           <button id="btn-title-tutorials" type="button" class="rules-pill-btn accent">▶ Tutorials</button>
         </div>
-        <div id="build-stamp" class="build-stamp">Build #28</div>
+        <div id="build-stamp" class="build-stamp">Build #29</div>
       </footer>
     </div>
   </section>
@@ -517,6 +517,8 @@
     </div>
 
     <div class="player-bar">
+      <div class="speech-toast sp-0 self-speech"></div>
+      <div id="react-tray" class="react-tray" role="menu" aria-label="Table Reactions"></div>
       <div class="player-meta">
         <div class="player-badge">
           <span id="p-avatar" class="p-avatar-slot"></span>
@@ -528,6 +530,7 @@
           <span id="p-pass-flag" style="display:none;font-size:9px;background:#dc2626;color:#fff;padding:1px 5px;border-radius:3px;">PASS</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button id="btn-react-toggle" type="button" class="react-toggle-btn" title="1-Tap Table Reactions" aria-label="Table Reactions" aria-expanded="false">💬</button>
           <button id="hud-room-chip" type="button" class="hud-room-chip" style="display:none;" title="Tap to copy room code">🔑 ------</button>
           <button id="btn-fast-fwd" type="button" class="lux-btn cyan" style="display:none;padding:3px 9px;font-size:10px;">⏩ FAST FORWARD</button>
           <button id="btn-edit-names" type="button" style="background:none;border:none;color:var(--muted);font-size:10px;font-weight:700;text-decoration:underline;">EDIT NAMES</button>
@@ -582,6 +585,7 @@
     <div id="standings-list" style="display:flex;flex-direction:column;gap:7px;"></div>
     <div id="standings-xp" style="display:none;"></div>
     <div id="standings-badges" style="display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:10px;"></div>
+    <div id="standings-react-bar" class="standings-react-bar" style="display:none;" aria-label="Quick Table Reactions"></div>
     <div style="display:flex;justify-content:center;gap:8px;margin-top:16px;">
       <button id="btn-standings-next" type="button" class="lux-btn gold" style="padding:10px 24px;font-size:14px;">NEXT ROUND ▶</button>
       <button id="btn-standings-menu" type="button" class="lux-btn" style="display:none;padding:10px 18px;">TITLE</button>
@@ -914,6 +918,6 @@
   </div>
 </div>
 
-<script type="module" src="./js/main.js?v=28"></script>
+<script type="module" src="./js/main.js?v=29"></script>
 </body>
 </html>

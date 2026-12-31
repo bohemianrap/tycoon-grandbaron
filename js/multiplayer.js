@@ -337,6 +337,10 @@ export function sendBackToLobby() {
   sendRaw({ type: 'back_to_lobby' });
 }
 
+export function sendTableReaction(reactionId) {
+  return sendRaw({ type: 'send_reaction', reactionId });
+}
+
 export function leavePrivateRoom() {
   const code = activeRoomCode;
   intentionalClose = true;

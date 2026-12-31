@@ -256,6 +256,36 @@ export const PUN_NAMES = [
 
 /* XP, LEVELING, PRESTIGE & ACHIEVEMENT CONSTANTS */
 export const XP_BASE_BY_PLACE = [120, 80, 40, 20, 15, 10];
+export const XP_BASE_BY_SEATS = {
+  3: [100, 60, 25],
+  4: [120, 80, 40, 20],
+  5: [135, 95, 60, 35, 20],
+  6: [150, 110, 80, 50, 30, 20]
+};
+
+export function getBaseXpForPlace(placeIdx, playerCount = 4) {
+  const n = normalizePlayerCount(playerCount);
+  const table = XP_BASE_BY_SEATS[n] || XP_BASE_BY_SEATS[4];
+  const idx = Math.max(0, Math.min(table.length - 1, Math.floor(Number(placeIdx) || 0)));
+  return Math.max(0, table[idx] ?? 20);
+}
+
+/* 8 CURATED 1-TAP TABLE REACTIONS (SHARED BY CLIENT & MULTIPLAYER WORKER) */
+export const TABLE_REACTIONS = [
+  { id: 'nice',   emoji: '👏', label: 'Nice play!',    expr: 'grin'   },
+  { id: 'watch',  emoji: '😏', label: 'Watch this...', expr: 'smirk'  },
+  { id: 'letsgo', emoji: '🔥', label: "Let's go!",     expr: 'fierce' },
+  { id: 'sniped', emoji: '🎯', label: 'Sniped!',       expr: 'smirk'  },
+  { id: 'uhoh',   emoji: '😅', label: 'Uh oh...',      expr: 'sweat'  },
+  { id: 'brutal', emoji: '💀', label: 'Brutal!',       expr: 'sweat'  },
+  { id: 'hmm',    emoji: '🤔', label: 'Hmm...',        expr: 'smirk'  },
+  { id: 'gg',     emoji: '🏆', label: 'GG!',           expr: 'grin'   }
+];
+
+export function getTableReactionById(id) {
+  return TABLE_REACTIONS.find(r => r.id === id) || null;
+}
+
 export const XP_DIFF_MULT = { easy: 0.75, medium: 1.0, hard: 1.4, super: 2.0, expert: 2.6 };
 export const XP_ROUND_MULT = { 1: 0.5, 3: 1.0, 5: 1.4 };
 export const XP_PLAY_BONUS = {
