@@ -86,8 +86,8 @@ body.mode-title #title-screen[data-title-view="home"] { padding-bottom: calc(8px
 
 .home-wrap {
   width: 100%; max-width: 480px; margin: auto;
-  display: flex; flex-direction: column; gap: 15px;
-  padding: 12px 4px 16px;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 8px 4px 12px;
 }
 .subview-wrap {
   width: 100%; max-width: 740px; margin: 0 auto;
@@ -150,7 +150,7 @@ body.mode-title #title-screen[data-title-view="home"] { padding-bottom: calc(8px
 .big-btn {
   position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 7px; min-height: 108px; padding: 14px 12px 12px;
+  gap: 6px; min-height: 96px; padding: 11px 12px 10px;
   border-radius: 18px; text-align: center;
   border: 2px solid rgba(255,255,255,0.16);
   color: var(--paper);
@@ -235,7 +235,7 @@ body.mode-title #title-screen[data-title-view="home"] { padding-bottom: calc(8px
 .big-btn.character-wide {
   grid-column: 1 / -1;
   flex-direction: row; justify-content: space-between; align-items: center;
-  min-height: 76px; padding: 11px 16px 11px 12px; gap: 13px; text-align: left;
+  min-height: 66px; padding: 8px 16px 8px 12px; gap: 13px; text-align: left;
   background: linear-gradient(135deg, rgba(245,197,66,0.14) 0%, var(--surface-alt) 42%, var(--surface) 100%);
   border-color: rgba(245,197,66,0.48);
   color: var(--paper);
@@ -398,8 +398,8 @@ body.mode-title #title-screen[data-title-view="home"] { padding-bottom: calc(8px
 .front-grid .front-pick, .back-grid .back-pick { max-width: none; width: 100%; }
 
 @media (max-width: 520px) {
-  .home-grid { gap: 14px; }
-  .big-btn { min-height: 118px; padding: 15px 10px 14px; border-radius: 16px; }
+  .home-grid { gap: 11px; }
+  .big-btn { min-height: 98px; padding: 11px 10px 10px; border-radius: 16px; }
   .rounds-grid { grid-template-columns: 1fr; }
   .opt-preview-bar { flex-direction: column; align-items: flex-start; }
   .opt-tab { font-size: 10px; padding: 7px 6px; letter-spacing: 0.05em; }
@@ -1934,7 +1934,7 @@ body.revolution .rev-pill { display: inline-flex; }
 .big-btn.private-wide {
   grid-column: 1 / -1;
   flex-direction: row; justify-content: space-between; align-items: center;
-  min-height: 70px; padding: 10px 16px 10px 14px; gap: 13px; text-align: left;
+  min-height: 60px; padding: 8px 16px 8px 14px; gap: 13px; text-align: left;
   background: linear-gradient(135deg, rgba(56,189,248,0.16) 0%, var(--surface-alt) 46%, var(--surface) 100%);
   border-color: rgba(56,189,248,0.52);
   color: var(--paper);
