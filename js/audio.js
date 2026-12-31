@@ -210,6 +210,40 @@ export class ParlourMusicEngine {
           // Bar 7 (A7)
           [81,3],0,0,[76,3],0,0,0,0
         ]
+      },
+
+      // 5. MIDNIGHT CHIPTUNE NOIR (Founder Exclusive) — 96 BPM Moody Detective Lounge in A Minor
+      noir_detective: {
+        bpm: 96, swing: 0.56,
+        // Am9 - Am(maj7) - Fmaj7 - E7b9 | Dm9 - Bm7b5 - E7#9 - Am9
+        chords: [
+          { walk:[45,48,50,51], pad:[57,60,64,71] }, // Am9
+          { walk:[52,50,48,47], pad:[57,60,63,68] }, // Am(maj7) / chromatic noir tension
+          { walk:[41,45,48,47], pad:[57,60,64,65] }, // Fmaj7
+          { walk:[40,44,47,52], pad:[56,59,62,65] }, // E7b9
+          { walk:[50,53,57,55], pad:[60,64,65,69] }, // Dm9
+          { walk:[47,50,53,52], pad:[57,59,62,65] }, // Bm7b5
+          { walk:[40,44,47,46], pad:[56,59,62,67] }, // E7#9
+          { walk:[45,48,52,47], pad:[57,60,64,71] }  // Am9 turnaround
+        ],
+        melody: [
+          // Bar 0 (Am9 — iconic noir motif)
+          [69,3],0,0,[72,1],[76,2],0,[75,2],0,
+          // Bar 1 (Am(maj7))
+          [72,3],0,0,[69,1],[68,3],0,0,0,
+          // Bar 2 (Fmaj7)
+          [69,2],0,[72,1],[77,2],0,[76,2],[72,1],0,
+          // Bar 3 (E7b9)
+          [71,3],0,0,[68,1],[76,3],0,0,0,
+          // Bar 4 (Dm9 — smoky B-section climb)
+          [77,2],0,[76,1],[74,2],0,[72,2],[69,1],0,
+          // Bar 5 (Bm7b5)
+          [74,3],0,0,[71,1],[69,3],0,0,0,
+          // Bar 6 (E7#9)
+          0,[71,2],[74,1],[75,2],0,[76,2],[79,1],0,
+          // Bar 7 (Am9 resolve)
+          [76,4],0,0,0,[72,2],[71,2],0,0
+        ]
       }
     };
   }
@@ -657,6 +691,25 @@ export class ParlourMusicEngine {
       if (sub === 0 || sub === 4) this.snesDrum('kick', now, 0.17);
       if (sub === 2 || sub === 6) this.snesDrum('snare', now, 0.11);
       if (sub % 2 === 0) this.snesDrum('hat', now, 0.09);
+    } else if (this.track === 'noir_detective') {
+      // MIDNIGHT CHIPTUNE NOIR — Smoky SNES detective lounge with echo & walking bass
+      if (sub % 2 === 0) this.snesBass(this.m2f(chord.walk[sub / 2]), now, beat * 0.92, 0.25, 'upright');
+      // Rainy noir Rhodes chord swells on beat 1 and beat 3
+      if (sub === 0 || sub === 4) {
+        chord.pad.forEach(n => this.snesRhodes(this.m2f(n), now, beat * (sub === 0 ? 1.85 : 1.65), 0.072));
+      }
+      // Delicate chiptune harpsichord pulse on offbeats of bars 4-7
+      if (barIdx >= 4 && (sub === 2 || sub === 6)) {
+        this.snesHarpsi(this.m2f(chord.pad[sub === 2 ? 1 : 2] + 12), now, eighth * 0.75, 0.045);
+      }
+      // Smoky muted brass in A-section (bars 0-3), breathy sax in B-section (bars 4-7)
+      const mel = song.melody[s];
+      if (mel) this.snesLead(this.m2f(mel[0]), now, eighth * mel[1] * 0.96, 0.145, barIdx < 4 ? 'brass' : 'sax');
+      // Subtle detective groove: soft kick on 1, brushed ride pulse, crisp rim click on 4
+      if (sub === 0) this.snesDrum('kick', now, 0.13);
+      if (sub === 2 || sub === 6) this.snesDrum('brush', now, 0.11);
+      if (sub === 6) this.snesDrum('wood', now, 0.07);
+      if (sub === 4) this.snesDrum('hat', now, 0.065);
     } else {
       // GRAND SHOWDOWN — Dignified aristocratic parlor duel
       const arpNote = chord.arp[sub];

@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/themes.css?v=29" />
-<link rel="stylesheet" href="./css/main.css?v=29" />
+<link rel="stylesheet" href="./css/themes.css?v=30" />
+<link rel="stylesheet" href="./css/main.css?v=30" />
 </head>
 <body class="mode-title" data-theme="emerald" data-felt="emerald">
 
@@ -164,8 +164,9 @@
         <div class="home-pill-row">
           <button id="btn-title-rules" type="button" class="rules-pill-btn">? How to Play</button>
           <button id="btn-title-tutorials" type="button" class="rules-pill-btn accent">▶ Tutorials</button>
+          <button id="btn-title-founder" type="button" class="rules-pill-btn founder-pill">★ Founder Pack</button>
         </div>
-        <div id="build-stamp" class="build-stamp">Build #29</div>
+        <div id="build-stamp" class="build-stamp">Build #30</div>
       </footer>
     </div>
   </section>
@@ -420,7 +421,7 @@
               <span class="section-label">Parlour Music (BGM)</span>
               <span id="bgm-name-label" style="font-size:11px;color:var(--accent-hi);font-weight:700;">Old Saloon</span>
             </div>
-            <div class="grid-4" id="title-bgm"></div>
+            <div class="grid-3" id="title-bgm"></div>
             <div class="vol-row">
               <label for="title-bgm-vol">Music Vol</label>
               <input id="title-bgm-vol" class="vol-slider" type="range" min="0" max="100" step="5" value="60" aria-label="Music Volume" />
@@ -448,6 +449,14 @@
                 <button type="button" data-spd="relaxed" class="lux-btn spd-btn" style="padding:5px 9px;font-size:10px;">Relaxed</button>
               </div>
             </div>
+          </div>
+
+          <div class="opt-inline-row" style="margin-top:10px;border-color:rgba(192,132,252,0.4);">
+            <div>
+              <div class="section-label" style="font-size:10.5px;color:#e9d5ff;">★ Founder 1.5× XP Boost</div>
+              <div id="founder-xp-opt-desc" style="font-size:10.5px;color:var(--muted);margin-top:2px;">Toggleable 1.5× placement XP in Quick Play, Throne Run &amp; Private Rooms</div>
+            </div>
+            <button id="btn-title-founder-xp" type="button" class="lux-btn" style="padding:6px 12px;font-size:10.5px;">🔒 Founder ($1.99)</button>
           </div>
         </div>
       </div>
@@ -519,6 +528,7 @@
     <div class="player-bar">
       <div class="speech-toast sp-0 self-speech"></div>
       <div id="react-tray" class="react-tray" role="menu" aria-label="Table Reactions"></div>
+      <button id="hud-room-chip" type="button" class="hud-room-chip" style="display:none;" title="Tap to copy room code">Room ------</button>
       <div class="player-meta">
         <div class="player-badge">
           <span id="p-avatar" class="p-avatar-slot"></span>
@@ -531,7 +541,6 @@
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
           <button id="btn-react-toggle" type="button" class="react-toggle-btn" title="1-Tap Table Reactions" aria-label="Table Reactions" aria-expanded="false">💬</button>
-          <button id="hud-room-chip" type="button" class="hud-room-chip" style="display:none;" title="Tap to copy room code">🔑 ------</button>
           <button id="btn-fast-fwd" type="button" class="lux-btn cyan" style="display:none;padding:3px 9px;font-size:10px;">⏩ FAST FORWARD</button>
           <button id="btn-edit-names" type="button" style="background:none;border:none;color:var(--muted);font-size:10px;font-weight:700;text-decoration:underline;">EDIT NAMES</button>
         </div>
@@ -918,6 +927,90 @@
   </div>
 </div>
 
-<script type="module" src="./js/main.js?v=29"></script>
+<!-- FOUNDER SUPPORTER PACK ($1.99) MODAL -->
+<div id="modal-founder" class="lux-modal" role="dialog" aria-labelledby="founder-modal-title">
+  <div class="lux-modal-card founder-modal-card">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:9.5px;font-weight:900;letter-spacing:0.16em;color:#e9d5ff;">★ TYCOON ROYALE SUPPORTER</div>
+        <h3 id="founder-modal-title">Founder Supporter Pack</h3>
+      </div>
+      <button id="btn-close-founder" type="button" class="close-x">✕</button>
+    </div>
+
+    <div class="founder-hero-banner">
+      <div style="min-width:0;flex:1;">
+        <div id="founder-hero-status" style="font-size:12.5px;font-weight:900;color:#fff;">100% Ad-Free Passion Project • One-Time Unlock</div>
+        <div style="font-size:10.5px;color:#e2e8f0;margin-top:2px;">Purely cosmetic prestige + optional XP boost. Zero pay-to-win, 100% honest RNG forever.</div>
+      </div>
+      <span id="founder-price-pill" class="founder-price-tag">$1.99 ONE-TIME</span>
+    </div>
+
+    <div class="founder-perk-list">
+      <div class="founder-perk-item">
+        <span class="founder-perk-icon">✨</span>
+        <div>
+          <div class="founder-perk-title">6 Exclusive Animated Frames</div>
+          <div class="founder-perk-desc">Plasma Saber, Crimson Saber, Prismatic Holo, Lightning Surge, Ember Forge &amp; Midas Glint.</div>
+        </div>
+      </div>
+      <div class="founder-perk-item">
+        <span class="founder-perk-icon">🎨</span>
+        <div>
+          <div class="founder-perk-title">5 Special Outfit Finishes</div>
+          <div class="founder-perk-desc">Tie-Dye Swirl, Glow-in-the-Dark, Prismatic Holo, Vaporwave Ombré &amp; 24K Liquid Gold.</div>
+        </div>
+      </div>
+      <div class="founder-perk-item">
+        <span class="founder-perk-icon">🃏</span>
+        <div>
+          <div class="founder-perk-title">2 Founder Card Backs</div>
+          <div class="founder-perk-desc">Founder's Obsidian Seal &amp; Prismatic Foil Crown.</div>
+        </div>
+      </div>
+      <div class="founder-perk-item">
+        <span class="founder-perk-icon">🟢</span>
+        <div>
+          <div class="founder-perk-title">3 Exclusive Table Felts</div>
+          <div class="founder-perk-desc">Starlight Obsidian, Gilded Royal Purple &amp; Founder's Champagne Noir.</div>
+        </div>
+      </div>
+      <div class="founder-perk-item">
+        <span class="founder-perk-icon">🎵</span>
+        <div>
+          <div class="founder-perk-title">Bonus 5th SNES BGM Track</div>
+          <div class="founder-perk-desc">Midnight Chiptune Noir — smoky 96 BPM detective lounge with echo.</div>
+        </div>
+      </div>
+      <div class="founder-perk-item">
+        <span class="founder-perk-icon">★</span>
+        <div>
+          <div class="founder-perk-title">Prismatic Sovereign Identity</div>
+          <div class="founder-perk-desc">Equippable ★ FOUNDER badge + iridescent glow on your 1-tap table reactions!</div>
+        </div>
+      </div>
+      <div class="founder-perk-item" style="grid-column:1 / -1;">
+        <span class="founder-perk-icon">⚡</span>
+        <div>
+          <div class="founder-perk-title">Toggleable 1.5× XP Boost (All Modes)</div>
+          <div class="founder-perk-desc">Optional 1.5× placement XP across Quick Play, Throne Run &amp; Private Rooms — toggle ON or OFF anytime.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="founder-controls-bar">
+      <div id="founder-owned-actions" class="founder-owned-actions" style="display:none;">
+        <button id="btn-founder-equip-badge" type="button" class="lux-btn cyan" style="padding:7px 12px;font-size:11px;">★ Equip FOUNDER Badge</button>
+        <button id="btn-founder-modal-xp" type="button" class="lux-btn gold" style="padding:7px 12px;font-size:11px;">1.5× XP Boost: ON</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <button id="btn-dev-founder" type="button" class="lux-btn gold" style="padding:9px 14px;font-size:11.5px;flex:1;">DEV: Unlock Founder Pack ($1.99 Test)</button>
+        <button id="btn-ok-founder" type="button" class="lux-btn" style="padding:9px 16px;font-size:11.5px;">CLOSE</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./js/main.js?v=30"></script>
 </body>
 </html>

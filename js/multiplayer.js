@@ -1,7 +1,7 @@
 import {
   ONLINE_SERVER_STORAGE_KEY, DEFAULT_ONLINE_SERVER_URL, getLevelInfo
 } from './config.js';
-import { settings, getPlayerAvatar } from './state.js';
+import { settings, getPlayerAvatar, isFounderActive } from './state.js';
 
 const ROOM_CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
 const TOKEN_PREFIX = 'tycoon_gb_room_token_';
@@ -94,7 +94,8 @@ export function buildLocalProfilePayload() {
     avatar: getPlayerAvatar(),
     badgeId: settings.profile?.equippedBadge || null,
     level: lvInfo.level,
-    prestige: lvInfo.prestige || 0
+    prestige: lvInfo.prestige || 0,
+    isFounder: isFounderActive()
   };
 }
 

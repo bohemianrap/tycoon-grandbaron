@@ -77,12 +77,14 @@ function sanitizeProfile(raw, seatIdx) {
   const badgeId = (typeof src.badgeId === 'string' && VALID_BADGE_IDS.has(src.badgeId)) ? src.badgeId : null;
   const level = Math.max(1, Math.min(999, Math.floor(Number(src.level) || 1)));
   const prestige = Math.max(0, Math.min(99, Math.floor(Number(src.prestige) || 0)));
+  const isFounder = !!src.isFounder;
   return {
     name,
     avatar: sanitizeAvatarPayload(src.avatar),
     badgeId,
     level,
-    prestige
+    prestige,
+    isFounder
   };
 }
 
@@ -114,6 +116,7 @@ function emptySeat(seatIdx) {
     badgeId: null,
     level: 1,
     prestige: 0,
+    isFounder: false,
     ready: false,
     aiStyle: 'balanced',
     hand: [],
@@ -296,6 +299,7 @@ export class TycoonRoom extends DurableObject {
         badgeId: s.badgeId,
         level: s.level,
         prestige: s.prestige,
+        isFounder: !!s.isFounder,
         ready: s.ready,
         connected: s.isHuman ? connected.has(s.seatIdx) : true,
         aiStyle: s.aiStyle,
@@ -404,7 +408,7 @@ export class TycoonRoom extends DurableObject {
     const prev = this.lastReactionAt.get(seatIdx) || 0;
     if (now - prev < REACTION_COOLDOWN_MS) return;
     this.lastReactionAt.set(seatIdx, now);
-    this.broadcastEvent({ kind: 'reaction', seatIdx, reactionId, name: seat.name });
+    this.broadcastEvent({ kind: 'reaction', seatIdx, reactionId, name: seat.name, isFounder: !!seat.isFounder });
   }
 
   async webSocketClose(ws) {
@@ -536,6 +540,7 @@ export class TycoonRoom extends DurableObject {
     freeSeat.badgeId = profile.badgeId;
     freeSeat.level = profile.level;
     freeSeat.prestige = profile.prestige;
+    freeSeat.isFounder = !!profile.isFounder;
     freeSeat.ready = humanCountBefore === 0; // Host starts ready
     freeSeat.disconnectedAt = null;
 
@@ -604,6 +609,7 @@ export class TycoonRoom extends DurableObject {
     seat.badgeId = clean.badgeId;
     seat.level = clean.level;
     seat.prestige = clean.prestige;
+    seat.isFounder = !!clean.isFounder;
     await this.saveRoom();
     this.broadcastState();
   }
@@ -696,6 +702,7 @@ export class TycoonRoom extends DurableObject {
         s.name = botNames[botIdx] || `Parlour Bot ${i + 1}`;
         s.avatar = null;
         s.badgeId = null;
+        s.isFounder = false;
         s.aiStyle = BOT_STYLES[botIdx % BOT_STYLES.length];
         botIdx++;
       } else {
@@ -1292,6 +1299,7 @@ export class TycoonRoom extends DurableObject {
           badgeId: s.badgeId,
           level: s.level,
           prestige: s.prestige,
+          isFounder: !!s.isFounder,
           ready: idx === r.hostSeat
         };
       }

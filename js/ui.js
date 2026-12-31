@@ -13,7 +13,11 @@ import {
   isAvatarItemUnlocked, getCharacterById, getAvatarSummaryLabel, sanitizeAvatar, randomizeAvatar, renderPlayerAvatar
 } from './avatar.js';
 import { validatePlayerName } from './nameFilter.js';
-import { settings, state, persistSettings, isExpertUnlocked, isCardBackUnlocked, getEquippedBadge, getPlayerAvatar, schedule, hasLiveState } from './state.js';
+import {
+  settings, state, persistSettings,
+  isFounderActive, isFounderXpBoostActive, isFeltUnlocked, isBgmUnlocked,
+  isExpertUnlocked, isCardBackUnlocked, getEquippedBadge, getPlayerAvatar, schedule, hasLiveState
+} from './state.js';
 
 /* ==================== NULL-SAFE DOM HELPERS ==================== */
 export const $ = (id) => document.getElementById(id);
@@ -65,7 +69,7 @@ export function showSpeech(pid, text) {
   const prev = activeReactionBubbles.get(pid);
   if (prev && prev.timer) { clearTimeout(prev.timer); activeReactionBubbles.delete(pid); }
   document.querySelectorAll(`.sp-${pid}`).forEach(el => {
-    el.classList.remove('reaction');
+    el.classList.remove('reaction', 'founder-bubble');
     el.textContent = text;
     el.classList.add('show');
     schedule(() => {
@@ -74,15 +78,17 @@ export function showSpeech(pid, text) {
   });
 }
 
-export function showReactionBubble(pid, emoji, label, durationMs = 2600) {
+export function showReactionBubble(pid, emoji, label, durationMs = 2600, opts = {}) {
   const prev = activeReactionBubbles.get(pid);
   if (prev && prev.timer) clearTimeout(prev.timer);
+  const isFounder = !!opts.isFounder;
   const text = `${emoji} ${label}`;
   const until = Date.now() + durationMs;
   const apply = () => {
     document.querySelectorAll(`.sp-${pid}`).forEach(el => {
       el.textContent = text;
       el.classList.add('reaction', 'show');
+      el.classList.toggle('founder-bubble', isFounder);
     });
   };
   apply();
@@ -91,11 +97,11 @@ export function showReactionBubble(pid, emoji, label, durationMs = 2600) {
     if (cur && cur.timer === timer) {
       activeReactionBubbles.delete(pid);
       document.querySelectorAll(`.sp-${pid}`).forEach(el => {
-        el.classList.remove('show', 'reaction');
+        el.classList.remove('show', 'reaction', 'founder-bubble');
       });
     }
   }, durationMs);
-  activeReactionBubbles.set(pid, { text, until, timer });
+  activeReactionBubbles.set(pid, { text, until, timer, isFounder });
 }
 
 function syncActiveReactionBubbles() {
@@ -108,6 +114,7 @@ function syncActiveReactionBubbles() {
     document.querySelectorAll(`.sp-${pid}`).forEach(el => {
       el.textContent = item.text;
       el.classList.add('reaction', 'show');
+      el.classList.toggle('founder-bubble', !!item.isFounder);
     });
   }
 }
@@ -157,7 +164,7 @@ export function escapeHtml(str) {
 const DISMISSIBLE_MODALS = new Set([
   'modal-ladder', 'modal-rules', 'modal-ledger',
   'modal-theme', 'modal-back', 'modal-names', 'modal-last',
-  'modal-private-room', 'modal-hr-info'
+  'modal-private-room', 'modal-hr-info', 'modal-founder'
 ]);
 let navDepth = 0;
 let suppressNextPop = 0;
@@ -738,7 +745,7 @@ export function renderTable() {
   if (roomChip) {
     if (isOnline && state.online.roomCode) {
       roomChip.style.display = 'inline-flex';
-      roomChip.textContent = `🔑 ${state.online.roomCode}`;
+      roomChip.textContent = `Room ${state.online.roomCode}`;
     } else {
       roomChip.style.display = 'none';
     }
@@ -1039,14 +1046,33 @@ export function renderThemeUI() {
 
 export function renderFeltUI() {
   const lbl = $('felt-name-label');
-  if (lbl) lbl.textContent = (FELT_COLORS.find(f => f.id === settings.felt) || FELT_COLORS[0]).name;
-  const h = FELT_COLORS.map(f => `<button type="button" class="felt-chip ${f.id === settings.felt ? 'active' : ''}" data-fp="${f.id}"><span class="felt-swatch" style="background:radial-gradient(circle at 35% 35%,${f.mid},${f.edge});"></span><span>${f.name}</span></button>`).join('');
+  const curFelt = FELT_COLORS.find(f => f.id === settings.felt) || FELT_COLORS[0];
+  if (lbl) lbl.textContent = curFelt.founder ? `${curFelt.name} ★` : curFelt.name;
+  const h = FELT_COLORS.map(f => {
+    const unlocked = isFeltUnlocked(f);
+    const isAct = f.id === settings.felt;
+    const isF = !!f.founder;
+    const cls = ['felt-chip', isAct ? 'active' : '', isF ? 'founder-chip' : '', unlocked ? '' : 'locked'].filter(Boolean).join(' ');
+    const swBg = f.id === 'starlight'
+      ? `radial-gradient(rgba(250,204,21,0.55) 1px, transparent 0) 0 0 / 6px 6px, radial-gradient(circle at 35% 35%,${f.mid},${f.edge})`
+      : `radial-gradient(circle at 35% 35%,${f.mid},${f.edge})`;
+    const tag = isF ? `<span class="founder-mini-star">${unlocked ? '★' : '🔒'}</span>` : '';
+    return `<button type="button" class="${cls}" data-fp="${f.id}" title="${unlocked ? f.name : `${f.name} — Founder Pack ($1.99)`}"><span class="felt-swatch" style="background:${swBg};"></span><span>${f.name}</span>${tag}</button>`;
+  }).join('');
   const tf = $('title-felts'), mf = $('modal-felts');
   if (tf) tf.innerHTML = h;
   if (mf) mf.innerHTML = h;
   document.querySelectorAll('[data-fp]').forEach(b => b.addEventListener('click', () => {
     sfx.unlock(); sfx.click();
-    settings.felt = b.dataset.fp;
+    const chosen = FELT_COLORS.find(x => x.id === b.dataset.fp);
+    if (!chosen) return;
+    if (!isFeltUnlocked(chosen)) {
+      syncFounderUI();
+      openModal('modal-founder');
+      showToast(`★ ${chosen.name} is part of the $1.99 Founder Pack`, 2200);
+      return;
+    }
+    settings.felt = chosen.id;
     document.body.setAttribute('data-felt', settings.felt);
     persistSettings();
     renderFeltUI();
@@ -1062,14 +1088,30 @@ export function syncVolumeUI() {
 
 export function renderBGMUI() {
   const lbl = $('bgm-name-label');
-  if (lbl) lbl.textContent = (BGM_TRACKS.find(b => b.id === settings.bgm) || BGM_TRACKS[0]).name;
-  const h = BGM_TRACKS.map(b => `<button type="button" class="lux-btn ${b.id === settings.bgm ? 'gold' : ''}" style="padding:6px 8px;font-size:10px;" data-bp-bgm="${b.id}">${b.name}</button>`).join('');
+  const curBgm = BGM_TRACKS.find(b => b.id === settings.bgm) || BGM_TRACKS[0];
+  if (lbl) lbl.textContent = curBgm.founder ? `${curBgm.name} ★` : curBgm.name;
+  const h = BGM_TRACKS.map(b => {
+    const unlocked = isBgmUnlocked(b);
+    const isAct = b.id === settings.bgm;
+    const isF = !!b.founder;
+    const cls = ['lux-btn', isAct ? 'gold' : '', isF ? 'bgm-founder-btn' : '', unlocked ? '' : 'locked'].filter(Boolean).join(' ');
+    const prefix = isF ? (unlocked ? '★ ' : '🔒 ') : '';
+    return `<button type="button" class="${cls}" style="padding:6px 8px;font-size:10px;" data-bp-bgm="${b.id}" title="${unlocked ? b.name : `${b.name} — Founder Pack ($1.99)`}">${prefix}${b.name}</button>`;
+  }).join('');
   const tb = $('title-bgm'), mb = $('modal-bgm');
   if (tb) tb.innerHTML = h;
   if (mb) mb.innerHTML = h;
   document.querySelectorAll('[data-bp-bgm]').forEach(b => b.addEventListener('click', () => {
     sfx.unlock(); sfx.click();
-    settings.bgm = migrateBgmId(b.dataset.bpBgm);
+    const id = migrateBgmId(b.dataset.bpBgm);
+    const chosen = BGM_TRACKS.find(x => x.id === id);
+    if (chosen && !isBgmUnlocked(chosen)) {
+      syncFounderUI();
+      openModal('modal-founder');
+      showToast(`★ ${chosen.name} is part of the $1.99 Founder Pack`, 2200);
+      return;
+    }
+    settings.bgm = id;
     music.setTrack(settings.bgm);
     if (music.enabled && !music.running) music.start();
     persistSettings();
@@ -1105,7 +1147,9 @@ export function renderFrontUI() {
 
 export function renderBackUI() {
   const curBack = CARD_BACKS.find(b => b.id === settings.cardBack) || CARD_BACKS[0];
-  const backText = curBack.specialEdition ? `${curBack.name} ★ T${curBack.unlockTier}` : curBack.name;
+  const backText = curBack.specialEdition
+    ? `${curBack.name} ★ T${curBack.unlockTier}`
+    : (curBack.founder ? `${curBack.name} ★ FOUNDER` : curBack.name);
   ['back-name-label', 'modal-back-name-label'].forEach(id => {
     const el = $(id);
     if (el) el.textContent = backText;
@@ -1116,37 +1160,106 @@ export function renderBackUI() {
     devBtn.textContent = devOn ? 'DEV: All Backs ON ✓' : 'DEV: Unlock All Backs';
     devBtn.classList.toggle('cyan', devOn);
   }
-  const unlockedBacks = CARD_BACKS.filter(b => isCardBackUnlocked(b));
+  // Show all standard + unlocked Ladder SE backs + always show the 2 Founder backs (with lock badge when not owned)
+  const visibleBacks = CARD_BACKS.filter(b => b.founder || isCardBackUnlocked(b));
   const bfn = b => {
     const isSE = !!b.specialEdition;
+    const isFounder = !!b.founder;
     const isApex = b.unlockTier === 11;
+    const unlocked = isCardBackUnlocked(b);
     const cls = [
       'back-pick',
       b.id === settings.cardBack ? 'active' : '',
       isSE ? 'se-back' : '',
-      isApex ? 'apex' : ''
+      isFounder ? 'founder-back' : '',
+      isApex ? 'apex' : '',
+      unlocked ? '' : 'locked'
     ].filter(Boolean).join(' ');
-    const badge = isSE
-      ? `<span class="back-se-pill ${isApex ? 'apex' : ''}">★ T${b.unlockTier}</span>`
-      : '';
-    const sub = isSE ? `<span class="back-sub">${isApex ? 'APEX' : 'SPECIAL'}</span>` : '';
-    return `<button type="button" class="${cls}" data-bp="${b.id}"><div class="card-back-tile preview">${b.svg}${badge}</div><span>${b.name}</span>${sub}</button>`;
+    const badge = isFounder
+      ? `<span class="back-se-pill founder">${unlocked ? '★ FOUNDER' : '🔒 FOUNDER'}</span>`
+      : (isSE ? `<span class="back-se-pill ${isApex ? 'apex' : ''}">★ T${b.unlockTier}</span>` : '');
+    const sub = isFounder
+      ? `<span class="back-sub" style="color:#e9d5ff;">FOUNDER</span>`
+      : (isSE ? `<span class="back-sub">${isApex ? 'APEX' : 'SPECIAL'}</span>` : '');
+    return `<button type="button" class="${cls}" data-bp="${b.id}" title="${unlocked ? b.name : `${b.name} — Founder Pack ($1.99)`}"><div class="card-back-tile preview">${b.svg}${badge}</div><span>${b.name}</span>${sub}</button>`;
   };
   const tb = $('title-backs'), mb = $('modal-backs');
   const prevScroll = tb ? tb.scrollLeft : 0;
-  const html = unlockedBacks.map(bfn).join('');
+  const html = visibleBacks.map(bfn).join('');
   if (tb) { tb.innerHTML = html; tb.scrollLeft = prevScroll; }
   if (mb) mb.innerHTML = html;
   document.querySelectorAll('[data-bp]').forEach(b => b.addEventListener('click', () => {
     sfx.unlock(); sfx.click();
     const chosen = CARD_BACKS.find(x => x.id === b.dataset.bp);
-    if (!chosen || !isCardBackUnlocked(chosen)) return;
+    if (!chosen) return;
+    if (!isCardBackUnlocked(chosen)) {
+      if (chosen.founder) {
+        syncFounderUI();
+        openModal('modal-founder');
+        showToast(`★ ${chosen.name} is part of the $1.99 Founder Pack`, 2200);
+      }
+      return;
+    }
     settings.cardBack = chosen.id;
     persistSettings();
     renderBackUI();
     if (state.players.length) renderTable();
   }));
   renderOptionsPreview();
+}
+
+export function syncFounderUI() {
+  const owned = isFounderActive();
+  const boostOn = isFounderXpBoostActive();
+  const homeBtn = $('btn-title-founder');
+  if (homeBtn) {
+    homeBtn.textContent = owned ? '★ FOUNDER' : '★ Founder Pack';
+    homeBtn.classList.toggle('is-owned', owned);
+  }
+  const optXpBtn = $('btn-title-founder-xp');
+  if (optXpBtn) {
+    if (!owned) {
+      optXpBtn.textContent = '🔒 Founder ($1.99)';
+      optXpBtn.classList.remove('cyan', 'gold');
+    } else {
+      optXpBtn.textContent = boostOn ? 'ON (1.5× XP)' : 'OFF (1.0× XP)';
+      optXpBtn.classList.toggle('cyan', boostOn);
+      optXpBtn.classList.toggle('gold', false);
+    }
+  }
+  const heroStatus = $('founder-hero-status');
+  if (heroStatus) {
+    heroStatus.textContent = owned
+      ? '★ Thank you, Founder! All Founder Pack perks are unlocked.'
+      : '100% Ad-Free Passion Project • One-Time Unlock';
+  }
+  const pricePill = $('founder-price-pill');
+  if (pricePill) {
+    pricePill.textContent = owned ? '✓ FOUNDER ACTIVE' : '$1.99 ONE-TIME';
+    pricePill.classList.toggle('owned', owned);
+  }
+  const ownedRow = $('founder-owned-actions');
+  if (ownedRow) ownedRow.style.display = owned ? 'flex' : 'none';
+  const eqBtn = $('btn-founder-equip-badge');
+  if (eqBtn) {
+    const isEq = settings.profile?.equippedBadge === 'founder_sovereign';
+    eqBtn.textContent = isEq ? '✓ ★ FOUNDER Equipped' : '★ Equip FOUNDER Badge';
+    eqBtn.disabled = isEq;
+  }
+  const modalXpBtn = $('btn-founder-modal-xp');
+  if (modalXpBtn) {
+    modalXpBtn.textContent = boostOn ? '⚡ 1.5× XP Boost: ON' : '⚡ 1.5× XP Boost: OFF';
+    modalXpBtn.classList.toggle('gold', boostOn);
+    modalXpBtn.classList.toggle('cyan', !boostOn);
+  }
+  const devBtn = $('btn-dev-founder');
+  if (devBtn) {
+    devBtn.textContent = owned
+      ? 'DEV: Founder Pack ON ✓ (Tap to Lock)'
+      : 'DEV: Unlock Founder Pack ($1.99 Test)';
+    devBtn.classList.toggle('cyan', owned);
+    devBtn.classList.toggle('gold', !owned);
+  }
 }
 
 export function showCardBackUnlockPopup(back, onDone) {
@@ -1401,18 +1514,24 @@ export function renderLedger(tab) {
     const cardsHTML = ACHIEVEMENTS.map(ach => {
       const unlocked = unlockedIds.has(ach.id);
       const isEq = eqBadge && eqBadge.id === ach.id;
+      const isFounderBadge = !!ach.founder;
       const [cur, target] = ach.progress(settings);
       const progPct = target > 0 ? Math.min(100, Math.round((cur / target) * 100)) : 0;
       const actionHTML = unlocked
         ? `<button type="button" class="lux-btn ${isEq ? 'cyan' : 'gold'} btn-ledger-equip" data-badge-id="${ach.id}" style="padding:3px 9px;font-size:9.5px;" ${isEq ? 'disabled' : ''}>${isEq ? '✓ EQUIPPED' : 'EQUIP'}</button>`
-        : `<span class="badge-prog-label">${cur} / ${target}</span>`;
+        : (isFounderBadge
+          ? `<button type="button" class="lux-btn gold btn-ledger-open-founder" style="padding:3px 9px;font-size:9.5px;">★ VIEW PACK</button>`
+          : `<span class="badge-prog-label">${cur} / ${target}</span>`);
+      const pillHTML = isFounderBadge
+        ? `<span class="ach-xp-pill founder-tag">★ FOUNDER</span>`
+        : `<span class="ach-xp-pill ${unlocked ? 'claimed' : ''}">+${ach.xp} XP</span>`;
       return `<div class="badge-card rarity-${ach.rarity} ${unlocked ? 'unlocked' : 'locked'} ${isEq ? 'equipped' : ''}">
         <div style="display:flex;align-items:flex-start;gap:8px;">
           <div class="badge-icon-box rarity-${ach.rarity}">${unlocked ? ach.icon : '🔒'}</div>
           <div style="flex:1;min-width:0;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
               <strong style="font-size:12px;color:${unlocked ? '#fff' : 'var(--muted)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${ach.name}</strong>
-              <span class="ach-xp-pill ${unlocked ? 'claimed' : ''}">+${ach.xp} XP</span>
+              ${pillHTML}
             </div>
             <div style="font-size:10px;color:var(--muted);line-height:1.35;margin-top:2px;">${ach.desc}</div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;">
@@ -1442,11 +1561,19 @@ export function renderLedger(tab) {
       settings.profile.equippedBadge = null;
       persistSettings();
       renderXPUI();
+      syncFounderUI();
       if (state.players.length) renderTable();
       renderLedger('badges');
       showToast('Badge unequipped');
     });
   }
+  lb.querySelectorAll('.btn-ledger-open-founder').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sfx.unlock(); sfx.click();
+      syncFounderUI();
+      openModal('modal-founder');
+    });
+  });
   lb.querySelectorAll('.btn-ledger-equip').forEach(btn => {
     btn.addEventListener('click', () => {
       sfx.unlock(); sfx.click();
@@ -1456,6 +1583,7 @@ export function renderLedger(tab) {
       settings.profile.equippedBadge = bid;
       persistSettings();
       renderXPUI();
+      syncFounderUI();
       if (state.players.length) renderTable();
       renderLedger('badges');
       showToast(`Equipped Badge: ${ach.icon} ${ach.name}!`);
@@ -1873,6 +2001,7 @@ export function renderCharacterStudioUI() {
       const unlocked = isAvatarItemUnlocked(item, settings, lvInfo);
       const isAct = av[field] === item.id;
       const isPrem = !!item.premium;
+      const isFreeAnim = !!item.animated && !isPrem;
       const previewAv = previewMutator ? previewMutator(av, item) : { ...av, [field]: item.id };
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1880,9 +2009,13 @@ export function renderCharacterStudioUI() {
       btn.title = unlocked ? item.name : `${item.name} — ${item.unlock.label}`;
       const badgeHtml = isPrem
         ? (unlocked
-          ? `<span class="char-prem-tag unlocked">★ LIVE</span>`
-          : `<span class="char-prem-tag">★ PRO</span>`)
-        : (unlocked ? '' : `<span class="char-lock-tag">🔒</span>`);
+          ? `<span class="char-prem-tag unlocked">★ FOUNDER</span>`
+          : `<span class="char-prem-tag">★ FOUNDER</span>`)
+        : (isFreeAnim
+          ? (unlocked
+            ? `<span class="char-free-anim-tag">✨ LIVE</span>`
+            : `<span class="char-lock-tag">🔒</span>`)
+          : (unlocked ? '' : `<span class="char-lock-tag">🔒</span>`));
       btn.innerHTML = `
         ${renderPlayerAvatar(previewAv, tileSize)}
         <span class="char-tile-label">${item.name}</span>
@@ -1891,8 +2024,10 @@ export function renderCharacterStudioUI() {
       btn.addEventListener('click', () => {
         if (!unlocked) {
           sfx.unlock(); sfx.click();
-          if (isPrem) {
-            showToast(`★ ${item.name}: Premium Animated Frame (Tap DEV: Unlock Cast to preview!)`, 2400);
+          if (item.unlock?.type === 'premium') {
+            syncFounderUI();
+            openModal('modal-founder');
+            showToast(`★ ${item.name} is part of the $1.99 Founder Pack`, 2200);
           } else {
             showToast(`🔒 ${item.name}: ${item.unlock.label}`, 2000);
           }
@@ -1925,11 +2060,17 @@ export function renderCharacterStudioUI() {
       note.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:6px 2px;">${curChar.name} wears a signature locked outfit. Switch characters to browse Outfit Color swaps!</div>`;
       controls.appendChild(note);
     } else {
-      controls.appendChild(makeTileSection('Outfit Color (Faces & Hair Stay Original)', 'outfitColor', OUTFIT_PALETTES, null, 56));
+      const stdOutfits = OUTFIT_PALETTES.filter(o => !o.specialOutfit);
+      const spOutfits = OUTFIT_PALETTES.filter(o => o.specialOutfit);
+      controls.appendChild(makeTileSection('Outfit Color (Faces & Hair Stay Original)', 'outfitColor', stdOutfits, null, 56));
+      if (spOutfits.length) {
+        controls.appendChild(makeTileSection('★ Founder Special Finishes (5 — Procedural Shaders)', 'outfitColor', spOutfits, null, 56, { emptyVal: 'Founder Pack ($1.99)' }));
+      }
     }
   } else if (activeCharCat === 'scene') {
-    const stdFrames = FRAMES.filter(f => !f.premium);
-    const premFrames = FRAMES.filter(f => f.premium);
+    const stdFrames = FRAMES.filter(f => !f.animated && !f.premium);
+    const freeAnimFrames = FRAMES.filter(f => f.animated && !f.premium);
+    const founderFrames = FRAMES.filter(f => f.premium);
     controls.appendChild(makeTileSection(`Background Design (${BG_DESIGNS.length} Patterns)`, 'bgPattern', BG_DESIGNS, null, 52));
 
     // Dual-tone Background Color swatch grid (recolors all 12 designs live!)
@@ -1971,7 +2112,8 @@ export function renderCharacterStudioUI() {
     controls.appendChild(colSec);
 
     controls.appendChild(makeTileSection(`Character Frames (${stdFrames.length} — Levels, Holidays & Bosses)`, 'frame', stdFrames, null, 52));
-    controls.appendChild(makeTileSection(`★ Premium Animated Frames (${premFrames.length} — Live Effects)`, 'frame', premFrames, null, 52));
+    controls.appendChild(makeTileSection(`✨ Animated Frames (${freeAnimFrames.length} — Free Gameplay Unlocks)`, 'frame', freeAnimFrames, null, 52, { emptyVal: 'Earn via Levels & Revs' }));
+    controls.appendChild(makeTileSection(`★ Founder Animated Frames (${founderFrames.length} — Supporter Exclusive)`, 'frame', founderFrames, null, 52, { emptyVal: 'Founder Pack ($1.99)' }));
   }
 }
 

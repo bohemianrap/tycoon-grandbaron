@@ -1,5 +1,5 @@
 import {
-  SAVE_KEY, LIVE_KEY, SPEED_MS, CARD_BACKS, VALID_PLAYER_COUNTS, DEFAULT_HOUSE_RULES,
+  SAVE_KEY, LIVE_KEY, SPEED_MS, CARD_BACKS, FELT_COLORS, BGM_TRACKS, VALID_PLAYER_COUNTS, DEFAULT_HOUSE_RULES,
   migrateBgmId, normalizePlayerCount, sanitizeHouseRules, getLevelInfo, getLadderTierInfo, getAchievementById, pickNPuns
 } from './config.js';
 import { defaultAvatar, sanitizeAvatar } from './avatar.js';
@@ -19,7 +19,9 @@ export function defaultSettings() {
     houseRules: { ...DEFAULT_HOUSE_RULES },
     names: ['YOU', p[0], p[1], p[2], p[3], p[4]],
     profile: {
-      xp: 0, bestLevel: 1, devExpertUnlocked: false, devBacksUnlocked: false, devAvatarUnlocked: false,
+      xp: 0, bestLevel: 1,
+      supporterPack: false, founderXpBoost: true,
+      devExpertUnlocked: false, devBacksUnlocked: false, devAvatarUnlocked: false,
       achievements: [], equippedBadge: null, tutorialsDone: [],
       avatar: defaultAvatar()
     },
@@ -41,20 +43,27 @@ export function loadSettings() {
     const p = JSON.parse(raw);
     const prof = { ...def.profile, ...(p.profile || {}) };
     prof.xp = Math.max(0, Math.floor(Number(prof.xp) || 0));
-    prof.bestLevel = Math.max(1, Math.floor(Number(prof.bestLevel) || 1), getLevelInfo(prof.xp).level);
+    const lvInfo = getLevelInfo(prof.xp);
+    prof.bestLevel = Math.max(1, Math.floor(Number(prof.bestLevel) || 1), lvInfo.level);
+    prof.supporterPack = !!prof.supporterPack;
+    prof.founderXpBoost = prof.founderXpBoost !== false;
     prof.devExpertUnlocked = !!(prof.devExpertUnlocked || p.devUnlockExpert);
     prof.devBacksUnlocked = !!prof.devBacksUnlocked;
     prof.devAvatarUnlocked = !!prof.devAvatarUnlocked;
     prof.achievements = Array.isArray(prof.achievements)
       ? Array.from(new Set(prof.achievements.filter(id => typeof id === 'string' && !!getAchievementById(id))))
       : [];
+    if (prof.supporterPack) {
+      if (!prof.achievements.includes('founder_sovereign')) prof.achievements.push('founder_sovereign');
+    } else {
+      prof.achievements = prof.achievements.filter(id => id !== 'founder_sovereign');
+    }
     prof.equippedBadge = (typeof prof.equippedBadge === 'string' && prof.achievements.includes(prof.equippedBadge))
       ? prof.equippedBadge
       : null;
     prof.tutorialsDone = Array.isArray(prof.tutorialsDone)
       ? Array.from(new Set(prof.tutorialsDone.filter(id => typeof id === 'string')))
       : [];
-    prof.avatar = sanitizeAvatar(prof.avatar);
     const led = {
       ...def.ledger,
       ...(p.ledger || {}),
@@ -74,6 +83,7 @@ export function loadSettings() {
       lad.wins = 0;
       lad.losses = 0;
     }
+    prof.avatar = sanitizeAvatar(prof.avatar, { profile: prof, ladder: lad, ledger: led }, lvInfo);
     const savedNames = Array.isArray(p.names) ? p.names : [];
     const cleanNames = Array.from({ length: 6 }, (_, idx) => {
       const candidate = savedNames[idx];
@@ -83,12 +93,21 @@ export function loadSettings() {
       }
       return def.names[idx];
     });
+    const feltObj = FELT_COLORS.find(f => f.id === p.felt);
+    const safeFelt = (feltObj && (!feltObj.founder || prof.supporterPack)) ? feltObj.id : def.felt;
+    const rawBgm = migrateBgmId(p.bgm);
+    const bgmObj = BGM_TRACKS.find(b => b.id === rawBgm);
+    const safeBgm = (bgmObj && (!bgmObj.founder || prof.supporterPack)) ? bgmObj.id : def.bgm;
+    const backObj = CARD_BACKS.find(b => b.id === p.cardBack);
+    const safeCardBack = (backObj && (!backObj.founder || prof.supporterPack || prof.devBacksUnlocked)) ? backObj.id : (p.cardBack || def.cardBack);
     return {
       ...def, ...p,
+      felt: safeFelt,
+      bgm: safeBgm,
+      cardBack: safeCardBack,
       fourColor: !!p.fourColor,
       playerCount: normalizePlayerCount(p.playerCount),
       houseRules: sanitizeHouseRules(p.houseRules),
-      bgm: migrateBgmId(p.bgm),
       musicVol: vol,
       names: cleanNames,
       profile: prof,
@@ -111,6 +130,30 @@ music.enabled = settings.musicOn !== false;
 music.setVolume(settings.musicVol);
 music.setTrack(settings.bgm || 'saloon');
 
+export function isFounderActive() {
+  return !!settings.profile?.supporterPack;
+}
+
+export function isFounderXpBoostActive() {
+  return isFounderActive() && settings.profile?.founderXpBoost !== false;
+}
+
+export function isFeltUnlocked(feltOrId) {
+  const felt = typeof feltOrId === 'string'
+    ? FELT_COLORS.find(f => f.id === feltOrId)
+    : feltOrId;
+  if (!felt || !felt.founder) return true;
+  return isFounderActive();
+}
+
+export function isBgmUnlocked(bgmOrId) {
+  const bgm = typeof bgmOrId === 'string'
+    ? BGM_TRACKS.find(b => b.id === bgmOrId)
+    : bgmOrId;
+  if (!bgm || !bgm.founder) return true;
+  return isFounderActive();
+}
+
 export function isExpertUnlocked() {
   return getLevelInfo(settings.profile?.xp || 0).level >= 10 || !!settings.profile?.devExpertUnlocked;
 }
@@ -119,7 +162,9 @@ export function isCardBackUnlocked(backOrId) {
   const back = typeof backOrId === 'string'
     ? CARD_BACKS.find(b => b.id === backOrId)
     : backOrId;
-  if (!back || !back.unlockTier) return true;
+  if (!back) return true;
+  if (back.founder) return isFounderActive() || !!settings.profile?.devBacksUnlocked;
+  if (!back.unlockTier) return true;
   if (settings.profile?.devBacksUnlocked) return true;
   const lad = settings.ladder || {};
   const cleared = Array.isArray(lad.clearedTiers) ? lad.clearedTiers : [];

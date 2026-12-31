@@ -16,7 +16,9 @@ import { sfx, music } from './audio.js';
 import { renderPlayerAvatar } from './avatar.js';
 import { validatePlayerName } from './nameFilter.js';
 import {
-  defaultSettings, settings, persistSettings, isExpertUnlocked, isCardBackUnlocked, getPlayerAvatar,
+  defaultSettings, settings, persistSettings,
+  isFounderActive, isFounderXpBoostActive, isFeltUnlocked, isBgmUnlocked,
+  isExpertUnlocked, isCardBackUnlocked, getPlayerAvatar,
   emptyMatchBonuses, state, schedule, clearTimers, unseenJokers, nextActive,
   saveLiveState, clearLiveState, readLiveState
 } from './state.js';
@@ -31,7 +33,7 @@ import {
   updateButtons, renderXPUI, syncDifficultyUI, renderThemeUI, renderFeltUI,
   renderBGMUI, syncVolumeUI, renderFrontUI, renderBackUI, showCardBackUnlockPopup, renderLadderModal, renderLedger,
   syncSpeedUI, syncRoundsUI, syncSeatsUI, syncHouseRulesUI, openHouseRuleInfo, openActiveHouseRulesInfo,
-  syncSpecialArtUI, syncFourColorUI, syncSfxUI, syncMusicUI, syncNamesUI
+  syncSpecialArtUI, syncFourColorUI, syncSfxUI, syncMusicUI, syncNamesUI, syncFounderUI
 } from './ui.js';
 import {
   setMultiplayerHandlers, getOnlineServerUrl, getCustomServerUrl, setCustomServerUrl,
@@ -689,7 +691,7 @@ function renderStandingsXpBox(sXp, xpSummary, { ladderOutcome = null } = {}) {
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
         <span class="xp-lv-pill ${xpSummary.after.isMax ? 'max-prestige' : ''}">${xpSummary.after.badgeLabel}</span>
         <span style="font-size:10.5px;font-weight:700;color:${xpSummary.after.rank.color};">${xpSummary.after.rank.icon} ${xpSummary.after.rank.title}</span>
-        <span style="font-size:10.5px;color:var(--muted);">• ${places[xpSummary.myPlaceIdx] || `${xpSummary.myPlaceIdx + 1}th`} (${playerCount}P) • ${diffLabel} • ${totalRounds}R (${xpSummary.rMult}x)${xpSummary.isPerfectGame ? ' • <span style="color:#7dd3fc;font-weight:700;">◆ 1.25x</span>' : ''}</span>
+        <span style="font-size:10.5px;color:var(--muted);">• ${places[xpSummary.myPlaceIdx] || `${xpSummary.myPlaceIdx + 1}th`} (${playerCount}P) • ${diffLabel} • ${totalRounds}R (${xpSummary.rMult}x)${xpSummary.isPerfectGame ? ' • <span style="color:#7dd3fc;font-weight:700;">◆ 1.25x</span>' : ''}${xpSummary.founderMult > 1 ? ' • <span class="founder-xp-pill">★ 1.5× FOUNDER</span>' : ''}</span>
       </div>
       <strong style="font-size:13.5px;color:#34d399;">+${xpSummary.actualDelta} XP</strong>
     </div>
@@ -771,7 +773,8 @@ function awardOnlineMatchXp(snap) {
 
   const baseXp = getBaseXpForPlace(myPlaceIdx, n);
   const perfectMult = isPerfectGame ? 1.25 : 1.0;
-  const placeXp = Math.max(0, Math.round(baseXp * dMult * rMult * perfectMult));
+  const founderMult = isFounderXpBoostActive() ? 1.5 : 1.0;
+  const placeXp = Math.max(0, Math.round(baseXp * dMult * rMult * perfectMult * founderMult));
 
   const mb = state.matchBonuses || emptyMatchBonuses();
   const bonusItems = buildSkillBonusItems(mb);
@@ -790,7 +793,7 @@ function awardOnlineMatchXp(snap) {
   settings.profile.bestLevel = Math.max(settings.profile.bestLevel || 1, after.level);
 
   const xpSummary = {
-    myPlaceIdx, playerCount: n, baseXp, dMult, rMult, perfectMult, isPerfectGame, streakProtected,
+    myPlaceIdx, playerCount: n, baseXp, dMult, rMult, perfectMult, founderMult, isPerfectGame, streakProtected,
     diffLabel: hasBots ? `${effDiff.toUpperCase()} BOTS (${dMult}x)` : `ALL HUMANS (${dMult}x)`,
     totalRounds, placeXp, bonusItems, skillBonusXp, newAchievements, achBonusXp,
     deltaXp, before, after, actualDelta: Math.max(0, nextXp - prevXp)
@@ -900,7 +903,8 @@ function finishRound() {
     const dMult = XP_DIFF_MULT[state.difficulty] ?? 1.0;
     const rMult = XP_ROUND_MULT[state.totalRounds] ?? 1.0;
     const perfectMult = isPerfectGame ? 1.25 : 1.0;
-    const placeXp = Math.max(0, Math.round(baseXp * dMult * rMult * perfectMult));
+    const founderMult = isFounderXpBoostActive() ? 1.5 : 1.0;
+    const placeXp = Math.max(0, Math.round(baseXp * dMult * rMult * perfectMult * founderMult));
 
     const mb = state.matchBonuses || emptyMatchBonuses();
     const bonusItems = buildSkillBonusItems(mb);
@@ -917,7 +921,7 @@ function finishRound() {
     settings.profile.xp = nextXp;
     settings.profile.bestLevel = Math.max(settings.profile.bestLevel || 1, after.level);
     xpSummary = {
-      myPlaceIdx, playerCount: n, baseXp, dMult, rMult, perfectMult, isPerfectGame, streakProtected,
+      myPlaceIdx, playerCount: n, baseXp, dMult, rMult, perfectMult, founderMult, isPerfectGame, streakProtected,
       diffLabel: `${state.difficulty.toUpperCase()} (${dMult}x)`,
       totalRounds: state.totalRounds,
       placeXp, bonusItems, skillBonusXp, newAchievements, achBonusXp,
@@ -1554,6 +1558,7 @@ function applyOnlineRoomState(snap) {
       badgeId: s.badgeId,
       level: s.level,
       prestige: s.prestige,
+      isFounder: localSlot === 0 ? isFounderActive() : !!s.isFounder,
       px: null,
       aiDiff: null,
       aiStyle: s.aiStyle || 'balanced',
@@ -1657,7 +1662,8 @@ function handleOnlineGameEvent(ev) {
     case 'reaction': {
       const rx = getTableReactionById(ev.reactionId);
       if (rx && localSeat !== null) {
-        triggerTableReactionVisual(localSeat, rx, ev.name || state.players[localSeat]?.name);
+        const isF = !!ev.isFounder || !!state.players[localSeat]?.isFounder;
+        triggerTableReactionVisual(localSeat, rx, ev.name || state.players[localSeat]?.name, isF);
       }
       break;
     }
@@ -1699,7 +1705,7 @@ function toggleReactionTray() {
   btn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
 }
 
-function triggerTableReactionVisual(localSeat, rx, senderName = '') {
+function triggerTableReactionVisual(localSeat, rx, senderName = '', isFounder = false) {
   if (!rx) return;
   sfx.react();
   if (!state.reactionExprs) state.reactionExprs = {};
@@ -1707,7 +1713,7 @@ function triggerTableReactionVisual(localSeat, rx, senderName = '') {
   if (prevTimer) clearTimeout(prevTimer);
 
   state.reactionExprs[localSeat] = { expr: rx.expr, until: Date.now() + 2800 };
-  showReactionBubble(localSeat, rx.emoji, rx.label, 2600);
+  showReactionBubble(localSeat, rx.emoji, rx.label, 2600, { isFounder: !!isFounder });
 
   if (localSeat === 0) {
     renderPlayerAvatarSlots();
@@ -1745,7 +1751,7 @@ function sendLocalReaction(reactionId) {
     const ok = sendTableReaction(rx.id);
     if (!ok) showToast('Reconnecting — reaction not sent');
   } else {
-    triggerTableReactionVisual(0, rx, state.players[0]?.name || settings.names[0] || 'YOU');
+    triggerTableReactionVisual(0, rx, state.players[0]?.name || settings.names[0] || 'YOU', isFounderActive());
   }
 }
 
@@ -1817,6 +1823,7 @@ function initApp() {
     syncSfxUI();
     syncMusicUI();
     syncNamesUI();
+    syncFounderUI();
     renderXPUI();
     renderPlayerAvatarSlots();
     syncDifficultyUI();
@@ -1839,6 +1846,105 @@ function initApp() {
       setTimeout(() => showToast(`★ ${syncedAchs.length} Achievement${syncedAchs.length > 1 ? 's' : ''} Unlocked (+${bonus} XP)!`, 2600), 400);
     }
   } catch (e) { console.error('UI render init error:', e); }
+
+  try {
+    const openFounderModal = () => {
+      sfx.unlock();
+      sfx.click();
+      syncFounderUI();
+      openModal('modal-founder');
+    };
+    const toggleFounderXpBoost = () => {
+      sfx.unlock();
+      sfx.click();
+      if (!isFounderActive()) {
+        openFounderModal();
+        return;
+      }
+      settings.profile.founderXpBoost = settings.profile.founderXpBoost === false;
+      persistSettings();
+      syncFounderUI();
+      showToast(isFounderXpBoostActive() ? '⚡ Founder 1.5× XP Boost ON (All Modes)' : 'Founder 1.5× XP Boost OFF (1.0× Standard XP)', 2000);
+    };
+    const refreshAfterFounderChange = () => {
+      if (isFounderActive()) {
+        if (!Array.isArray(settings.profile.achievements)) settings.profile.achievements = [];
+        if (!settings.profile.achievements.includes('founder_sovereign')) {
+          settings.profile.achievements.push('founder_sovereign');
+        }
+      } else {
+        if (Array.isArray(settings.profile.achievements)) {
+          settings.profile.achievements = settings.profile.achievements.filter(id => id !== 'founder_sovereign');
+        }
+        if (settings.profile.equippedBadge === 'founder_sovereign') {
+          settings.profile.equippedBadge = null;
+        }
+        if (!isFeltUnlocked(settings.felt)) {
+          settings.felt = 'emerald';
+          document.body.setAttribute('data-felt', settings.felt);
+        }
+        if (!isBgmUnlocked(settings.bgm)) {
+          settings.bgm = 'saloon';
+          music.setTrack(settings.bgm);
+        }
+        if (!isCardBackUnlocked(settings.cardBack)) {
+          settings.cardBack = 'bullion';
+        }
+      }
+      getPlayerAvatar();
+      syncStudioDraftUnlocks();
+      persistSettings();
+      syncFounderUI();
+      renderFeltUI();
+      renderBGMUI();
+      renderBackUI();
+      renderXPUI();
+      renderCharacterStudioUI();
+      renderPlayerAvatarSlots();
+      renderOptionsPreview();
+      if (state.players.length) renderTable();
+      const lm = $('modal-ledger');
+      if (lm && lm.classList.contains('open')) renderLedger('badges');
+      syncOnlineProfile();
+    };
+    on('btn-title-founder', 'click', openFounderModal);
+    on('btn-close-founder', 'click', () => closeModal('modal-founder'));
+    on('btn-ok-founder', 'click', () => closeModal('modal-founder'));
+    on('btn-title-founder-xp', 'click', toggleFounderXpBoost);
+    on('btn-founder-modal-xp', 'click', toggleFounderXpBoost);
+    on('btn-founder-equip-badge', 'click', () => {
+      sfx.unlock();
+      sfx.click();
+      if (!isFounderActive()) return;
+      if (!Array.isArray(settings.profile.achievements)) settings.profile.achievements = [];
+      if (!settings.profile.achievements.includes('founder_sovereign')) {
+        settings.profile.achievements.push('founder_sovereign');
+      }
+      settings.profile.equippedBadge = 'founder_sovereign';
+      persistSettings();
+      syncFounderUI();
+      renderXPUI();
+      if (state.players.length) renderTable();
+      syncOnlineProfile();
+      showToast('★ Equipped Prismatic Sovereign FOUNDER Badge!', 2200);
+    });
+    on('btn-dev-founder', 'click', () => {
+      sfx.unlock();
+      sfx.click();
+      settings.profile.supporterPack = !settings.profile.supporterPack;
+      if (settings.profile.supporterPack) {
+        if (settings.profile.founderXpBoost === undefined) settings.profile.founderXpBoost = true;
+        sfx.levelUp();
+      }
+      refreshAfterFounderChange();
+      showToast(
+        settings.profile.supporterPack
+          ? '★ DEV: Founder Supporter Pack UNLOCKED!'
+          : 'DEV: Founder Supporter Pack Locked (Standard Mode)',
+        2400
+      );
+    });
+  } catch (e) { console.error('Founder Pack init error:', e); }
 
   try {
     const openCharacterStudio = () => {
@@ -2255,14 +2361,19 @@ function initApp() {
         return;
       }
       settings.ledger = defaultSettings().ledger;
+      const keepFounder = !!settings.profile?.supporterPack;
+      const keepBoost = settings.profile?.founderXpBoost !== false;
       settings.profile = {
         xp: 0,
         bestLevel: 1,
+        supporterPack: keepFounder,
+        founderXpBoost: keepBoost,
         devExpertUnlocked: settings.profile?.devExpertUnlocked || false,
         devBacksUnlocked: settings.profile?.devBacksUnlocked || false,
         devAvatarUnlocked: settings.profile?.devAvatarUnlocked || false,
-        achievements: [],
-        equippedBadge: null,
+        achievements: keepFounder ? ['founder_sovereign'] : [],
+        equippedBadge: keepFounder && settings.profile?.equippedBadge === 'founder_sovereign' ? 'founder_sovereign' : null,
+        tutorialsDone: settings.profile?.tutorialsDone || [],
         avatar: settings.profile?.avatar
       };
       getPlayerAvatar();
@@ -2270,6 +2381,7 @@ function initApp() {
       persistSettings();
       resetConfirmArmed = false;
       if (rm) rm.style.display = 'none';
+      syncFounderUI();
       renderXPUI();
       renderPlayerAvatarSlots();
       renderCharacterStudioUI();

@@ -228,17 +228,21 @@ export const FELT_COLORS = [
   { id:'sapphire', name:'Royal Sapphire', mid:'#12305c', edge:'#061226' },
   { id:'onyx', name:'Midnight Onyx', mid:'#1f2530', edge:'#0d1016' },
   { id:'burgundy', name:'Burgundy Wine', mid:'#47172d', edge:'#1e0812' },
-  { id:'slate', name:'Forest Slate', mid:'#1c3b36', edge:'#0b1917' }
+  { id:'slate', name:'Forest Slate', mid:'#1c3b36', edge:'#0b1917' },
+  { id:'starlight', name:'Starlight Obsidian', mid:'#1d2238', edge:'#090b14', founder:true },
+  { id:'royalpurple', name:'Gilded Royal Purple', mid:'#4a1c6e', edge:'#190829', founder:true },
+  { id:'champagne', name:"Founder's Champagne Noir", mid:'#3a2d1b', edge:'#120e09', founder:true }
 ];
 export const BGM_TRACKS = [
-  { id:'saloon',   name:'Old Saloon' },
-  { id:'lounge',   name:'Velvet Lounge' },
-  { id:'funk',     name:'Neon Parlour' },
-  { id:'showdown', name:'Grand Showdown' }
+  { id:'saloon',         name:'Old Saloon' },
+  { id:'lounge',         name:'Velvet Lounge' },
+  { id:'funk',           name:'Neon Parlour' },
+  { id:'showdown',       name:'Grand Showdown' },
+  { id:'noir_detective', name:'Midnight Chiptune Noir', founder:true }
 ];
 
 export function migrateBgmId(id) {
-  if (id === 'saloon' || id === 'lounge' || id === 'funk' || id === 'showdown') return id;
+  if (id === 'saloon' || id === 'lounge' || id === 'funk' || id === 'showdown' || id === 'noir_detective') return id;
   if (id === 'jazz' || id === 'lofi') return 'lounge';
   if (id === 'bossa') return 'funk';
   if (id === 'noir') return 'showdown';
@@ -455,6 +459,11 @@ export const ACHIEVEMENTS = [
     id: 'veteran_50', name: 'Estate Veteran', icon: '🎖', rarity: 'gold', xp: 600,
     desc: 'Complete 50 matches in any mode.',
     progress: (s) => [Math.min(50, s.ledger.matches || 0), 50]
+  },
+  {
+    id: 'founder_sovereign', name: 'FOUNDER', icon: '★', rarity: 'founder', xp: 0, founder: true,
+    desc: 'Exclusive Prismatic Sovereign badge & reaction glow for Tycoon Royale Founders.',
+    progress: (s) => [s.profile?.supporterPack ? 1 : 0, 1]
   }
 ];
 
@@ -679,7 +688,10 @@ export const CARD_BACKS = [
   { id:'se_tier8', name:'Glacier Prism Cut', unlockTier:8, specialEdition:true, svg:`<svg viewBox="0 0 80 116" width="100%" height="100%" preserveAspectRatio="none"><rect width="80" height="116" fill="#e0f2fe"/><polygon points="0,0 80,0 40,34" fill="#bae6fd"/><polygon points="0,116 80,116 40,82" fill="#bae6fd"/><polygon points="0,0 24,58 0,116" fill="#7dd3fc" opacity="0.7"/><polygon points="80,0 56,58 80,116" fill="#7dd3fc" opacity="0.7"/><rect x="4" y="4" width="72" height="108" rx="4" fill="none" stroke="#0369a1" stroke-width="2.5"/><rect x="9" y="9" width="62" height="98" rx="2" fill="none" stroke="#38bdf8" stroke-width="1.1"/><polygon points="28,32 52,32 60,42 60,74 52,84 28,84 20,74 20,42" fill="#0c4a6e" stroke="#f0f9ff" stroke-width="2.2"/><polygon points="32,38 48,38 54,46 54,70 48,78 32,78 26,70 26,46" fill="#0284c7"/><polygon points="32,38 48,38 40,58" fill="#e0f2fe" opacity="0.7"/><polygon points="32,78 48,78 40,58" fill="#1e3a8a" opacity="0.8"/><polygon points="35,48 45,48 45,68 35,68" fill="#38bdf8" stroke="#f0f9ff" stroke-width="1.2"/></svg>` },
   { id:'se_tier9', name:'Obsidian Bullion Crest', unlockTier:9, specialEdition:true, svg:`<svg viewBox="0 0 80 116" width="100%" height="100%" preserveAspectRatio="none"><rect width="80" height="116" fill="#0e0c12"/><rect x="4" y="4" width="10" height="108" fill="#1e1529"/><rect x="66" y="4" width="10" height="108" fill="#1e1529"/><g stroke="#ffd700" stroke-width="1.1"><line x1="9" y1="10" x2="9" y2="106"/><line x1="71" y1="10" x2="71" y2="106"/></g><rect x="4" y="4" width="72" height="108" rx="4" fill="none" stroke="#ffd700" stroke-width="2.6"/><rect x="16" y="10" width="48" height="96" rx="3" fill="#120d1a" stroke="#d4af37" stroke-width="1.6"/><ellipse cx="40" cy="58" rx="20" ry="30" fill="#581c87" stroke="#ffd700" stroke-width="2.6"/><ellipse cx="40" cy="58" rx="14" ry="22" fill="#2e1065" stroke="#f5d76e" stroke-width="1.2"/><text x="40" y="66" text-anchor="middle" fill="#ffd700" font-size="24" font-weight="900" font-family="serif">♛</text></svg>` },
   { id:'se_tier10', name:'Tri-Master Foil', unlockTier:10, specialEdition:true, svg:`<svg viewBox="0 0 80 116" width="100%" height="100%" preserveAspectRatio="none"><rect width="80" height="116" fill="#090d1a"/><polygon points="0,20 80,0 80,14 0,34" fill="#38bdf8" opacity="0.65"/><polygon points="0,50 80,30 80,44 0,64" fill="#c084fc" opacity="0.65"/><polygon points="0,80 80,60 80,74 0,94" fill="#fb923c" opacity="0.65"/><rect x="4" y="4" width="72" height="108" rx="4" fill="none" stroke="#ffd700" stroke-width="3"/><rect x="9" y="9" width="62" height="98" rx="2" fill="none" stroke="#fef08a" stroke-width="1.1"/><polygon points="40,22 64,58 40,94 16,58" fill="#090d1a" stroke="#ffd700" stroke-width="2.6"/><path d="M25 66 L27 47 L35 55 L40 40 L45 55 L53 47 L55 66 Z" fill="#ffd700" stroke="#090d1a" stroke-width="1.2"/><rect x="25" y="68" width="30" height="4.5" rx="1.5" fill="#fef08a"/><circle cx="31" cy="59" r="2.2" fill="#38bdf8"/><circle cx="40" cy="58" r="2.5" fill="#c084fc"/><circle cx="49" cy="59" r="2.2" fill="#fb923c"/></svg>` },
-  { id:'se_tier11', name:'Crown-Crusher Jaws', unlockTier:11, specialEdition:true, svg:`<svg viewBox="0 0 80 116" width="100%" height="100%" preserveAspectRatio="none"><rect width="80" height="116" fill="#07070c"/><polygon points="0,0 80,0 80,28 40,46 0,28" fill="#450a0a"/><polygon points="0,116 80,116 80,88 40,70 0,88" fill="#450a0a"/><rect x="4" y="4" width="72" height="108" rx="4" fill="none" stroke="#facc15" stroke-width="2.4"/><rect x="8" y="8" width="64" height="100" rx="2" fill="none" stroke="#ef4444" stroke-width="1.6"/><polygon points="10,28 20,44 28,28 36,46 44,28 52,46 60,28 70,44 70,22 10,22" fill="#f8fafc" stroke="#07070c" stroke-width="1.5"/><polygon points="10,88 20,72 28,88 36,70 44,88 52,70 60,88 70,72 70,94 10,94" fill="#e2e8f0" stroke="#07070c" stroke-width="1.5"/><path d="M23 68 L25 49 L34 57 L38 45 L38 68 Z" fill="#ffd700"/><path d="M42 47 L47 57 L55 49 L57 68 L42 68 Z" fill="#ca8a04"/><line x1="43" y1="43" x2="37" y2="73" stroke="#00e5ff" stroke-width="2.6"/></svg>` }
+  { id:'se_tier11', name:'Crown-Crusher Jaws', unlockTier:11, specialEdition:true, svg:`<svg viewBox="0 0 80 116" width="100%" height="100%" preserveAspectRatio="none"><rect width="80" height="116" fill="#07070c"/><polygon points="0,0 80,0 80,28 40,46 0,28" fill="#450a0a"/><polygon points="0,116 80,116 80,88 40,70 0,88" fill="#450a0a"/><rect x="4" y="4" width="72" height="108" rx="4" fill="none" stroke="#facc15" stroke-width="2.4"/><rect x="8" y="8" width="64" height="100" rx="2" fill="none" stroke="#ef4444" stroke-width="1.6"/><polygon points="10,28 20,44 28,28 36,46 44,28 52,46 60,28 70,44 70,22 10,22" fill="#f8fafc" stroke="#07070c" stroke-width="1.5"/><polygon points="10,88 20,72 28,88 36,70 44,88 52,70 60,88 70,72 70,94 10,94" fill="#e2e8f0" stroke="#07070c" stroke-width="1.5"/><path d="M23 68 L25 49 L34 57 L38 45 L38 68 Z" fill="#ffd700"/><path d="M42 47 L47 57 L55 49 L57 68 L42 68 Z" fill="#ca8a04"/><line x1="43" y1="43" x2="37" y2="73" stroke="#00e5ff" stroke-width="2.6"/></svg>` },
+  /* ==================== 2 FOUNDER SUPPORTER PACK EXCLUSIVE BACKS ==================== */
+  { id:'founder_obsidian', name:"Founder's Obsidian Seal", founder:true, svg:`<svg viewBox="0 0 80 116" width="100%" height="100%" preserveAspectRatio="none"><rect width="80" height="116" fill="#0b0b0f"/><g stroke="#d4af37" stroke-width="0.7" opacity="0.28"><line x1="0" y1="0" x2="80" y2="116"/><line x1="80" y1="0" x2="0" y2="116"/><line x1="40" y1="0" x2="40" y2="116"/><line x1="0" y1="58" x2="80" y2="58"/></g><rect x="4.5" y="4.5" width="71" height="107" rx="4.5" fill="none" stroke="#f5c542" stroke-width="2.4"/><rect x="8.5" y="8.5" width="63" height="99" rx="2.5" fill="none" stroke="#d4af37" stroke-width="0.9"/><path d="M9 22 L22 9 M58 9 L71 22 M9 94 L22 107 M58 107 L71 94" stroke="#f5c542" stroke-width="1.6"/><polygon points="40,18 62,58 40,98 18,58" fill="#14110b" stroke="#f5c542" stroke-width="1.8"/><circle cx="40" cy="58" r="17" fill="#7f1d1d" stroke="#facc15" stroke-width="2" stroke-dasharray="4 2"/><circle cx="40" cy="58" r="12.5" fill="#991b1b" stroke="#fef08a" stroke-width="1"/><polygon points="40,48 43,55 50,55.5 44.5,60 46,67 40,63.2 34,67 35.5,60 30,55.5 37,55" fill="#fef08a"/></svg>` },
+  { id:'founder_prismatic', name:'Prismatic Foil Crown', founder:true, svg:`<svg viewBox="0 0 80 116" width="100%" height="100%" preserveAspectRatio="none"><defs><linearGradient id="fpfc1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f43f5e"/><stop offset="28%" stop-color="#f59e0b"/><stop offset="52%" stop-color="#34d399"/><stop offset="76%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#a855f7"/></linearGradient></defs><rect width="80" height="116" fill="#0d0e1a"/><polygon points="0,0 80,0 40,58" fill="url(#fpfc1)" opacity="0.55"/><polygon points="0,116 80,116 40,58" fill="url(#fpfc1)" opacity="0.55"/><polygon points="0,0 0,116 40,58" fill="url(#fpfc1)" opacity="0.28"/><polygon points="80,0 80,116 40,58" fill="url(#fpfc1)" opacity="0.28"/><rect x="4.5" y="4.5" width="71" height="107" rx="4.5" fill="none" stroke="#f8fafc" stroke-width="2.2"/><rect x="8.5" y="8.5" width="63" height="99" rx="2.5" fill="none" stroke="#fde047" stroke-width="1"/><polygon points="40,24 62,58 40,92 18,58" fill="#090b14" stroke="#fde047" stroke-width="2.2"/><path d="M25,68 L27,49 L35,57 L40,42 L45,57 L53,49 L55,68 Z" fill="#facc15" stroke="#090b14" stroke-width="1.4"/><rect x="25" y="70" width="30" height="4.5" rx="1.5" fill="#fef08a"/><circle cx="40" cy="60" r="2.6" fill="#38bdf8"/></svg>` }
 ];
 
 export function getBackSVG(id) {

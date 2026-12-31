@@ -60,8 +60,14 @@ export const OUTFIT_PALETTES = [
   { id: 'sapphire', name: 'Sapphire Blue',   hex: '#2563eb', ramp: { h: 220, s: 0.62, lLo: 0.18, lHi: 0.48 }, unlock: null },
   { id: 'plum',     name: 'Imperial Plum',   hex: '#9333ea', ramp: { h: 282, s: 0.52, lLo: 0.18, lHi: 0.46 }, unlock: { type: 'level', value: 2, label: 'Reach Level 2' } },
   { id: 'gold',     name: 'Gilded Gold',     hex: '#d97706', ramp: { h: 42,  s: 0.62, lLo: 0.24, lHi: 0.56 }, unlock: { type: 'level', value: 4, label: 'Reach Level 4' } },
-  { id: 'obsidian', name: 'Midnight Slate',  hex: '#334155', ramp: { h: 222, s: 0.16, lLo: 0.13, lHi: 0.34 }, unlock: { type: 'level', value: 5, label: 'Reach Level 5' } },
-  { id: 'ivory',    name: 'Ivory Velvet',    hex: '#e7e0d0', ramp: { h: 38,  s: 0.22, lLo: 0.54, lHi: 0.84 }, unlock: { type: 'level', value: 7, label: 'Reach Level 7' } }
+  { id: 'obsidian',    name: 'Midnight Slate',  hex: '#334155', ramp: { h: 222, s: 0.16, lLo: 0.13, lHi: 0.34 }, unlock: { type: 'level', value: 5, label: 'Reach Level 5' } },
+  { id: 'ivory',       name: 'Ivory Velvet',    hex: '#e7e0d0', ramp: { h: 38,  s: 0.22, lLo: 0.54, lHi: 0.84 }, unlock: { type: 'level', value: 7, label: 'Reach Level 7' } },
+  // ---- 5 Special Founder Procedural Outfit Finishes ----
+  { id: 'tiedye',      name: 'Tie-Dye Swirl',    hex: '#ec4899', fx: 'tiedye',      specialOutfit: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
+  { id: 'glow',        name: 'Glow-in-the-Dark', hex: '#4ade80', fx: 'glow',        specialOutfit: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
+  { id: 'holo',        name: 'Prismatic Holo',   hex: '#38bdf8', fx: 'holo',        specialOutfit: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
+  { id: 'vaporwave',   name: 'Vaporwave Ombré',  hex: '#c084fc', fx: 'vaporwave',   specialOutfit: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
+  { id: 'chrome_gold', name: '24K Liquid Gold',  hex: '#facc15', fx: 'chrome_gold', specialOutfit: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } }
 ];
 
 export const BG_DESIGNS = [
@@ -127,18 +133,20 @@ export const FRAMES = [
   { id: 'boss_t10',     name: 'Grand Baron',      outer: '#09090b', mid: '#3f3f46', inner: '#facc15', corner: '#fef9c3', style: 'crown',    gem: '#ef4444', unlock: { type: 'tier', value: 10, label: 'Conquer Tier 10 Throne Run' } },
   { id: 'apex',         name: 'Apex Shark',       outer: '#0c4a6e', mid: '#38bdf8', inner: '#e0f2fe', corner: '#ffffff', style: 'shark',    gem: '#f43f5e', unlock: { type: 'tier', value: 11, label: 'Conquer Tier 11 Apex Sharks' } },
 
-  // ---- Premium Animated Live-Effect Frames (11) ----
-  { id: 'prem_saber',         name: 'Plasma Saber',     outer: '#082f49', mid: '#38bdf8', inner: '#e0f2fe', corner: '#ffffff', style: 'saber',     fx: 'saber',         premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
-  { id: 'prem_emerald_saber', name: 'Emerald Saber',    outer: '#052e16', mid: '#22c55e', inner: '#bbf7d0', corner: '#ffffff', style: 'saber',     fx: 'emerald-saber', premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
-  { id: 'prem_crimson',       name: 'Crimson Saber',    outer: '#450a0a', mid: '#ef4444', inner: '#fecaca', corner: '#ffffff', style: 'saber',     fx: 'crimson-saber', premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
-  { id: 'prem_rainbow',       name: 'Dancing Rainbow',  outer: '#1e1b4b', mid: '#f43f5e', inner: '#fde047', corner: '#38bdf8', style: 'rainbow',   fx: 'rainbow',       premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
-  { id: 'prem_sparkle',       name: 'Stardust Sparkle', outer: '#713f12', mid: '#facc15', inner: '#fef9c3', corner: '#ffffff', style: 'sparkle',   fx: 'sparkle',       premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
-  { id: 'prem_holo',          name: 'Prismatic Holo',   outer: '#1e1b4b', mid: '#c084fc', inner: '#67e8f9', corner: '#fef08a', style: 'prism',     fx: 'holo',          premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
-  { id: 'prem_lightning',     name: 'Lightning Surge',  outer: '#0f172a', mid: '#3b82f6', inner: '#dbeafe', corner: '#ffffff', style: 'lightning', fx: 'lightning',     premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
-  { id: 'prem_ember',         name: 'Ember Forge',      outer: '#2a0a04', mid: '#ea580c', inner: '#fed7aa', corner: '#fef08a', style: 'ember',     fx: 'ember',         premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
-  { id: 'prem_rev_scan',      name: 'Revolution Scan',  outer: '#09090b', mid: '#06b6d4', inner: '#f472b6', corner: '#ffffff', style: 'laser',     fx: 'rev-scan',      premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
-  { id: 'prem_midas',         name: 'Midas Glint',      outer: '#451a03', mid: '#d97706', inner: '#fef08a', corner: '#ffffff', style: 'midas',     fx: 'midas',         premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } },
-  { id: 'prem_flurry',        name: 'Winter Flurry',    outer: '#0c4a6e', mid: '#60a5fa', inner: '#f0f9ff', corner: '#ffffff', style: 'frost',     fx: 'flurry',        premium: true, unlock: { type: 'premium', label: 'Premium Animated Frame' } }
+  // ---- Free Earnable Animated Live-Effect Frames (5) ----
+  { id: 'prem_emerald_saber', name: 'Emerald Saber',    outer: '#052e16', mid: '#22c55e', inner: '#bbf7d0', corner: '#ffffff', style: 'saber',     fx: 'emerald-saber', animated: true, premium: false, unlock: { type: 'level', value: 12, label: 'Reach Level 12' } },
+  { id: 'prem_rev_scan',      name: 'Revolution Scan',  outer: '#09090b', mid: '#06b6d4', inner: '#f472b6', corner: '#ffffff', style: 'laser',     fx: 'rev-scan',      animated: true, premium: false, unlock: { type: 'stat', stat: 'revolutions', value: 15, label: 'Trigger 15 Revolutions' } },
+  { id: 'prem_flurry',        name: 'Winter Flurry',    outer: '#0c4a6e', mid: '#60a5fa', inner: '#f0f9ff', corner: '#ffffff', style: 'frost',     fx: 'flurry',        animated: true, premium: false, unlock: { type: 'level', value: 18, label: 'Reach Level 18' } },
+  { id: 'prem_rainbow',       name: 'Dancing Rainbow',  outer: '#1e1b4b', mid: '#f43f5e', inner: '#fde047', corner: '#38bdf8', style: 'rainbow',   fx: 'rainbow',       animated: true, premium: false, unlock: { type: 'level', value: 22, label: 'Reach Level 22' } },
+  { id: 'prem_sparkle',       name: 'Stardust Sparkle', outer: '#713f12', mid: '#facc15', inner: '#fef9c3', corner: '#ffffff', style: 'sparkle',   fx: 'sparkle',       animated: true, premium: false, unlock: { type: 'level', value: 28, label: 'Reach Level 28' } },
+
+  // ---- Founder Supporter Pack Exclusive Animated Frames (6) ----
+  { id: 'prem_saber',         name: 'Plasma Saber',     outer: '#082f49', mid: '#38bdf8', inner: '#e0f2fe', corner: '#ffffff', style: 'saber',     fx: 'saber',         animated: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
+  { id: 'prem_crimson',       name: 'Crimson Saber',    outer: '#450a0a', mid: '#ef4444', inner: '#fecaca', corner: '#ffffff', style: 'saber',     fx: 'crimson-saber', animated: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
+  { id: 'prem_holo',          name: 'Prismatic Holo',   outer: '#1e1b4b', mid: '#c084fc', inner: '#67e8f9', corner: '#fef08a', style: 'prism',     fx: 'holo',          animated: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
+  { id: 'prem_lightning',     name: 'Lightning Surge',  outer: '#0f172a', mid: '#3b82f6', inner: '#dbeafe', corner: '#ffffff', style: 'lightning', fx: 'lightning',     animated: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
+  { id: 'prem_ember',         name: 'Ember Forge',      outer: '#2a0a04', mid: '#ea580c', inner: '#fed7aa', corner: '#fef08a', style: 'ember',     fx: 'ember',         animated: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
+  { id: 'prem_midas',         name: 'Midas Glint',      outer: '#451a03', mid: '#d97706', inner: '#fef08a', corner: '#ffffff', style: 'midas',     fx: 'midas',         animated: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } }
 ];
 
 export const DEFAULT_AVATAR = {
@@ -895,7 +903,7 @@ function buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, bgPatternId, fr
   const patId = BG_DESIGNS.some(p => p.id === bgPatternId) ? bgPatternId : (bg.pat || 'checker');
   const fr = FRAMES.find(f => f.id === frameId) || FRAMES[0];
   const ch = getCharacterById(cid);
-  const useMask = !!(ch.outfitSwap && op.ramp);
+  const useMask = !!(ch.outfitSwap && (op.ramp || op.fx));
   const mkArr = useMask ? _maskData.get(cid) : null;
   if (useMask && !mkArr) return null;
 
@@ -931,7 +939,9 @@ function buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, bgPatternId, fr
   }
 
   const ramp = op.ramp;
+  const fx = op.fx || null;
   for (let y = 0; y < 128; y++) {
+    const qy = y & ~1;
     for (let x = 0; x < 128; x++) {
       const si = (oy + y) * 256 + (ox + x);
       if (src[si * 4 + 3] < 128) continue;
@@ -939,10 +949,54 @@ function buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, bgPatternId, fr
       if (useMask && mkArr && mkArr[si]) {
         const l = rgbToHsl(r, g, b)[2];
         const norm = Math.max(-0.18, Math.min(1.18, (l - p10) / (p90 - p10)));
-        const nl = Math.max(0.10, Math.min(0.88, ramp.lLo + norm * (ramp.lHi - ramp.lLo)));
-        const hShift = (norm - 0.5) * 10.0;
-        const sAdj = Math.max(0.06, Math.min(0.88, ramp.s * (1.06 - norm * 0.14)));
-        [r, g, b] = hslToRgb(ramp.h + hShift, sAdj, nl);
+        const n01 = Math.max(0, Math.min(1, norm));
+        if (fx === 'tiedye') {
+          const qx = x & ~1;
+          const dx = qx - 64, dy = qy - 102;
+          const ang = Math.atan2(dy, dx);
+          const dist = Math.hypot(dx, dy);
+          const hue = ((ang * 114.59 + dist * 6.4 + Math.sin(ang * 3 + dist * 0.16) * 32) % 360 + 360) % 360;
+          const nl = n01 < 0.16 ? (0.11 + n01 * 0.8) : (0.24 + n01 * 0.44);
+          const sat = n01 < 0.16 ? 0.72 : 0.9;
+          [r, g, b] = hslToRgb(hue, sat, Math.min(0.86, nl));
+        } else if (fx === 'glow') {
+          // Radioactive phosphor glow-in-the-dark green with crisp dark ink outlines
+          if (n01 < 0.14) {
+            [r, g, b] = hslToRgb(142, 0.65, 0.08 + n01 * 0.65);
+          } else {
+            const hue = 132 - n01 * 42; // deep emerald -> electric lime -> white-hot phosphor
+            const nl = 0.28 + Math.pow(n01, 0.82) * 0.56;
+            [r, g, b] = hslToRgb(hue, 0.96, Math.min(0.90, nl));
+          }
+        } else if (fx === 'holo') {
+          // Trading-card iridescent foil sheen
+          const qx = x & ~1;
+          const hue = ((qx * 3.1 + qy * 2.3 + n01 * 110) % 360 + 360) % 360;
+          const nl = n01 > 0.80 ? (0.72 + (n01 - 0.80) * 0.9) : (0.18 + n01 * 0.54);
+          const sat = n01 > 0.84 ? 0.55 : 0.78;
+          [r, g, b] = hslToRgb(hue, sat, Math.min(0.92, nl));
+        } else if (fx === 'vaporwave') {
+          // Hot magenta -> imperial violet -> electric cyan diagonal ombré
+          const qx = x & ~1;
+          const t = Math.max(0, Math.min(1, ((qy - 64) / 60) * 0.72 + ((qx - 24) / 80) * 0.35));
+          const hue = 326 - t * 138; // 326 (hot pink) -> 260 (violet) -> 188 (cyan)
+          const nl = 0.15 + n01 * 0.54;
+          [r, g, b] = hslToRgb(hue, 0.86, Math.min(0.84, nl));
+        } else if (fx === 'chrome_gold') {
+          // High-contrast reflective 24K liquid gold specular metal
+          const qx = x & ~1;
+          const band = Math.sin((qx * 0.12 + qy * 0.08) + n01 * 4.4) * 0.14;
+          const m = Math.max(0, Math.min(1, n01 + band));
+          const hue = 30 + m * 22;
+          const nl = m < 0.22 ? (0.10 + m * 0.55) : (m > 0.76 ? (0.68 + (m - 0.76) * 0.95) : (0.24 + (m - 0.22) * 0.78));
+          const sat = m > 0.84 ? 0.92 : 0.84;
+          [r, g, b] = hslToRgb(hue, sat, Math.min(0.93, nl));
+        } else if (ramp) {
+          const nl = Math.max(0.10, Math.min(0.88, ramp.lLo + norm * (ramp.lHi - ramp.lLo)));
+          const hShift = (norm - 0.5) * 10.0;
+          const sAdj = Math.max(0.06, Math.min(0.88, ramp.s * (1.06 - norm * 0.14)));
+          [r, g, b] = hslToRgb(ramp.h + hShift, sAdj, nl);
+        }
       }
       const di = (y * 128 + x) * 4;
       dst[di] = r; dst[di + 1] = g; dst[di + 2] = b; dst[di + 3] = 255;

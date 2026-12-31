@@ -42,10 +42,13 @@ body[data-theme="copper"] {
   --border-accent: #d97742;
 }
 
-/* ==================== 6 INDEPENDENT TABLE FELT COLORS ==================== */
-body[data-felt="emerald"]  { --felt-mid: #0f4d36; --felt-edge: #052116; }
-body[data-felt="crimson"]  { --felt-mid: #5c1420; --felt-edge: #26060b; }
-body[data-felt="sapphire"] { --felt-mid: #12305c; --felt-edge: #061226; }
-body[data-felt="onyx"]     { --felt-mid: #1f2530; --felt-edge: #0d1016; }
-body[data-felt="burgundy"] { --felt-mid: #47172d; --felt-edge: #1e0812; }
-body[data-felt="slate"]    { --felt-mid: #1c3b36; --felt-edge: #0b1917; }
+/* ==================== INDEPENDENT TABLE FELT COLORS (6 STANDARD + 3 FOUNDER) ==================== */
+body[data-felt="emerald"]     { --felt-mid: #0f4d36; --felt-edge: #052116; }
+body[data-felt="crimson"]     { --felt-mid: #5c1420; --felt-edge: #26060b; }
+body[data-felt="sapphire"]    { --felt-mid: #12305c; --felt-edge: #061226; }
+body[data-felt="onyx"]        { --felt-mid: #1f2530; --felt-edge: #0d1016; }
+body[data-felt="burgundy"]    { --felt-mid: #47172d; --felt-edge: #1e0812; }
+body[data-felt="slate"]       { --felt-mid: #1c3b36; --felt-edge: #0b1917; }
+body[data-felt="starlight"]   { --felt-mid: #1d2238; --felt-edge: #090b14; }
+body[data-felt="royalpurple"] { --felt-mid: #4a1c6e; --felt-edge: #190829; }
+body[data-felt="champagne"]   { --felt-mid: #3a2d1b; --felt-edge: #120e09; }
