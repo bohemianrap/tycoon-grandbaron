@@ -12,38 +12,38 @@ export const AVATAR_MODES = [
 
 export const PLAYER_CHARACTERS = [
   // ---- 13 MEN ----
-  { id: 'm01', mode: 'man', name: 'Card Ace',          subtitle: 'Parlour Prodigy',      outfitSwap: true, unlock: null },
-  { id: 'm03', mode: 'man', name: 'Noir Detective',    subtitle: 'Midnight Sleuth',      outfitSwap: true, unlock: null },
-  { id: 'm04', mode: 'man', name: 'Street Hustler',    subtitle: 'Varsity Ace',          outfitSwap: true, unlock: null },
-  { id: 'm06', mode: 'man', name: 'Iron Brawler',      subtitle: 'Heavy Hitter',         outfitSwap: true, unlock: null },
-  { id: 'm11', mode: 'man', name: 'Sunlit Rogue',      subtitle: 'Golden Charmer',       outfitSwap: true, unlock: null },
-  { id: 'm12', mode: 'man', name: 'Jazz Maestro',      subtitle: 'Velvet Cool',          outfitSwap: true, unlock: null },
-  { id: 'm07', mode: 'man', name: 'Dapper Scholar',    subtitle: 'Tactician',            outfitSwap: true, unlock: { type: 'level', value: 2, label: 'Reach Level 2' } },
-  { id: 'm02', mode: 'man', name: 'Silver Baron',      subtitle: 'High Parlour Vet',     outfitSwap: true, unlock: { type: 'level', value: 3, label: 'Reach Level 3' } },
-  { id: 'm05', mode: 'man', name: 'Velvet Maestro',    subtitle: 'Grand Virtuoso',       outfitSwap: true, unlock: { type: 'level', value: 4, label: 'Reach Level 4' } },
-  { id: 'm08', mode: 'man', name: 'Gilded Gent',       subtitle: 'Golden Lounge',        outfitSwap: true, unlock: { type: 'level', value: 5, label: 'Reach Level 5' } },
-  { id: 'm14', mode: 'man', name: 'Crown Prince',      subtitle: 'Royal Heir',           outfitSwap: true, unlock: { type: 'level', value: 6, label: 'Reach Level 6' } },
-  { id: 'm09', mode: 'man', name: 'Dapper Aristocrat', subtitle: 'Monocle & Mustache',   outfitSwap: true, unlock: { type: 'level', value: 8, label: 'Reach Level 8' } },
-  { id: 'm10', mode: 'man', name: 'Grand Sovereign',   subtitle: 'Throne Monarch',       outfitSwap: true, unlock: { type: 'tierOrLevel', tier: 5, level: 10, label: 'Clear Tier 5 or Lv 10' } },
+  { id: 'm01', mode: 'man', name: 'Card Ace',          subtitle: 'Parlour Prodigy',      outfitSwap: true, hairSwap: false, unlock: null },
+  { id: 'm03', mode: 'man', name: 'Noir Detective',    subtitle: 'Midnight Sleuth',      outfitSwap: true, hairSwap: false, unlock: null },
+  { id: 'm04', mode: 'man', name: 'Street Hustler',    subtitle: 'Varsity Ace',          outfitSwap: true, hairSwap: false, unlock: null },
+  { id: 'm06', mode: 'man', name: 'Iron Brawler',      subtitle: 'Heavy Hitter',         outfitSwap: true, hairSwap: false, unlock: null },
+  { id: 'm11', mode: 'man', name: 'Sunlit Rogue',      subtitle: 'Golden Charmer',       outfitSwap: true, hairSwap: false, unlock: null },
+  { id: 'm12', mode: 'man', name: 'Jazz Maestro',      subtitle: 'Velvet Cool',          outfitSwap: true, hairSwap: true,  unlock: null },
+  { id: 'm07', mode: 'man', name: 'Dapper Scholar',    subtitle: 'Tactician',            outfitSwap: true, hairSwap: false, unlock: { type: 'level', value: 2, label: 'Reach Level 2' } },
+  { id: 'm02', mode: 'man', name: 'Silver Baron',      subtitle: 'High Parlour Vet',     outfitSwap: true, hairSwap: false, unlock: { type: 'level', value: 3, label: 'Reach Level 3' } },
+  { id: 'm05', mode: 'man', name: 'Velvet Maestro',    subtitle: 'Grand Virtuoso',       outfitSwap: true, hairSwap: false, unlock: { type: 'level', value: 4, label: 'Reach Level 4' } },
+  { id: 'm08', mode: 'man', name: 'Gilded Gent',       subtitle: 'Golden Lounge',        outfitSwap: true, hairSwap: false, unlock: { type: 'level', value: 5, label: 'Reach Level 5' } },
+  { id: 'm14', mode: 'man', name: 'Crown Prince',      subtitle: 'Royal Heir',           outfitSwap: true, hairSwap: false, unlock: { type: 'level', value: 6, label: 'Reach Level 6' } },
+  { id: 'm09', mode: 'man', name: 'Dapper Aristocrat', subtitle: 'Monocle & Mustache',   outfitSwap: true, hairSwap: false, unlock: { type: 'level', value: 8, label: 'Reach Level 8' } },
+  { id: 'm10', mode: 'man', name: 'Grand Sovereign',   subtitle: 'Throne Monarch',       outfitSwap: true, hairSwap: false, unlock: { type: 'tierOrLevel', tier: 5, level: 10, label: 'Clear Tier 5 or Lv 10' } },
 
   // ---- 10 WOMEN ----
-  { id: 'f01', mode: 'woman', name: 'Velvet Duchess',  subtitle: 'Crimson Salon',        outfitSwap: true, unlock: null },
-  { id: 'f02', mode: 'woman', name: 'Ruby Starlet',    subtitle: 'Lounge Icon',          outfitSwap: true, unlock: null },
-  { id: 'f06', mode: 'woman', name: 'Lucky Prodigy',   subtitle: 'Rising Star',          outfitSwap: true, unlock: null },
-  { id: 'f08', mode: 'woman', name: 'Golden Diva',     subtitle: 'Dazzling Ace',         outfitSwap: true, unlock: null },
-  { id: 'f09', mode: 'woman', name: 'Dealer Ace',      subtitle: 'Table Veteran',        outfitSwap: true, unlock: null },
-  { id: 'f03', mode: 'woman', name: 'Phantom Rogue',   subtitle: 'Silver Fox',           outfitSwap: true, unlock: { type: 'level', value: 2, label: 'Reach Level 2' } },
-  { id: 'f04', mode: 'woman', name: 'Salon Heiress',   subtitle: 'Cat-Eye Strategist',   outfitSwap: true, unlock: { type: 'level', value: 4, label: 'Reach Level 4' } },
-  { id: 'f05', mode: 'woman', name: 'Card Sharkess',   subtitle: 'Cool Shades',          outfitSwap: true, unlock: { type: 'level', value: 6, label: 'Reach Level 6' } },
-  { id: 'f07', mode: 'woman', name: 'Noir Femme',      subtitle: 'Velvet Beret',         outfitSwap: true, unlock: { type: 'level', value: 8, label: 'Reach Level 8' } },
-  { id: 'f10', mode: 'woman', name: 'Grand Empress',   subtitle: 'Crowned Sovereign',    outfitSwap: true, unlock: { type: 'tierOrLevel', tier: 5, level: 10, label: 'Clear Tier 5 or Lv 10' } },
+  { id: 'f01', mode: 'woman', name: 'Velvet Duchess',  subtitle: 'Crimson Salon',        outfitSwap: true, hairSwap: false, unlock: null },
+  { id: 'f02', mode: 'woman', name: 'Ruby Starlet',    subtitle: 'Lounge Icon',          outfitSwap: true, hairSwap: false, unlock: null },
+  { id: 'f06', mode: 'woman', name: 'Lucky Prodigy',   subtitle: 'Rising Star',          outfitSwap: true, hairSwap: false, unlock: null },
+  { id: 'f08', mode: 'woman', name: 'Golden Diva',     subtitle: 'Dazzling Ace',         outfitSwap: true, hairSwap: false, unlock: null },
+  { id: 'f09', mode: 'woman', name: 'Dealer Ace',      subtitle: 'Table Veteran',        outfitSwap: true, hairSwap: false, unlock: null },
+  { id: 'f03', mode: 'woman', name: 'Phantom Rogue',   subtitle: 'Silver Fox',           outfitSwap: true, hairSwap: false, unlock: { type: 'level', value: 2, label: 'Reach Level 2' } },
+  { id: 'f04', mode: 'woman', name: 'Salon Heiress',   subtitle: 'Cat-Eye Strategist',   outfitSwap: true, hairSwap: false, unlock: { type: 'level', value: 4, label: 'Reach Level 4' } },
+  { id: 'f05', mode: 'woman', name: 'Card Sharkess',   subtitle: 'Cool Shades',          outfitSwap: true, hairSwap: false, unlock: { type: 'level', value: 6, label: 'Reach Level 6' } },
+  { id: 'f07', mode: 'woman', name: 'Noir Femme',      subtitle: 'Velvet Beret',         outfitSwap: true, hairSwap: false, unlock: { type: 'level', value: 8, label: 'Reach Level 8' } },
+  { id: 'f10', mode: 'woman', name: 'Grand Empress',   subtitle: 'Crowned Sovereign',    outfitSwap: true, hairSwap: false, unlock: { type: 'tierOrLevel', tier: 5, level: 10, label: 'Clear Tier 5 or Lv 10' } },
 
   // ---- 5 ANIMALS ----
-  { id: 'a01', mode: 'animal', name: 'Dapper Fox',     subtitle: 'Sly Parlour Ace',      outfitSwap: true, unlock: null },
-  { id: 'a03', mode: 'animal', name: 'Alley Cat',      subtitle: 'Crimson Beret',        outfitSwap: true, unlock: null },
-  { id: 'a02', mode: 'animal', name: 'Baron Wolf',     subtitle: 'Silver Fang',          outfitSwap: true, unlock: { type: 'level', value: 3, label: 'Reach Level 3' } },
-  { id: 'a04', mode: 'animal', name: 'Velvet Bear',    subtitle: 'Monocle Gentleman',    outfitSwap: true, unlock: { type: 'level', value: 6, label: 'Reach Level 6' } },
-  { id: 'a05', mode: 'animal', name: 'Apex Shark',     subtitle: 'Secret Tier 11 Trophy', outfitSwap: true, unlock: { type: 'tier', value: 11, label: 'Conquer Tier 11 Apex Sharks' } }
+  { id: 'a01', mode: 'animal', name: 'Dapper Fox',     subtitle: 'Sly Parlour Ace',      outfitSwap: true, hairSwap: false, unlock: null },
+  { id: 'a03', mode: 'animal', name: 'Alley Cat',      subtitle: 'Crimson Beret',        outfitSwap: true, hairSwap: false, unlock: null },
+  { id: 'a02', mode: 'animal', name: 'Baron Wolf',     subtitle: 'Silver Fang',          outfitSwap: true, hairSwap: false, unlock: { type: 'level', value: 3, label: 'Reach Level 3' } },
+  { id: 'a04', mode: 'animal', name: 'Velvet Bear',    subtitle: 'Monocle Gentleman',    outfitSwap: true, hairSwap: false, unlock: { type: 'level', value: 6, label: 'Reach Level 6' } },
+  { id: 'a05', mode: 'animal', name: 'Apex Shark',     subtitle: 'Secret Tier 11 Trophy', outfitSwap: true, hairSwap: false, unlock: { type: 'tier', value: 11, label: 'Conquer Tier 11 Apex Sharks' } }
 ];
 
 export const EXPRESSIONS = [
@@ -60,14 +60,26 @@ export const OUTFIT_PALETTES = [
   { id: 'sapphire', name: 'Sapphire Blue',   hex: '#2563eb', ramp: { h: 220, s: 0.62, lLo: 0.18, lHi: 0.48 }, unlock: null },
   { id: 'plum',     name: 'Imperial Plum',   hex: '#9333ea', ramp: { h: 282, s: 0.52, lLo: 0.18, lHi: 0.46 }, unlock: { type: 'level', value: 2, label: 'Reach Level 2' } },
   { id: 'gold',     name: 'Gilded Gold',     hex: '#d97706', ramp: { h: 42,  s: 0.62, lLo: 0.24, lHi: 0.56 }, unlock: { type: 'level', value: 4, label: 'Reach Level 4' } },
-  { id: 'obsidian',    name: 'Midnight Slate',  hex: '#334155', ramp: { h: 222, s: 0.16, lLo: 0.13, lHi: 0.34 }, unlock: { type: 'level', value: 5, label: 'Reach Level 5' } },
-  { id: 'ivory',       name: 'Ivory Velvet',    hex: '#e7e0d0', ramp: { h: 38,  s: 0.22, lLo: 0.54, lHi: 0.84 }, unlock: { type: 'level', value: 7, label: 'Reach Level 7' } },
-  // ---- 5 Special Founder Procedural Outfit Finishes ----
-  { id: 'tiedye',      name: 'Tie-Dye Swirl',    hex: '#ec4899', fx: 'tiedye',      specialOutfit: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
-  { id: 'glow',        name: 'Glow-in-the-Dark', hex: '#4ade80', fx: 'glow',        specialOutfit: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
-  { id: 'holo',        name: 'Prismatic Holo',   hex: '#38bdf8', fx: 'holo',        specialOutfit: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
-  { id: 'vaporwave',   name: 'Vaporwave Ombré',  hex: '#c084fc', fx: 'vaporwave',   specialOutfit: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
-  { id: 'chrome_gold', name: '24K Liquid Gold',  hex: '#facc15', fx: 'chrome_gold', specialOutfit: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } }
+  { id: 'obsidian', name: 'Midnight Slate',  hex: '#334155', ramp: { h: 222, s: 0.16, lLo: 0.13, lHi: 0.34 }, unlock: { type: 'level', value: 5, label: 'Reach Level 5' } },
+  // ---- 5 Special Founder Animated Outfit Finishes ----
+  { id: 'tiedye',      name: 'Tie-Dye Swirl',    hex: '#ec4899', fx: 'tiedye',      ofx: 'tiedye',      specialOutfit: true, animated: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
+  { id: 'glow',        name: 'Glow-in-the-Dark', hex: '#4ade80', fx: 'glow',        ofx: 'glow',        specialOutfit: true, animated: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
+  { id: 'holo',        name: 'Prismatic Holo',   hex: '#38bdf8', fx: 'holo',        ofx: 'holo',        specialOutfit: true, animated: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
+  { id: 'vaporwave',   name: 'Vaporwave Ombré',  hex: '#c084fc', fx: 'vaporwave',   ofx: 'vaporwave',   specialOutfit: true, animated: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } },
+  { id: 'chrome_gold', name: '24K Liquid Gold',  hex: '#facc15', fx: 'chrome_gold', ofx: 'chrome_gold', specialOutfit: true, animated: true, premium: true, unlock: { type: 'premium', label: 'Founder Pack ($1.99)' } }
+];
+
+export const HAIR_PALETTES = [
+  { id: 'orig',     name: 'Original',        hex: '#64748b', ramp: null, unlock: null },
+  { id: 'jet',      name: 'Midnight Jet',    hex: '#1e293b', ramp: { h: 225, s: 0.14, lLo: 0.10, lHi: 0.30 }, unlock: null },
+  { id: 'chestnut', name: 'Warm Chestnut',   hex: '#7c3f1d', ramp: { h: 24,  s: 0.52, lLo: 0.16, lHi: 0.42 }, unlock: null },
+  { id: 'auburn',   name: 'Copper Auburn',   hex: '#c2410c', ramp: { h: 16,  s: 0.72, lLo: 0.22, lHi: 0.52 }, unlock: null },
+  { id: 'blonde',   name: 'Honey Blonde',    hex: '#eab308', ramp: { h: 44,  s: 0.68, lLo: 0.34, lHi: 0.70 }, unlock: null },
+  { id: 'platinum', name: 'Platinum Silver', hex: '#cbd5e1', ramp: { h: 215, s: 0.12, lLo: 0.42, lHi: 0.80 }, unlock: { type: 'level', value: 2, label: 'Reach Level 2' } },
+  { id: 'crimson',  name: 'Velvet Crimson',  hex: '#e11d48', ramp: { h: 348, s: 0.72, lLo: 0.22, lHi: 0.52 }, unlock: { type: 'level', value: 3, label: 'Reach Level 3' } },
+  { id: 'cobalt',   name: 'Electric Cobalt', hex: '#2563eb', ramp: { h: 220, s: 0.74, lLo: 0.22, lHi: 0.56 }, unlock: { type: 'level', value: 4, label: 'Reach Level 4' } },
+  { id: 'violet',   name: 'Royal Violet',    hex: '#9333ea', ramp: { h: 280, s: 0.66, lLo: 0.22, lHi: 0.56 }, unlock: { type: 'level', value: 5, label: 'Reach Level 5' } },
+  { id: 'emerald',  name: 'Parlour Emerald', hex: '#10b981', ramp: { h: 158, s: 0.66, lLo: 0.20, lHi: 0.52 }, unlock: { type: 'level', value: 6, label: 'Reach Level 6' } }
 ];
 
 export const BG_DESIGNS = [
@@ -154,6 +166,7 @@ export const DEFAULT_AVATAR = {
   mode: 'man',
   expr: 'smirk',
   outfitColor: 'orig',
+  hairColor: 'orig',
   bg: 'emerald',
   bgPattern: 'checker',
   frame: 'brass'
@@ -206,6 +219,10 @@ export function sanitizeAvatar(raw, settings, lvInfo) {
   const opObj = OUTFIT_PALETTES.find(o => o.id === outfitColor);
   if (!ch.outfitSwap || !isAvatarItemUnlocked(opObj, settings, lvInfo)) outfitColor = 'orig';
 
+  let hairColor = HAIR_PALETTES.some(h => h.id === src.hairColor) ? src.hairColor : 'orig';
+  const hpObj = HAIR_PALETTES.find(h => h.id === hairColor);
+  if (!ch.hairSwap || !isAvatarItemUnlocked(hpObj, settings, lvInfo)) hairColor = 'orig';
+
   let bg = BG_COLORS.some(b => b.id === src.bg) ? src.bg : DEFAULT_AVATAR.bg;
   let bgObj = BG_COLORS.find(b => b.id === bg) || BG_COLORS[0];
   if (!isAvatarItemUnlocked(bgObj, settings, lvInfo)) {
@@ -227,6 +244,7 @@ export function sanitizeAvatar(raw, settings, lvInfo) {
     mode: ch.mode,
     expr,
     outfitColor,
+    hairColor,
     bg,
     bgPattern,
     frame
@@ -241,6 +259,7 @@ export function randomizeAvatar(curAv, settings, lvInfo, keepMode = true) {
   const unlockedChars = PLAYER_CHARACTERS.filter(c => c.mode === mode && isAvatarItemUnlocked(c, settings, lvInfo));
   const ch = unlockedChars.length ? pick(unlockedChars) : PLAYER_CHARACTERS[0];
   const unlockedOutfits = OUTFIT_PALETTES.filter(o => isAvatarItemUnlocked(o, settings, lvInfo));
+  const unlockedHair = HAIR_PALETTES.filter(h => isAvatarItemUnlocked(h, settings, lvInfo));
   const unlockedBgs = BG_COLORS.filter(b => isAvatarItemUnlocked(b, settings, lvInfo));
   const unlockedPats = BG_DESIGNS.filter(p => isAvatarItemUnlocked(p, settings, lvInfo));
   const unlockedFrames = FRAMES.filter(f => isAvatarItemUnlocked(f, settings, lvInfo));
@@ -249,6 +268,7 @@ export function randomizeAvatar(curAv, settings, lvInfo, keepMode = true) {
     mode: ch.mode,
     expr: pick(EXPRESSIONS).id,
     outfitColor: ch.outfitSwap && unlockedOutfits.length ? pick(unlockedOutfits).id : 'orig',
+    hairColor: ch.hairSwap && unlockedHair.length ? pick(unlockedHair).id : 'orig',
     bg: unlockedBgs.length ? pick(unlockedBgs).id : BG_COLORS[0].id,
     bgPattern: unlockedPats.length ? pick(unlockedPats).id : BG_DESIGNS[0].id,
     frame: unlockedFrames.length ? pick(unlockedFrames).id : FRAMES[0].id
@@ -258,17 +278,21 @@ export function randomizeAvatar(curAv, settings, lvInfo, keepMode = true) {
 export function getAvatarSummaryLabel(av) {
   const ch = getCharacterById(av?.charId);
   const op = OUTFIT_PALETTES.find(o => o.id === av?.outfitColor);
-  const outTxt = (op && op.id !== 'orig') ? ` • ${op.name}` : '';
-  return `${ch.name}${outTxt}`;
+  const hp = HAIR_PALETTES.find(h => h.id === av?.hairColor);
+  const parts = [ch.name];
+  if (op && op.id !== 'orig') parts.push(op.specialOutfit ? `★ ${op.name}` : op.name);
+  if (ch.hairSwap && hp && hp.id !== 'orig') parts.push(hp.name);
+  return parts.join(' • ');
 }
 
 /* ==================== PIXEL ART COMPOSITOR & ASYNC ASSET CACHE ==================== */
-const _sheetImg = new Map();     // cid -> HTMLImageElement | 'loading'
-const _maskImg  = new Map();     // cid -> HTMLImageElement | 'loading'
-const _sheetData = new Map();    // cid -> ImageData (256x256)
-const _maskData  = new Map();    // cid -> Uint8Array (65536, 1=outfit else 0)
-const _rendered  = new Map();    // key -> dataURL (PNG)
-const _pending   = new Map();    // cid -> Set<callback>
+const _sheetImg = new Map();       // cid -> HTMLImageElement | 'loading'
+const _maskImg  = new Map();       // cid -> HTMLImageElement | 'loading'
+const _sheetData = new Map();      // cid -> ImageData (256x256)
+const _maskData  = new Map();      // cid -> Uint8Array (65536, 0=protect, 1=outfit, 2=hair/fur)
+const _rendered  = new Map();      // key -> dataURL (PNG)
+const _outfitMaskUrl = new Map();  // cid|exprId -> dataURL (128x128 alpha cutout for Founder live outfits)
+const _pending   = new Map();      // cid -> Set<{ fn, needMask }>
 
 function rgbToHsl(r, g, b) {
   r /= 255; g /= 255; b /= 255;
@@ -894,18 +918,57 @@ function drawPixelFrame(ctx, frObj) {
   }
 }
 
-function buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, bgPatternId, frameId) {
+function buildOutfitCutoutDataUrl(cid, exprId) {
+  const ofxKey = `${cid}|${exprId}`;
+  const cached = _outfitMaskUrl.get(ofxKey);
+  if (cached) return cached;
+  const spData = _sheetData.get(cid);
+  const mkArr = _maskData.get(cid);
+  if (!spData || !mkArr) return null;
+
+  const ex = EXPRESSIONS.find(e => e.id === exprId) || EXPRESSIONS[0];
+  const ox = ex.gx * 128, oy = ex.gy * 128;
+  const cv = document.createElement('canvas');
+  cv.width = 128; cv.height = 128;
+  const ctx = cv.getContext('2d');
+  const out = ctx.createImageData(128, 128);
+  const dst = out.data, src = spData.data;
+
+  // Clip strictly to the hand-cleaned Outfit mask (v === 1) inside the inner 5px frame rim
+  for (let y = 5; y <= 122; y++) {
+    for (let x = 5; x <= 122; x++) {
+      const si = (oy + y) * 256 + (ox + x);
+      if (src[si * 4 + 3] >= 128 && mkArr[si] === 1) {
+        const di = (y * 128 + x) * 4;
+        dst[di] = 255; dst[di + 1] = 255; dst[di + 2] = 255; dst[di + 3] = 255;
+      }
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+  const url = cv.toDataURL('image/png');
+  if (_outfitMaskUrl.size > 160) {
+    const firstKey = _outfitMaskUrl.keys().next().value;
+    _outfitMaskUrl.delete(firstKey);
+  }
+  _outfitMaskUrl.set(ofxKey, url);
+  return url;
+}
+
+function buildCompositeDataUrl(cid, exprId, outfitColorId, hairColorId, bgId, bgPatternId, frameId) {
   const spData = _sheetData.get(cid);
   if (!spData) return null;
   const ex = EXPRESSIONS.find(e => e.id === exprId) || EXPRESSIONS[0];
   const op = OUTFIT_PALETTES.find(o => o.id === outfitColorId) || OUTFIT_PALETTES[0];
+  const hp = HAIR_PALETTES.find(h => h.id === hairColorId) || HAIR_PALETTES[0];
   const bg = BG_COLORS.find(b => b.id === bgId) || BG_COLORS[0];
   const patId = BG_DESIGNS.some(p => p.id === bgPatternId) ? bgPatternId : (bg.pat || 'checker');
   const fr = FRAMES.find(f => f.id === frameId) || FRAMES[0];
   const ch = getCharacterById(cid);
-  const useMask = !!(ch.outfitSwap && (op.ramp || op.fx));
-  const mkArr = useMask ? _maskData.get(cid) : null;
-  if (useMask && !mkArr) return null;
+  const useOutfitMask = !!(ch.outfitSwap && (op.ramp || op.fx));
+  const useHairMask = !!(ch.hairSwap && hp.ramp);
+  const needMask = useOutfitMask || useHairMask;
+  const mkArr = needMask ? _maskData.get(cid) : null;
+  if (needMask && !mkArr) return null;
 
   const cv = document.createElement('canvas');
   cv.width = 128; cv.height = 128;
@@ -915,19 +978,24 @@ function buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, bgPatternId, fr
   // 1. Dithered 90s pixel background (any design x any color)
   drawDitherBackground(ctx, bg, patId);
 
-  // 2. Character quadrant (with optional zero-bleed Outfit-Only recolor)
+  // 2. Character quadrant (with optional zero-bleed 2-layer Outfit + Hair/Fur recolor)
   const ox = ex.gx * 128, oy = ex.gy * 128;
   const imgOut = ctx.getImageData(0, 0, 128, 128);
   const dst = imgOut.data, src = spData.data;
 
   let p10 = 0.20, p90 = 0.55;
-  if (useMask && mkArr) {
-    const ls = [];
+  let hP10 = 0.14, hP90 = 0.50;
+  if (needMask && mkArr) {
+    const ls = [], hLs = [];
     for (let y = 0; y < 128; y++) {
       for (let x = 0; x < 128; x++) {
         const si = (oy + y) * 256 + (ox + x);
-        if (src[si * 4 + 3] >= 128 && mkArr[si]) {
+        if (src[si * 4 + 3] < 128) continue;
+        const mv = mkArr[si];
+        if (useOutfitMask && mv === 1) {
           ls.push(rgbToHsl(src[si * 4], src[si * 4 + 1], src[si * 4 + 2])[2]);
+        } else if (useHairMask && mv === 2) {
+          hLs.push(rgbToHsl(src[si * 4], src[si * 4 + 1], src[si * 4 + 2])[2]);
         }
       }
     }
@@ -936,17 +1004,24 @@ function buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, bgPatternId, fr
       p10 = ls[Math.floor(ls.length * 0.08)];
       p90 = Math.max(p10 + 0.08, ls[Math.floor(ls.length * 0.92)]);
     }
+    if (hLs.length >= 5) {
+      hLs.sort((a, b) => a - b);
+      hP10 = hLs[Math.floor(hLs.length * 0.08)];
+      hP90 = Math.max(hP10 + 0.08, hLs[Math.floor(hLs.length * 0.92)]);
+    }
   }
 
   const ramp = op.ramp;
   const fx = op.fx || null;
+  const hRamp = hp.ramp;
   for (let y = 0; y < 128; y++) {
     const qy = y & ~1;
     for (let x = 0; x < 128; x++) {
       const si = (oy + y) * 256 + (ox + x);
       if (src[si * 4 + 3] < 128) continue;
       let r = src[si * 4], g = src[si * 4 + 1], b = src[si * 4 + 2];
-      if (useMask && mkArr && mkArr[si]) {
+      const mv = mkArr ? mkArr[si] : 0;
+      if (useOutfitMask && mv === 1) {
         const l = rgbToHsl(r, g, b)[2];
         const norm = Math.max(-0.18, Math.min(1.18, (l - p10) / (p90 - p10)));
         const n01 = Math.max(0, Math.min(1, norm));
@@ -997,6 +1072,13 @@ function buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, bgPatternId, fr
           const sAdj = Math.max(0.06, Math.min(0.88, ramp.s * (1.06 - norm * 0.14)));
           [r, g, b] = hslToRgb(ramp.h + hShift, sAdj, nl);
         }
+      } else if (useHairMask && mv === 2) {
+        const l = rgbToHsl(r, g, b)[2];
+        const norm = Math.max(-0.18, Math.min(1.18, (l - hP10) / (hP90 - hP10)));
+        const nl = Math.max(0.08, Math.min(0.88, hRamp.lLo + norm * (hRamp.lHi - hRamp.lLo)));
+        const hShift = (norm - 0.5) * 8.0;
+        const sAdj = Math.max(0.06, Math.min(0.88, hRamp.s * (1.05 - norm * 0.12)));
+        [r, g, b] = hslToRgb(hRamp.h + hShift, sAdj, nl);
       }
       const di = (y * 128 + x) * 4;
       dst[di] = r; dst[di + 1] = g; dst[di + 2] = b; dst[di + 3] = 255;
@@ -1013,8 +1095,17 @@ function buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, bgPatternId, fr
 function notifyPending(cid) {
   const cbs = _pending.get(cid);
   if (!cbs) return;
-  _pending.delete(cid);
-  cbs.forEach(fn => { try { fn(); } catch {} });
+  const hasSheet = _sheetData.has(cid);
+  const hasMask = _maskData.has(cid);
+  const ready = [];
+  cbs.forEach(entry => {
+    if (hasSheet && (!entry.needMask || hasMask)) {
+      ready.push(entry);
+    }
+  });
+  ready.forEach(entry => cbs.delete(entry));
+  if (cbs.size === 0) _pending.delete(cid);
+  ready.forEach(entry => { try { entry.fn(); } catch {} });
 }
 
 function ensureCharacterLoaded(cid, needMask, cb) {
@@ -1026,7 +1117,7 @@ function ensureCharacterLoaded(cid, needMask, cb) {
   }
   if (cb) {
     if (!_pending.has(cid)) _pending.set(cid, new Set());
-    _pending.get(cid).add(cb);
+    _pending.get(cid).add({ fn: cb, needMask: !!needMask });
   }
 
   if (!_sheetImg.has(cid)) {
@@ -1039,7 +1130,7 @@ function ensureCharacterLoaded(cid, needMask, cb) {
       const tctx = tc.getContext('2d', { willReadFrequently: true });
       tctx.drawImage(im, 0, 0, 256, 256);
       _sheetData.set(cid, tctx.getImageData(0, 0, 256, 256));
-      if (!needMask || _maskData.has(cid)) notifyPending(cid);
+      notifyPending(cid);
     };
     im.onerror = () => { _sheetImg.delete(cid); };
     im.src = `./assets/player/${cid}_sheet.webp`;
@@ -1056,9 +1147,15 @@ function ensureCharacterLoaded(cid, needMask, cb) {
       tctx.drawImage(mk, 0, 0, 256, 256);
       const d = tctx.getImageData(0, 0, 256, 256).data;
       const arr = new Uint8Array(65536);
-      for (let i = 0; i < 65536; i++) arr[i] = d[i * 4 + 3] >= 128 ? 1 : 0;
+      // 2-layer encoding: alpha<128 -> 0 (Protect); green (r<128 & g>=128) -> 2 (Hair/Fur); white -> 1 (Outfit)
+      for (let i = 0; i < 65536; i++) {
+        const a = d[i * 4 + 3];
+        if (a < 128) arr[i] = 0;
+        else if (d[i * 4] < 128 && d[i * 4 + 1] >= 128) arr[i] = 2;
+        else arr[i] = 1;
+      }
       _maskData.set(cid, arr);
-      if (_sheetData.has(cid)) notifyPending(cid);
+      notifyPending(cid);
     };
     mk.onerror = () => { _maskImg.delete(cid); };
     mk.src = `./assets/player/${cid}_omask.png`;
@@ -1066,12 +1163,12 @@ function ensureCharacterLoaded(cid, needMask, cb) {
   return false;
 }
 
-function hydrateKeyInDom(key, cid, exprId, outfitColorId, bgId, bgPatternId, frameId) {
+function hydrateKeyInDom(key, cid, exprId, outfitColorId, hairColorId, bgId, bgPatternId, frameId, hasOfx) {
   let url = _rendered.get(key);
   if (!url) {
-    url = buildCompositeDataUrl(cid, exprId, outfitColorId, bgId, bgPatternId, frameId);
+    url = buildCompositeDataUrl(cid, exprId, outfitColorId, hairColorId, bgId, bgPatternId, frameId);
     if (!url) return;
-    if (_rendered.size > 320) {
+    if (_rendered.size > 360) {
       const firstKey = _rendered.keys().next().value;
       _rendered.delete(firstKey);
     }
@@ -1081,18 +1178,31 @@ function hydrateKeyInDom(key, cid, exprId, outfitColorId, bgId, bgPatternId, fra
     if (img.src !== url) img.src = url;
     img.removeAttribute('data-av-key');
   });
+  if (hasOfx) {
+    const ofxKey = `${cid}|${exprId}`;
+    const maskUrl = buildOutfitCutoutDataUrl(cid, exprId);
+    if (maskUrl) {
+      document.querySelectorAll(`span[data-av-ofx-key="${ofxKey}"]`).forEach(el => {
+        el.style.webkitMaskImage = `url(${maskUrl})`;
+        el.style.maskImage = `url(${maskUrl})`;
+        el.style.opacity = '';
+        el.removeAttribute('data-av-ofx-key');
+      });
+    }
+  }
 }
 
 export function preloadPlayerAvatar(av) {
   const ch = getCharacterById(av?.charId);
-  const needMask = !!(ch.outfitSwap && av?.outfitColor && av.outfitColor !== 'orig');
-  ensureCharacterLoaded(ch.id, needMask);
+  const needOutfit = !!(ch.outfitSwap && av?.outfitColor && av.outfitColor !== 'orig');
+  const needHair = !!(ch.hairSwap && av?.hairColor && av.hairColor !== 'orig');
+  ensureCharacterLoaded(ch.id, needOutfit || needHair);
 }
 
 /**
  * Renders a crisp 90s 16-bit Boss-Quality player portrait as HTML.
- * Animated Premium frames wrap the portrait in a lightweight GPU-composited effect layer
- * that pulses, shimmers, snows, or sparkles softly while playing.
+ * Supports zero-bleed 2-layer Outfit + Hair/Fur swaps, Founder Pack live Animated Outfits
+ * (clipped strictly to the hand-cleaned outfit silhouette), and Animated Premium Frames.
  */
 export function renderPlayerAvatar(av, size = 48, opts = {}) {
   const ch = getCharacterById(av?.charId);
@@ -1100,16 +1210,18 @@ export function renderPlayerAvatar(av, size = 48, opts = {}) {
   const exprMap = { smirk: 'smirk', chill: 'smirk', grin: 'grin', happy: 'grin', proud: 'grin', fierce: 'fierce', sweat: 'sweat', shock: 'sweat' };
   const exprId = exprMap[rawExpr] || 'smirk';
   const outfitColorId = (ch.outfitSwap && OUTFIT_PALETTES.some(o => o.id === av?.outfitColor)) ? av.outfitColor : 'orig';
+  const opObj = OUTFIT_PALETTES.find(o => o.id === outfitColorId) || OUTFIT_PALETTES[0];
+  const hairColorId = (ch.hairSwap && HAIR_PALETTES.some(h => h.id === av?.hairColor)) ? av.hairColor : 'orig';
   const bgObj = BG_COLORS.find(b => b.id === av?.bg) || BG_COLORS[0];
   const patId = BG_DESIGNS.some(p => p.id === av?.bgPattern) ? av.bgPattern : (bgObj.pat || 'checker');
   const frObj = FRAMES.find(f => f.id === av?.frame) || FRAMES[0];
 
-  const key = `${ch.id}|${exprId}|${outfitColorId}|${bgObj.id}|${patId}|${frObj.id}`;
-  const needMask = outfitColorId !== 'orig';
+  const key = `${ch.id}|${exprId}|${outfitColorId}|${hairColorId}|${bgObj.id}|${patId}|${frObj.id}`;
+  const needMask = outfitColorId !== 'orig' || hairColorId !== 'orig' || !!opObj.ofx;
 
   let url = _rendered.get(key);
   if (!url && _sheetData.has(ch.id) && (!needMask || _maskData.has(ch.id))) {
-    url = buildCompositeDataUrl(ch.id, exprId, outfitColorId, bgObj.id, patId, frObj.id);
+    url = buildCompositeDataUrl(ch.id, exprId, outfitColorId, hairColorId, bgObj.id, patId, frObj.id);
     if (url) _rendered.set(key, url);
   }
 
@@ -1121,13 +1233,27 @@ export function renderPlayerAvatar(av, size = 48, opts = {}) {
     imgHtml = `<img class="px-avatar-img" src="${url}" alt="${alt}" width="${size}" height="${size}" style="${styleBase}" draggable="false" />`;
   } else {
     ensureCharacterLoaded(ch.id, needMask, () => {
-      hydrateKeyInDom(key, ch.id, exprId, outfitColorId, bgObj.id, patId, frObj.id);
+      hydrateKeyInDom(key, ch.id, exprId, outfitColorId, hairColorId, bgObj.id, patId, frObj.id, !!opObj.ofx);
     });
     const emptySvg = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="${bgObj.c1}"/><rect x="0.5" y="0.5" width="15" height="15" fill="none" stroke="${frObj.mid}" stroke-width="1"/></svg>`)}`;
     imgHtml = `<img class="px-avatar-img" data-av-key="${key}" src="${emptySvg}" alt="${alt}" width="${size}" height="${size}" style="${styleBase}" draggable="false" />`;
   }
 
-  if (frObj.fx) {
+  let outfitFxHtml = '';
+  if (opObj.ofx) {
+    const ofxKey = `${ch.id}|${exprId}`;
+    const maskUrl = buildOutfitCutoutDataUrl(ch.id, exprId);
+    if (maskUrl) {
+      outfitFxHtml = `<span class="av-outfit-fx ofx-${opObj.ofx}" style="-webkit-mask-image:url(${maskUrl});mask-image:url(${maskUrl});" aria-hidden="true"></span>`;
+    } else {
+      ensureCharacterLoaded(ch.id, true, () => {
+        hydrateKeyInDom(key, ch.id, exprId, outfitColorId, hairColorId, bgObj.id, patId, frObj.id, true);
+      });
+      outfitFxHtml = `<span class="av-outfit-fx ofx-${opObj.ofx}" data-av-ofx-key="${ofxKey}" style="opacity:0;" aria-hidden="true"></span>`;
+    }
+  }
+
+  if (frObj.fx || outfitFxHtml) {
     let fxOverlay = '';
     if (frObj.fx === 'sparkle') {
       fxOverlay = '<span class="av-spark s1" aria-hidden="true"></span><span class="av-spark s2" aria-hidden="true"></span><span class="av-spark s3" aria-hidden="true"></span>';
@@ -1143,7 +1269,8 @@ export function renderPlayerAvatar(av, size = 48, opts = {}) {
         '</span>' +
         '<span class="av-flake f1" aria-hidden="true"></span><span class="av-flake f2" aria-hidden="true"></span>';
     }
-    return `<span class="px-avatar-wrap av-fx-${frObj.fx}" style="width:${size}px;height:${size}px;">${imgHtml}${fxOverlay}</span>`;
+    const wrapCls = frObj.fx ? `px-avatar-wrap av-fx-${frObj.fx}` : 'px-avatar-wrap';
+    return `<span class="${wrapCls}" style="width:${size}px;height:${size}px;">${imgHtml}${outfitFxHtml}${fxOverlay}</span>`;
   }
   return imgHtml;
 }

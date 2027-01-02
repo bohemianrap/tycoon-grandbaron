@@ -9,7 +9,7 @@ import { cardStr, is3S, is3D, analyzeCombo, canBeat, getLegalMoves, isFoulFinish
 import { sfx, music } from './audio.js';
 import { CARD_FRONTS, getCardFront, renderFrontPreview } from './cardFronts.js';
 import {
-  AVATAR_MODES, PLAYER_CHARACTERS, EXPRESSIONS, OUTFIT_PALETTES, BG_DESIGNS, BG_COLORS, FRAMES,
+  AVATAR_MODES, PLAYER_CHARACTERS, EXPRESSIONS, OUTFIT_PALETTES, HAIR_PALETTES, BG_DESIGNS, BG_COLORS, FRAMES,
   isAvatarItemUnlocked, getCharacterById, getAvatarSummaryLabel, sanitizeAvatar, randomizeAvatar, renderPlayerAvatar
 } from './avatar.js';
 import { validatePlayerName } from './nameFilter.js';
@@ -1796,7 +1796,7 @@ let studioDraft = null;
 let studioDraftName = null;
 let studioBrowseMode = 'man';
 
-const AVATAR_FIELDS = ['charId', 'mode', 'expr', 'outfitColor', 'bg', 'bgPattern', 'frame'];
+const AVATAR_FIELDS = ['charId', 'mode', 'expr', 'outfitColor', 'hairColor', 'bg', 'bgPattern', 'frame'];
 
 function ensureStudioDraft() {
   const saved = getPlayerAvatar();
@@ -1980,6 +1980,7 @@ export function renderCharacterStudioUI() {
       draft.mode = picked.mode;
       studioBrowseMode = picked.mode;
       if (!picked.outfitSwap) draft.outfitColor = 'orig';
+      if (!picked.hairSwap) draft.hairColor = 'orig';
     }
     renderCharacterStudioUI();
     if (ts) ts.scrollTop = scrollY;
@@ -2048,7 +2049,13 @@ export function renderCharacterStudioUI() {
       `${modeMeta.label} Cast (${castList.length})`,
       'charId',
       castList,
-      (cur, item) => ({ ...cur, charId: item.id, mode: item.mode, outfitColor: item.outfitSwap ? cur.outfitColor : 'orig' }),
+      (cur, item) => ({
+        ...cur,
+        charId: item.id,
+        mode: item.mode,
+        outfitColor: item.outfitSwap ? cur.outfitColor : 'orig',
+        hairColor: item.hairSwap ? cur.hairColor : 'orig'
+      }),
       58,
       { emptyVal: `Selected: ${curChar.name}` }
     ));
@@ -2062,10 +2069,14 @@ export function renderCharacterStudioUI() {
     } else {
       const stdOutfits = OUTFIT_PALETTES.filter(o => !o.specialOutfit);
       const spOutfits = OUTFIT_PALETTES.filter(o => o.specialOutfit);
-      controls.appendChild(makeTileSection('Outfit Color (Faces & Hair Stay Original)', 'outfitColor', stdOutfits, null, 56));
+      controls.appendChild(makeTileSection(`Outfit Color (${stdOutfits.length} Solid Palettes)`, 'outfitColor', stdOutfits, null, 56));
       if (spOutfits.length) {
-        controls.appendChild(makeTileSection('★ Founder Special Finishes (5 — Procedural Shaders)', 'outfitColor', spOutfits, null, 56, { emptyVal: 'Founder Pack ($1.99)' }));
+        controls.appendChild(makeTileSection(`★ Founder Animated Outfits (${spOutfits.length} — Live Effects)`, 'outfitColor', spOutfits, null, 56, { emptyVal: 'Founder Pack ($1.99)' }));
       }
+    }
+    if (curChar.hairSwap) {
+      const hairLbl = curChar.mode === 'animal' ? 'Fur Color' : 'Hair Color';
+      controls.appendChild(makeTileSection(`${hairLbl} (${HAIR_PALETTES.length} Palettes)`, 'hairColor', HAIR_PALETTES, null, 54));
     }
   } else if (activeCharCat === 'scene') {
     const stdFrames = FRAMES.filter(f => !f.animated && !f.premium);

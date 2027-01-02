@@ -1914,7 +1914,118 @@ body.revolution .rev-pill { display: inline-flex; }
   border: 1px solid rgba(0,0,0,0.65);
 }
 
+/* ==================== FOUNDER PACK ANIMATED OUTFITS (ZERO-BLEED MASKED) ==================== */
+.av-outfit-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 6px;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+/* 1. Tie-Dye Swirl — flowing psychedelic rainbow hue wave across the swirl */
+.ofx-tiedye {
+  background: linear-gradient(
+    125deg,
+    #ff2a85 0%,
+    #f97316 18%,
+    #facc15 34%,
+    #22c55e 50%,
+    #06b6d4 66%,
+    #a855f7 82%,
+    #ff2a85 100%
+  );
+  background-size: 320% 320%;
+  mix-blend-mode: hue;
+  opacity: 0.92;
+  animation: ofxTieDyeFlow 4.2s linear infinite;
+}
+@keyframes ofxTieDyeFlow {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 320% 50%; }
+}
+
+/* 2. Glow-in-the-Dark — breathing bioluminescent neon-emerald pulse */
+.ofx-glow {
+  background: linear-gradient(
+    180deg,
+    rgba(217, 249, 157, 0.72) 0%,
+    rgba(74, 222, 128, 0.52) 45%,
+    rgba(16, 185, 129, 0.28) 100%
+  );
+  background-size: 100% 220%;
+  mix-blend-mode: screen;
+  animation: ofxGlowPulse 2.4s ease-in-out infinite;
+}
+@keyframes ofxGlowPulse {
+  0%, 100% { opacity: 0.24; background-position: 0% 100%; }
+  50%      { opacity: 0.88; background-position: 0% 15%; }
+}
+
+/* 3. Prismatic Holo — sweeping diagonal trading-card holographic foil flash */
+.ofx-holo {
+  background: linear-gradient(
+    125deg,
+    transparent 20%,
+    rgba(56, 189, 248, 0.42) 38%,
+    rgba(255, 255, 255, 0.86) 50%,
+    rgba(244, 114, 182, 0.44) 62%,
+    transparent 80%
+  );
+  background-size: 280% 280%;
+  mix-blend-mode: screen;
+  animation: ofxHoloSweep 2.6s linear infinite;
+}
+@keyframes ofxHoloSweep {
+  0%   { background-position: 135% 135%; }
+  100% { background-position: -40% -40%; }
+}
+
+/* 4. Vaporwave Ombré — drifting hot-pink / cyan synthwave scan shimmer */
+.ofx-vaporwave {
+  background: linear-gradient(
+    180deg,
+    transparent 16%,
+    rgba(236, 72, 153, 0.46) 40%,
+    rgba(255, 255, 255, 0.78) 50%,
+    rgba(34, 211, 238, 0.48) 60%,
+    transparent 84%
+  );
+  background-size: 100% 300%;
+  mix-blend-mode: screen;
+  animation: ofxVaporScan 2.5s linear infinite;
+}
+@keyframes ofxVaporScan {
+  0%   { background-position: 0% 135%; }
+  100% { background-position: 0% -35%; }
+}
+
+/* 5. 24K Liquid Gold — gleaming liquid-gold diagonal mirror sheen */
+.ofx-chrome_gold {
+  background: linear-gradient(
+    118deg,
+    transparent 24%,
+    rgba(254, 240, 138, 0.34) 40%,
+    rgba(255, 255, 255, 0.92) 50%,
+    rgba(250, 204, 21, 0.38) 60%,
+    transparent 76%
+  );
+  background-size: 290% 290%;
+  mix-blend-mode: screen;
+  animation: ofxGoldSheen 2.7s ease-in-out infinite;
+}
+@keyframes ofxGoldSheen {
+  0%, 14%  { background-position: 135% 135%; }
+  86%, 100% { background-position: -38% -38%; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .av-outfit-fx,
   .av-fx-saber, .av-fx-saber::after,
   .av-fx-emerald-saber, .av-fx-emerald-saber::after,
   .av-fx-crimson-saber, .av-fx-crimson-saber::after,
